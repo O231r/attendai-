@@ -43,6 +43,46 @@ const uniq = [...new Set(missing)];
 console.log(uniq.length ? uniq.join('\n') : 'all literal keys resolve');
 console.log(`\nchecked ${files.length} files, ${uniq.length} unresolved`);
 
+// Dynamic lookups like t(`type.${x}`) are only valid when the
+// namespace really has a nested object under that prefix — flat
+// catalogs render raw keys at runtime.
+const dynProblems = [];
+for (const file of files) {
+  const src = readFileSync(file, 'utf8');
+  if (!/useTranslations\(/.test(src)) continue;
+
+  const varNs = new Map();
+  for (const m of src.matchAll(
+    /(?:const|let)\s+([a-z]{1,2})\s*=\s*useTranslations\(\s*'([^']+)'\s*\)/g
+  )) {
+    varNs.set(m[1], m[2]);
+  }
+
+  for (const m of src.matchAll(/\b([a-z]{1,2})\(\s*`([a-zA-Z0-9_]+)\.\$\{/g)) {
+    const [, fn, prefix] = m;
+    const ns = varNs.get(fn);
+    if (!ns) continue;
+    const bucket = en[ns];
+    if (!bucket) continue;
+    const nestedValue = bucket[prefix];
+    if (
+      !nestedValue ||
+      typeof nestedValue !== 'object' ||
+      Array.isArray(nestedValue)
+    ) {
+      dynProblems.push(
+        `${file}: ${fn}(\`${prefix}.\${...}\`) — ${ns}.${prefix} is not a nested object`
+      );
+    }
+  }
+}
+const dynUniq = [...new Set(dynProblems)];
+console.log(
+  dynUniq.length
+    ? `\nDYNAMIC LOOKUP PROBLEMS:\n${dynUniq.join('\n')}`
+    : 'dynamic lookups valid'
+);
+
 // Verify the two catalogs stay structurally identical
 function keys(o, prefix = '') {
   const out = [];
@@ -55,5 +95,13 @@ function keys(o, prefix = '') {
 }
 const enK = new Set(keys(en));
 const arK = new Set(keys(ar));
-console.log('only in en:', [...enK].filter((k) => !arK.has(k)).join(', ') || '(none)');
-console.log('only in ar:', [...arK].filter((k) => !enK.has(k)).join(', ') || '(none)');
+const onlyEn = [...enK].filter((k) => !arK.has(k));
+const onlyAr = [...arK].filter((k) => !enK.has(k));
+console.log('only in en:', onlyEn.join(', ') || '(none)');
+console.log('only in ar:', onlyAr.join(', ') || '(none)');
+
+if (uniq.length || dynUniq.length || onlyEn.length || onlyAr.length) {
+  console.error('\ni18n check FAILED');
+  process.exit(1);
+}
+console.log('\ni18n OK');

@@ -142,7 +142,7 @@ export function ProfileView({
                 <div className="flex items-center gap-2">
                   <CalendarDays className="h-4 w-4 text-slate-400" />
                   <span className="text-sm font-bold text-slate-800">
-                    {tc(`type.${c.type}`)}
+                    {tc(c.type)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

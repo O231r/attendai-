@@ -212,7 +212,7 @@ export function AlertsPanel({
                       {leave.days} {tl('days')}
                     </p>
                     <p className="mt-1 text-[11px] font-semibold text-slate-400">
-                      {tl(`type.${leave.type}`)} ·{' '}
+                      {tl(leave.type)} ·{' '}
                       {formatDate(leave.start_date, locale)} →{' '}
                       {formatDate(leave.end_date, locale)}
                     </p>

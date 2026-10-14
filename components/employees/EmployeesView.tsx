@@ -81,7 +81,7 @@ export function EmployeesView({
               >
                 {s === 'all'
                   ? t('status')
-                  : t(`status.${s}`)}
+                  : t(s)}
               </button>
             )
           )}
@@ -130,7 +130,7 @@ export function EmployeesView({
                           : 'danger'
                     }
                   >
-                    {t(`status.${e.status}`)}
+                    {t(e.status)}
                   </Badge>
                 </div>
               </li>

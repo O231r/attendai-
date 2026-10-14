@@ -226,7 +226,7 @@ export function LeavesView({
                     {formatDate(leave.end_date, locale)}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-400">
-                    {t(`type.${leave.type}`)} · {leave.days}{' '}
+                    {t(leave.type)} · {leave.days}{' '}
                     {t('days')}
                   </p>
                   {leave.decision_note ? (
@@ -236,7 +236,7 @@ export function LeavesView({
                   ) : null}
                 </div>
                 <Badge variant={TYPE_BADGE[leave.type] ?? 'default'}>
-                  {t(`status.${leave.status}`)}
+                  {t(leave.status)}
                 </Badge>
               </li>
             ))}

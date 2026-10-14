@@ -81,7 +81,7 @@ export function AttendanceHistoryView({
                   </Badge>
                 ) : null}
                 <Badge variant={STATUS_VARIANT[log.status ?? 'present'] ?? 'default'}>
-                  {t(`status.${log.status ?? 'present'}`)}
+                  {t(log.status ?? 'present')}
                 </Badge>
               </div>
             </li>

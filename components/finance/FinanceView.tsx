@@ -281,7 +281,7 @@ export function FinanceView({
                       'default'
                     }
                   >
-                    {t(`status.${bill.status ?? 'unpaid'}`)}
+                    {t(bill.status ?? 'unpaid')}
                   </Badge>
                   {bill.status !== 'paid' ? (
                     <Button

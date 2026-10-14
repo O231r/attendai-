@@ -57,7 +57,7 @@ export function ContractsView({
                       c.employee_id.slice(0, 8) + '…'}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-400">
-                    {t(`type.${c.type}`)} · {t('startDate')}:{' '}
+                    {t(c.type)} · {t('startDate')}:{' '}
                     {formatDate(c.start_date, locale)}
                     {c.end_date
                       ? ` · ${t('endDate')}: ${formatDate(c.end_date, locale)}`

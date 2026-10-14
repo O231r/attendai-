@@ -105,7 +105,7 @@ export function ManagerLeavesView({
                     {formatDate(leave.end_date, locale)}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
-                    {t(`type.${TYPE_LABEL[leave.type] ?? 'other'}`)} ·{' '}
+                    {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
                     {leave.days} {t('days')} ·{' '}
                     {Math.max(
                       0,
@@ -170,7 +170,7 @@ export function ManagerLeavesView({
                     {formatDate(leave.end_date, locale)}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-400">
-                    {t(`type.${TYPE_LABEL[leave.type] ?? 'other'}`)} ·{' '}
+                    {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
                     {leave.days} {t('days')}
                     {leave.decision_note ? ` · ${leave.decision_note}` : ''}
                   </p>
@@ -184,7 +184,7 @@ export function ManagerLeavesView({
                         : 'default'
                   }
                 >
-                  {t(`status.${leave.status}`)}
+                  {t(leave.status)}
                 </Badge>
               </li>
             ))}
