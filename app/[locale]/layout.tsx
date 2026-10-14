@@ -27,7 +27,12 @@ export default async function LocaleLayout({
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <html lang={locale} dir={dir} className="h-full">
+    <html
+      lang={locale}
+      dir={dir}
+      className="h-full"
+      data-scroll-behavior="smooth"
+    >
       <head>
         {/* Fonts via <link> so builds work offline (docs/DECISIONS.md) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
