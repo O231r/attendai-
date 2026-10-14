@@ -12,12 +12,40 @@
 begin;
 
 ---------------------------------------------------------------------------
+-- Drop every policy first so this file can be re-run safely.
+-- (A bare `create policy` errors with "policy already exists",
+--  which is exactly what happens when you paste a fixed
+--  version over an old one.)
+---------------------------------------------------------------------------
+
+do $$
+declare p record;
+begin
+  for p in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      p.policyname, p.schemaname, p.tablename
+    );
+  end loop;
+end $$;
+
+---------------------------------------------------------------------------
 -- grants: least privilege per table
 ---------------------------------------------------------------------------
 
--- read-only for everyone in-company (via policies below)
+-- Re-running would otherwise fail on "already granted"; reset
+-- first, then grant the exact privileges each table needs.
+revoke all on companies, employees, branches, shifts, shift_assignments,
+  attendance_logs, breaks, leave_requests, contracts, payslips,
+  finance_bills, notifications, audit_log
+  from anon, authenticated;
+
 grant select on companies to authenticated;
-grant select, insert, update on employees to authenticated;
+grant select, update on employees to authenticated;
 grant select on branches to authenticated;
 grant select on shifts to authenticated;
 grant select on shift_assignments to authenticated;

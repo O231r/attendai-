@@ -172,6 +172,21 @@ describe('migrations apply cleanly', () => {
     }
   });
 
+  it('can be applied twice without error (idempotent)', async () => {
+    // Omar pastes these by hand and will re-paste after a fix;
+    // a second run must not blow up on "already exists".
+    await expect(exec(schema)).resolves.toBeUndefined();
+    await expect(exec(functions)).resolves.toBeUndefined();
+    await expect(exec(rls)).resolves.toBeUndefined();
+  });
+
+  it('still enforces RLS after a re-apply', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ employee_id: string }>(`select employee_id from attendance_logs`)
+    );
+    expect(rows.every((r) => r.employee_id === EMP_ID)).toBe(true);
+  });
+
   it('enables RLS on every table', async () => {
     const rows = await sql<{ relname: string; rls: boolean }>(`
       select relname, relrowsecurity as rls
@@ -625,6 +640,7 @@ describe('privilege guards (tenant isolation)', () => {
   });
 
   it('an employee cannot create their own employees row', async () => {
+    // No INSERT grant at all, and no INSERT policy either.
     await asUser(EMP2_ID, () =>
       expectError(
         () =>
@@ -634,7 +650,7 @@ describe('privilege guards (tenant isolation)', () => {
                gen_random_uuid(), current_company_id(), 'owner', 'Ghost'
              )`
           ),
-        'row-level security'
+        ['row-level security', 'permission denied']
       )
     );
   });
