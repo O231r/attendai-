@@ -77,5 +77,3 @@ async function getLiveCompanyTodayDataSafe(): Promise<LiveCompanyTodayData> {
   }
   return getLiveCompanyTodayData(profile.company_id);
 }
-
-export type { DemoCompanyTodayData };

@@ -1,9 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import {
-  getDemoMyTodayData,
-  type MyTodayData,
-} from '@/lib/data/demo';
+import { getDemoMyTodayData } from '@/lib/data/demo';
 import {
   getMyTodayData as getLiveMyTodayData,
   type MyTodayData as LiveMyTodayData,
@@ -86,5 +83,3 @@ export default async function HomePage({
     />
   );
 }
-
-export type { MyTodayData };

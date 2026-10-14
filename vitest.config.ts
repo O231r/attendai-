@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   test: {
@@ -7,7 +8,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': new URL('.', import.meta.url).pathname,
+      // fileURLToPath (not URL.pathname) keeps Windows drive
+      // letters working — pathname yields "/C:/...".
+      '@': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
 });

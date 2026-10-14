@@ -60,6 +60,7 @@ export function AlertsPanel({
   onDecided: () => void;
 }) {
   const t = useTranslations('dashboard');
+  const tc = useTranslations('errors');
   const router = useRouter();
   const { refreshDemo } = useDemo();
   const [note, setNote] = useState<Record<string, string>>({});
@@ -138,12 +139,14 @@ export function AlertsPanel({
       toast.success(t('leaveDecided'));
       onDecided();
     } catch (err) {
+      // The RPC raises the exception key inside the message
+      // (e.g. "insufficient_balance") — map it to a UI string.
+      const key = rpcErrorKey(err);
       toast.error(
-        (err as Error).message.includes('insufficient')
+        key === 'insufficient_balance'
           ? t('insufficientBalance')
-          : (err as Error).message
+          : tc(key)
       );
-      void rpcErrorKey;
     } finally {
       setBusyId(null);
     }

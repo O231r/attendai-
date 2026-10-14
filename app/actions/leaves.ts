@@ -7,7 +7,6 @@
  */
 import { createServer } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/auth/routing';
-import { todayInZone } from '@/lib/dates';
 
 const LEAVE_TYPES = [
   'annual',
@@ -69,7 +68,6 @@ export async function requestLeave(input: {
     .single();
 
   if (error) throw new Error(error.message);
-  void todayInZone(); // keep timezone helper referenced
   return data;
 }
 
