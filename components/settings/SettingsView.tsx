@@ -22,9 +22,11 @@ import { demoAddBranch } from '@/lib/demo/store';
 import type { Branch, Company } from '@/lib/supabase/types';
 
 export function SettingsView({
+  mode,
   company,
   branches,
 }: {
+  mode: 'demo' | 'live';
   company: Company;
   branches: Branch[];
 }) {
@@ -43,30 +45,24 @@ export function SettingsView({
     e.preventDefault();
     setBusy(true);
     try {
-      if (refreshDemo && typeof window !== 'undefined') {
-        // Demo Mode — detect via the demo context
-        const { getDemoState } = await import('@/lib/demo/store');
-        if (getDemoState()) {
-          demoAddBranch({
-            name: branchName.trim(),
-            lat,
-            lng,
-            radius_m: radius,
-          });
-          refreshDemo();
-          toast.success(t('branchAdded'));
-          setBranchName('');
-          return;
-        }
+      if (mode === 'demo') {
+        demoAddBranch({
+          name: branchName.trim(),
+          lat,
+          lng,
+          radius_m: radius,
+        });
+        refreshDemo();
+      } else {
+        await addBranch({
+          company_id: company.id,
+          name: branchName.trim(),
+          lat,
+          lng,
+          radius_m: radius,
+        });
+        router.refresh();
       }
-      await addBranch({
-        company_id: company.id,
-        name: branchName.trim(),
-        lat,
-        lng,
-        radius_m: radius,
-      });
-      router.refresh();
       toast.success(t('branchAdded'));
       setBranchName('');
     } catch (err) {

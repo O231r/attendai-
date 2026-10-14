@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -19,6 +20,14 @@ import type { DemoRole, DemoState } from './seed';
 interface DemoContextValue {
   demo: DemoState | null;
   isDemo: boolean;
+  /**
+   * False during SSR and the first client render, true after
+   * the store has been read from localStorage. Demo screens
+   * must wait for this — the store does not exist on the
+   * server, so rendering it during SSR/hydration would
+   * throw DEMO_NOT_ACTIVE and mismatch the markup.
+   */
+  mounted: boolean;
   enterDemo: (role: DemoRole) => DemoState;
   exitDemo: () => void;
   refreshDemo: () => void;
@@ -28,11 +37,19 @@ interface DemoContextValue {
 const DemoContext = createContext<DemoContextValue | null>(null);
 
 export function DemoProvider({ children }: { children: ReactNode }) {
-  const [demo, setDemo] = useState<DemoState | null>(() => getDemoState());
+  const [demo, setDemo] = useState<DemoState | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  // Read the store after mount only (see `mounted` docs above).
+  useEffect(() => {
+    setDemo(getDemoState());
+    setMounted(true);
+  }, []);
 
   const enter = useCallback((role: DemoRole) => {
     const state = enterDemo(role);
     setDemo(state);
+    setMounted(true);
     return state;
   }, []);
 
@@ -49,12 +66,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     () => ({
       demo,
       isDemo: demo !== null,
+      mounted,
       enterDemo: enter,
       exitDemo: exit,
       refreshDemo: refresh,
       updateDemo,
     }),
-    [demo, enter, exit, refresh]
+    [demo, mounted, enter, exit, refresh]
   );
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;

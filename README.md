@@ -80,11 +80,13 @@ employees).
 npm run dev          # dev server (http://localhost:3000)
 npm run build        # production build
 npm run start        # production server
+npm run verify       # all quality gates: typecheck + lint + tests + orphan checks + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
 npm test             # Vitest unit tests
-npm run check:orphans# Section 8 regression greps
-npm run e2e          # Playwright (needs: npx playwright install chromium)
+npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
+npm run smoke -- <file.html> <locale>   # verify rendered translations + dir attribute
+npm run e2e          # Playwright (first run: npx playwright install chromium)
 ```
 
 ## Deploy to Vercel
@@ -102,9 +104,10 @@ recommended flow for Supabase + Vercel.
 ## Architecture notes
 
 - **Demo Mode** (Section 6): the `attendai_demo` cookie
-  switches every page between the local demo store and
-  Supabase. Demo data never touches the network and is
-  cleared on real login.
+  routes demo screens, which then render on the client
+  from a `localStorage` store (`DemoScreen` gate). Demo
+  data never touches the network and is cleared on real
+  login.
 - **RLS everywhere**: roles are enforced in the
   database (`current_company_id()`, `is_manager()`),
   not just in the UI. Check-in/breaks/leave

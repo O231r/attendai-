@@ -1,13 +1,16 @@
 /**
- * Demo data access — mirrors lib/data/live.server.ts but reads from
- * the local Demo store (lib/demo). Used whenever the `attendai_demo`
- * cookie is set (ATTENDAI_SPEC.md Section 6).
+ * Demo data selectors — mirrors the shapes returned by
+ * lib/data/live.server.ts, but derives everything from the
+ * local Demo store (lib/demo).
  *
- * Async functions are used by Server Components; sync `select*`
- * selectors are used by client components so demo mutations
- * re-render views immediately.
+ * IMPORTANT (Spec Section 6): the demo store lives in
+ * localStorage, so these selectors only work in the BROWSER.
+ * Server Components must never call them (they would throw
+ * DEMO_NOT_ACTIVE) — demo screens render through
+ * `DemoScreen`, which supplies the state on the client after
+ * mount. The `attendai_demo` cookie only tells the server
+ * WHICH screens to serve, never the data itself.
  */
-import { getDemoState, getDemoCookie } from '@/lib/demo/store';
 import type { DemoState } from '@/lib/demo/seed';
 import type {
   AttendanceLog,
@@ -18,17 +21,12 @@ import type {
   Contract,
   Employee,
   LeaveRequest,
+  NotificationRow,
   Payslip,
   Shift,
   ShiftAssignment,
 } from '@/lib/supabase/types';
 import { toDateInputValue } from '@/lib/dates';
-
-function state(): DemoState {
-  const s = getDemoState();
-  if (!s) throw new Error('DEMO_NOT_ACTIVE');
-  return s;
-}
 
 export interface MyTodayData {
   profile: Employee;
@@ -40,20 +38,18 @@ export interface MyTodayData {
   openBreak: BreakRow | null;
 }
 
-export function selectDemoMyTodayData(
-  s: DemoState
-): MyTodayData {
+export function selectDemoMyTodayData(s: DemoState): MyTodayData {
   const today = toDateInputValue(new Date());
   const assignment =
     s.assignments.find(
       (a) => a.employee_id === s.profile.id && a.work_date === today
     ) ?? null;
   const shift = assignment
-    ? s.shifts.find((sh) => sh.id === assignment.shift_id) ?? null
-    : s.shifts[0] ?? null;
+    ? (s.shifts.find((sh) => sh.id === assignment.shift_id) ?? null)
+    : (s.shifts[0] ?? null);
   const branch = assignment?.branch_id
-    ? s.branches.find((b) => b.id === assignment.branch_id) ?? null
-    : s.branches[0] ?? null;
+    ? (s.branches.find((b) => b.id === assignment.branch_id) ?? null)
+    : (s.branches[0] ?? null);
   const log =
     s.attendance.find(
       (a) => a.employee_id === s.profile.id && a.work_date === today
@@ -105,9 +101,7 @@ export function selectDemoCompanyTodayData(
     .filter((l) => l.status === 'pending')
     .map((l) => ({ ...l, employee: empById.get(l.employee_id) ?? null }));
 
-  const in90 = toDateInputValue(
-    new Date(Date.now() + 90 * 24 * 3600 * 1000)
-  );
+  const in90 = toDateInputValue(new Date(Date.now() + 90 * 24 * 3600 * 1000));
   const expiringContracts = s.contracts
     .filter(
       (c) =>
@@ -120,9 +114,7 @@ export function selectDemoCompanyTodayData(
 
   const unlinked = s.employees.filter((e) => !e.department || !e.position);
 
-  const missedCheckouts = logs.filter(
-    (l) => l.check_in_at && !l.check_out_at
-  );
+  const missedCheckouts = logs.filter((l) => l.check_in_at && !l.check_out_at);
 
   return {
     company: s.company,
@@ -136,77 +128,70 @@ export function selectDemoCompanyTodayData(
   };
 }
 
-export async function getDemoMyTodayData(): Promise<MyTodayData> {
-  return selectDemoMyTodayData(state());
-}
-
-export async function getDemoCompanyTodayData(): Promise<CompanyTodayData> {
-  return selectDemoCompanyTodayData(state());
-}
-
-export async function getDemoMyAttendance(limit = 30): Promise<AttendanceLog[]> {
-  const s = state();
+export function selectDemoMyAttendance(
+  s: DemoState,
+  limit = 30
+): AttendanceLog[] {
   return s.attendance
     .filter((a) => a.employee_id === s.profile.id)
     .sort((a, b) => b.work_date.localeCompare(a.work_date))
     .slice(0, limit);
 }
 
-export async function getDemoMyLeaves(): Promise<LeaveRequest[]> {
-  const s = state();
+export function selectDemoMyLeaves(s: DemoState): LeaveRequest[] {
   return s.leaves
     .filter((l) => l.employee_id === s.profile.id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export async function getDemoCompanyLeaves(): Promise<LeaveRequest[]> {
-  const s = state();
-  return [...s.leaves].sort((a, b) => b.created_at.localeCompare(a.created_at));
+export function selectDemoCompanyLeaves(s: DemoState): LeaveRequest[] {
+  return [...s.leaves].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at)
+  );
 }
 
-export async function getDemoMyContracts(): Promise<Contract[]> {
-  const s = state();
+export function selectDemoMyContracts(s: DemoState): Contract[] {
   return s.contracts.filter((c) => c.employee_id === s.profile.id);
 }
 
-export async function getDemoCompanyContracts(): Promise<Contract[]> {
-  const s = state();
-  return [...s.contracts].sort((a, b) => b.start_date.localeCompare(a.start_date));
+export function selectDemoCompanyContracts(s: DemoState): Contract[] {
+  return [...s.contracts].sort((a, b) =>
+    b.start_date.localeCompare(a.start_date)
+  );
 }
 
-export async function getDemoMyPayslips(): Promise<Payslip[]> {
-  const s = state();
+export function selectDemoMyPayslips(s: DemoState): Payslip[] {
   return s.payslips.filter((p) => p.employee_id === s.profile.id);
 }
 
-export async function getDemoBills(): Promise<Bill[]> {
-  const s = state();
+export function selectDemoBills(s: DemoState): Bill[] {
   return [...s.bills].sort((a, b) =>
     (a.due_date ?? '').localeCompare(b.due_date ?? '')
   );
 }
 
-export async function getDemoEmployees(): Promise<Employee[]> {
-  return state().employees;
+export function selectDemoEmployees(s: DemoState): Employee[] {
+  return s.employees;
 }
 
-export async function getDemoBranches(): Promise<Branch[]> {
-  return state().branches;
+export function selectDemoBranches(s: DemoState): Branch[] {
+  return s.branches;
 }
 
-export async function getDemoShifts(): Promise<Shift[]> {
-  return state().shifts;
+export function selectDemoShifts(s: DemoState): Shift[] {
+  return s.shifts;
 }
 
-export async function getDemoShiftAssignments(): Promise<ShiftAssignment[]> {
-  return state().assignments;
+export function selectDemoShiftAssignments(
+  s: DemoState
+): ShiftAssignment[] {
+  return s.assignments;
 }
 
-export async function getDemoNotifications() {
-  const s = state();
+export function selectDemoNotifications(
+  s: DemoState
+): NotificationRow[] {
   return s.notifications
     .filter((n) => n.employee_id === s.profile.id || n.employee_id === null)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
-
-export { getDemoCookie };

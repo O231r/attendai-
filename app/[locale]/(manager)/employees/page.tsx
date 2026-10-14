@@ -1,11 +1,12 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoEmployees } from '@/lib/data/demo';
 import {
   getCompanyEmployees,
   getMyProfile,
 } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoMyEmployees } from '@/components/demo/DemoScreens';
 import { EmployeesView } from '@/components/employees/EmployeesView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -24,8 +25,11 @@ export default async function EmployeesPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const employees = await getDemoEmployees();
-    return <EmployeesView employees={employees} locale={activeLocale} />;
+    return (
+      <DemoScreen rows={8}>
+        <DemoMyEmployees />
+      </DemoScreen>
+    );
   }
 
   try {

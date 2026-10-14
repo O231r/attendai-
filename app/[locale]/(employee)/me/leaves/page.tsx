@@ -1,7 +1,8 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoMyLeaves } from '@/lib/data/demo';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoMyLeaves } from '@/components/demo/DemoScreens';
 import {
   getMyLeaves,
   getMyProfile,
@@ -18,11 +19,6 @@ async function getMyProfileSafe() {
   }
 }
 
-async function getDemoProfileSafe() {
-  const { getDemoState } = await import('@/lib/demo/store');
-  return getDemoState()?.profile ?? null;
-}
-
 /**
  * Employee leaves (FR-5.1): request form + history.
  */
@@ -36,15 +32,10 @@ export default async function LeavesPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const leaves = await getDemoMyLeaves();
-    const balance = (await getDemoProfileSafe())?.leave_balance ?? null;
     return (
-      <LeavesView
-        mode="demo"
-        leaves={leaves}
-        locale={activeLocale}
-        balance={balance}
-      />
+      <DemoScreen>
+        <DemoMyLeaves />
+      </DemoScreen>
     );
   }
 

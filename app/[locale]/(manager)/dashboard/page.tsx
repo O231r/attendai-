@@ -1,12 +1,11 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import {
-  getDemoCompanyTodayData,
-  type CompanyTodayData as DemoCompanyTodayData,
-} from '@/lib/data/demo';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoManagerDashboard } from '@/components/demo/DemoScreens';
 import {
   getCompanyTodayData as getLiveCompanyTodayData,
+  getMyProfile,
   type CompanyTodayData as LiveCompanyTodayData,
 } from '@/lib/data/live.server';
 import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
@@ -15,8 +14,9 @@ import { CloudOff } from 'lucide-react';
 
 /**
  * Manager dashboard (FR-6.1–6.5).
- * Demo Mode reads the local store; Live Mode reads
- * Supabase (RLS-scoped to the manager's company).
+ * Demo Mode reads the browser store through <DemoScreen>;
+ * Live Mode reads Supabase (RLS-scoped to the manager's
+ * company).
  */
 export default async function DashboardPage({
   params,
@@ -28,8 +28,11 @@ export default async function DashboardPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const data = await getDemoCompanyTodayData();
-    return <ManagerDashboardView mode="demo" data={data} locale={activeLocale} />;
+    return (
+      <DemoScreen>
+        <DemoManagerDashboard locale={activeLocale} />
+      </DemoScreen>
+    );
   }
 
   let data: LiveCompanyTodayData | null = null;
@@ -63,14 +66,13 @@ export default async function DashboardPage({
   return (
     <ManagerDashboardView
       mode="live"
-      data={data as DemoCompanyTodayData}
+      data={data}
       locale={activeLocale}
     />
   );
 }
 
 async function getLiveCompanyTodayDataSafe(): Promise<LiveCompanyTodayData> {
-  const { getMyProfile } = await import('@/lib/data/live.server');
   const profile = await getMyProfile();
   if (!profile?.company_id) {
     throw new Error('profile_missing');

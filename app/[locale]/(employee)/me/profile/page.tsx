@@ -2,14 +2,12 @@ import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
-  getDemoMyContracts,
-  getDemoMyPayslips,
-} from '@/lib/data/demo';
-import {
   getMyContracts,
   getMyPayslips,
   getMyProfile,
 } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoMyProfile } from '@/components/demo/DemoScreens';
 import { ProfileView } from '@/components/profile/ProfileView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -28,19 +26,10 @@ export default async function ProfilePage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const { getDemoState } = await import('@/lib/demo/store');
-    const s = getDemoState();
-    const [contracts, payslips] = await Promise.all([
-      getDemoMyContracts(),
-      getDemoMyPayslips(),
-    ]);
     return (
-      <ProfileView
-        profile={s!.profile}
-        contracts={contracts}
-        payslips={payslips}
-        locale={activeLocale}
-      />
+      <DemoScreen>
+        <DemoMyProfile />
+      </DemoScreen>
     );
   }
 

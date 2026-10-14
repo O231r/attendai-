@@ -1,18 +1,16 @@
 import { setRequestLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoMyTodayData } from '@/lib/data/demo';
-import {
-  getMyTodayData as getLiveMyTodayData,
-  type MyTodayData as LiveMyTodayData,
-} from '@/lib/data/live.server';
+import { getMyTodayData as getLiveMyTodayData } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoEmployeeHome } from '@/components/demo/DemoScreens';
 import { EmployeeHomeView } from '@/components/home/EmployeeHomeView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
 /**
  * Employee home (FR-2.1, FR-4.2, FR-3.1).
- * Renders from the demo store or Supabase depending
- * on the `attendai_demo` cookie (Section 6).
+ * In Demo Mode the data comes from the browser store, so
+ * the screen renders through <DemoScreen> (Section 6).
  */
 export default async function HomePage({
   params,
@@ -22,26 +20,15 @@ export default async function HomePage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const demo = await isDemoMode();
-
-  if (demo) {
-    const data = await getDemoMyTodayData();
+  if (await isDemoMode()) {
     return (
-      <EmployeeHomeView
-        mode="demo"
-        data={{
-          profile: data.profile,
-          company: data.company,
-          shift: data.shift,
-          branch: data.branch,
-          log: data.log,
-          openBreak: data.openBreak,
-        }}
-      />
+      <DemoScreen>
+        <DemoEmployeeHome />
+      </DemoScreen>
     );
   }
 
-  let data: LiveMyTodayData | null = null;
+  let data = null;
   let loadError: string | null = null;
   try {
     data = await getLiveMyTodayData();

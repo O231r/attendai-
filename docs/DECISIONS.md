@@ -65,14 +65,26 @@ left open by the spec and are recorded here.
 ## Architecture
 
 10. **Dual data layer.** `lib/data/live.server.ts`
-   (Supabase, RLS-scoped) and `lib/data/demo.ts`
-   (local store) expose the same async interface.
-   The `attendai_demo` cookie tells Server Components
-   which layer to render from. In Demo Mode, client
-   components read the demo store directly via
-   `select*` selectors so mutations re-render
-   immediately.
-11. **Demo ids are UUID-shaped** (`demoId()` generates
+    (Supabase, RLS-scoped, server-only) and
+    `lib/data/demo.ts` (pure `select*(state)` selectors
+    over the browser store) return the same shapes, so the
+    view components are shared 100% between modes.
+11. **Demo Mode renders on the client, behind a mount
+    gate.** The demo store lives in `localStorage`, so it
+    does not exist on the server: a Server Component cannot
+    read it (`DEMO_NOT_ACTIVE`), and rendering it during
+    hydration would mismatch the server HTML. Demo pages
+    therefore return `<DemoScreen>` — server and first
+    client render emit a skeleton, then once `DemoProvider`
+    has read the store (`mounted`) the real screen renders
+    from `selectDemo*`. The `attendai_demo` cookie only
+    tells the server *which* screens to serve, never the
+    data.
+    Consequence: demo mutations (check-in, add bill,
+    approve leave) survive navigation because the client
+    owns the state — a server-regenerated seed could never
+    do that.
+12. **Demo ids are UUID-shaped** (`demoId()` generates
     random v4-shaped hex) and live only in
     localStorage, which is cleared on real login —
     collisions with real DB keys are impossible

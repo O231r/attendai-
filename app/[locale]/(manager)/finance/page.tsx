@@ -1,8 +1,9 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoBills } from '@/lib/data/demo';
 import { getBills, getMyProfile } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoCompanyFinance } from '@/components/demo/DemoScreens';
 import { FinanceView } from '@/components/finance/FinanceView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -21,9 +22,10 @@ export default async function FinancePage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const bills = await getDemoBills();
     return (
-      <FinanceView mode="demo" bills={bills} locale={activeLocale} />
+      <DemoScreen rows={6}>
+        <DemoCompanyFinance />
+      </DemoScreen>
     );
   }
 

@@ -2,13 +2,11 @@ import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
-  getDemoShiftAssignments,
-  getDemoShifts,
-} from '@/lib/data/demo';
-import {
   getCompanyShiftsWithAssignments,
   getMyProfile,
 } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoMyShifts } from '@/components/demo/DemoScreens';
 import { MyShiftsView } from '@/components/shifts/MyShiftsView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -27,16 +25,10 @@ export default async function ShiftsPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const [assignments, shifts] = await Promise.all([
-      getDemoShiftAssignments(),
-      getDemoShifts(),
-    ]);
     return (
-      <MyShiftsView
-        assignments={assignments}
-        shifts={shifts}
-        locale={activeLocale}
-      />
+      <DemoScreen>
+        <DemoMyShifts />
+      </DemoScreen>
     );
   }
 

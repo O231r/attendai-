@@ -1,11 +1,9 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoCompanyContracts } from '@/lib/data/demo';
-import {
-  getCompanyContracts,
-  getMyProfile,
-} from '@/lib/data/live.server';
+import { getCompanyContracts, getMyProfile } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoCompanyContracts } from '@/components/demo/DemoScreens';
 import { ContractsView } from '@/components/contracts/ContractsView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -24,9 +22,10 @@ export default async function ContractsPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const contracts = await getDemoCompanyContracts();
     return (
-      <ContractsView contracts={contracts} locale={activeLocale} />
+      <DemoScreen rows={6}>
+        <DemoCompanyContracts />
+      </DemoScreen>
     );
   }
 

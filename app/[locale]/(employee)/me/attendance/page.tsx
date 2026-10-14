@@ -1,8 +1,8 @@
 import { setRequestLocale } from 'next-intl/server';
-import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoMyAttendance } from '@/lib/data/demo';
 import { getMyAttendance } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoMyAttendance } from '@/components/demo/DemoScreens';
 import { AttendanceHistoryView } from '@/components/attendance/AttendanceHistoryView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -17,16 +17,18 @@ export default async function AttendancePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const logs = await getDemoMyAttendance();
-    return <AttendanceHistoryView logs={logs} locale={activeLocale} />;
+    return (
+      <DemoScreen rows={6}>
+        <DemoMyAttendance />
+      </DemoScreen>
+    );
   }
 
   try {
     const logs = await getMyAttendance();
-    return <AttendanceHistoryView logs={logs} locale={activeLocale} />;
+    return <AttendanceHistoryView logs={logs} locale={locale} />;
   } catch (e) {
     const message = (e as Error).message;
     return (

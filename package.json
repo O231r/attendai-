@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "check:orphans": "node scripts/check-orphans.mjs",
     "smoke": "node scripts/smoke-check.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:orphans && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

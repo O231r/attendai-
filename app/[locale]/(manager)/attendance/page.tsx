@@ -2,13 +2,11 @@ import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
-  selectDemoCompanyTodayData,
-} from '@/lib/data/demo';
-import { getDemoState } from '@/lib/demo/store';
-import {
   getCompanyTodayData as getLiveCompanyTodayData,
+  getMyProfile,
 } from '@/lib/data/live.server';
-import { getMyProfile } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoCompanyAttendance } from '@/components/demo/DemoScreens';
 import { AttendanceAdminView } from '@/components/attendance/AttendanceAdminView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -26,15 +24,10 @@ export default async function ManagerAttendancePage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const s = getDemoState();
-    const data = s ? selectDemoCompanyTodayData(s) : null;
-    if (!data) throw new Error('DEMO_NOT_ACTIVE');
     return (
-      <AttendanceAdminView
-        logs={data.logs}
-        employees={data.employees}
-        locale={activeLocale}
-      />
+      <DemoScreen rows={8}>
+        <DemoCompanyAttendance />
+      </DemoScreen>
     );
   }
 

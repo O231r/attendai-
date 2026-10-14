@@ -1,9 +1,9 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getDemoCompanyLeaves } from '@/lib/data/demo';
-import { getCompanyLeaves } from '@/lib/data/live.server';
-import { getMyProfile } from '@/lib/data/live.server';
+import { getCompanyLeaves, getMyProfile } from '@/lib/data/live.server';
+import { DemoScreen } from '@/components/demo/DemoScreen';
+import { DemoCompanyLeaves } from '@/components/demo/DemoScreens';
 import { ManagerLeavesView } from '@/components/leaves/ManagerLeavesView';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
@@ -21,13 +21,10 @@ export default async function ManagerLeavesPage({
   const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
-    const leaves = await getDemoCompanyLeaves();
     return (
-      <ManagerLeavesView
-        mode="demo"
-        leaves={leaves}
-        locale={activeLocale}
-      />
+      <DemoScreen>
+        <DemoCompanyLeaves />
+      </DemoScreen>
     );
   }
 

@@ -41,6 +41,7 @@ export function EmployeeHomeView({
   data: serverData,
 }: {
   mode: 'demo' | 'live';
+  /** Ignored in demo mode — data comes from the demo store. */
   data: EmployeeHomeData;
 }) {
   const t = useTranslations('home');

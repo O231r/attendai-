@@ -1,0 +1,173 @@
+'use client';
+
+/**
+ * Client-side demo screens.
+ *
+ * Each component reads the local demo store (via `useDemo`)
+ * and renders the same view the live data would render, so
+ * demo and live share 100% of the UI code. Server pages
+ * wrap these in <DemoScreen>.
+ */
+import { useLocale } from 'next-intl';
+import { useDemo } from '@/lib/demo/context';
+import {
+  selectDemoBills,
+  selectDemoBranches,
+  selectDemoCompanyContracts,
+  selectDemoCompanyLeaves,
+  selectDemoCompanyTodayData,
+  selectDemoEmployees,
+  selectDemoMyAttendance,
+  selectDemoMyContracts,
+  selectDemoMyLeaves,
+  selectDemoMyPayslips,
+  selectDemoMyTodayData,
+  selectDemoShiftAssignments,
+  selectDemoShifts,
+} from '@/lib/data/demo';
+import { EmployeeHomeView } from '@/components/home/EmployeeHomeView';
+import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
+import { AttendanceHistoryView } from '@/components/attendance/AttendanceHistoryView';
+import { AttendanceAdminView } from '@/components/attendance/AttendanceAdminView';
+import { LeavesView } from '@/components/leaves/LeavesView';
+import { ManagerLeavesView } from '@/components/leaves/ManagerLeavesView';
+import { MyShiftsView } from '@/components/shifts/MyShiftsView';
+import { ProfileView } from '@/components/profile/ProfileView';
+import { EmployeesView } from '@/components/employees/EmployeesView';
+import { ContractsView } from '@/components/contracts/ContractsView';
+import { FinanceView } from '@/components/finance/FinanceView';
+import { SettingsView } from '@/components/settings/SettingsView';
+
+/** Throws if used outside a mounted demo — guards misuse. */
+function useDemoState() {
+  const { demo, mounted } = useDemo();
+  if (!mounted || !demo) {
+    throw new Error('Demo screen rendered without a demo store');
+  }
+  return demo;
+}
+
+export function DemoEmployeeHome() {
+  const state = useDemoState();
+  return (
+    <EmployeeHomeView mode="demo" data={selectDemoMyTodayData(state)} />
+  );
+}
+
+export function DemoManagerDashboard({ locale }: { locale: string }) {
+  const data = selectDemoCompanyTodayData(useDemoState());
+  return <ManagerDashboardView mode="demo" data={data} locale={locale} />;
+}
+
+export function DemoMyAttendance() {
+  const locale = useLocale();
+  return (
+    <AttendanceHistoryView
+      logs={selectDemoMyAttendance(useDemoState())}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoMyLeaves() {
+  const locale = useLocale();
+  const state = useDemoState();
+  return (
+    <LeavesView
+      mode="demo"
+      leaves={selectDemoMyLeaves(state)}
+      locale={locale}
+      balance={state.profile.leave_balance}
+    />
+  );
+}
+
+export function DemoMyShifts() {
+  const locale = useLocale();
+  const state = useDemoState();
+  return (
+    <MyShiftsView
+      assignments={selectDemoShiftAssignments(state)}
+      shifts={selectDemoShifts(state)}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoMyProfile() {
+  const locale = useLocale();
+  const state = useDemoState();
+  return (
+    <ProfileView
+      profile={state.profile}
+      contracts={selectDemoMyContracts(state)}
+      payslips={selectDemoMyPayslips(state)}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoMyEmployees() {
+  const locale = useLocale();
+  return (
+    <EmployeesView
+      employees={selectDemoEmployees(useDemoState())}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoCompanyAttendance() {
+  const locale = useLocale();
+  const data = selectDemoCompanyTodayData(useDemoState());
+  return (
+    <AttendanceAdminView
+      logs={data.logs}
+      employees={data.employees}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoCompanyLeaves() {
+  const locale = useLocale();
+  return (
+    <ManagerLeavesView
+      mode="demo"
+      leaves={selectDemoCompanyLeaves(useDemoState())}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoCompanyContracts() {
+  const locale = useLocale();
+  return (
+    <ContractsView
+      contracts={selectDemoCompanyContracts(useDemoState())}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoCompanyFinance() {
+  const locale = useLocale();
+  return (
+    <FinanceView
+      mode="demo"
+      bills={selectDemoBills(useDemoState())}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoCompanySettings() {
+  const state = useDemoState();
+  return (
+    <SettingsView
+      mode="demo"
+      company={state.company}
+      branches={selectDemoBranches(state)}
+    />
+  );
+}
