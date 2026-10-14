@@ -44,6 +44,7 @@ export function ManagerLeavesView({
 }) {
   const t = useTranslations('leaves');
   const td = useTranslations('dashboard');
+  const tt = useTranslations('toast');
   const router = useRouter();
   const { refreshDemo } = useDemo();
   const [note, setNote] = useState<Record<string, string>>({});
@@ -63,7 +64,7 @@ export function ManagerLeavesView({
         await decideLeave(id, approve, decisionNote);
         router.refresh();
       }
-      toast.success(td('leaveDecided'));
+      toast.success(tt('leaveDecided'));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {

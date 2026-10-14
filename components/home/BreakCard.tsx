@@ -30,6 +30,7 @@ export function BreakCard({
   openBreak: BreakRow | null;
 }) {
   const t = useTranslations('home');
+  const tt = useTranslations('toast');
   const tc = useTranslations('errors');
   const router = useRouter();
   const locale = useLocale();
@@ -67,7 +68,7 @@ export function BreakCard({
         if (!res.ok) throw new Error(json?.error ?? 'unexpected');
         router.refresh();
       }
-      toast.success(t('breakStarted'));
+      toast.success(tt('breakStarted'));
     } catch (err) {
       const key = rpcErrorKey(err);
       toast.error(tc(key));
@@ -90,7 +91,7 @@ export function BreakCard({
         if (!res.ok) throw new Error(json?.error ?? 'unexpected');
         router.refresh();
       }
-      toast.success(t('breakEnded'));
+      toast.success(tt('breakEnded'));
     } catch (err) {
       const key = rpcErrorKey(err);
       toast.error(tc(key));

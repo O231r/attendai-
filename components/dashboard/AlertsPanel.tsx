@@ -61,6 +61,8 @@ export function AlertsPanel({
 }) {
   const t = useTranslations('dashboard');
   const tc = useTranslations('errors');
+  const tl = useTranslations('leaves');
+  const tt = useTranslations('toast');
   const router = useRouter();
   const { refreshDemo } = useDemo();
   const [note, setNote] = useState<Record<string, string>>({});
@@ -136,7 +138,7 @@ export function AlertsPanel({
         await decideLeave(leave.id, approve, decisionNote);
         router.refresh();
       }
-      toast.success(t('leaveDecided'));
+      toast.success(tt('leaveDecided'));
       onDecided();
     } catch (err) {
       // The RPC raises the exception key inside the message
@@ -144,7 +146,7 @@ export function AlertsPanel({
       const key = rpcErrorKey(err);
       toast.error(
         key === 'insufficient_balance'
-          ? t('insufficientBalance')
+          ? tl('insufficientBalance')
           : tc(key)
       );
     } finally {
@@ -207,18 +209,15 @@ export function AlertsPanel({
                       {leave.employee?.full_name ?? t('noName')}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {t('dashboard.leavePending', {
-                        name: leave.employee?.full_name ?? '',
-                        days: leave.days,
-                      })}
+                      {leave.days} {tl('days')}
                     </p>
                     <p className="mt-1 text-[11px] font-semibold text-slate-400">
-                      {leave.type} ·{' '}
+                      {tl(`type.${leave.type}`)} ·{' '}
                       {formatDate(leave.start_date, locale)} →{' '}
                       {formatDate(leave.end_date, locale)}
                     </p>
                   </div>
-                  <Badge variant="warning">{t('pending')}</Badge>
+                  <Badge variant="warning">{tl('pending')}</Badge>
                 </div>
                 {leave.reason ? (
                   <p className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">

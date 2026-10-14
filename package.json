@@ -12,9 +12,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:orphans": "node scripts/check-orphans.mjs",
+    "check:i18n": "node scripts/check-i18n-keys.mjs",
     "smoke": "node scripts/smoke-check.mjs",
     "e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run check:orphans && npm run build"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:orphans && npm run check:i18n && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

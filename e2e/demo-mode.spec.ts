@@ -48,6 +48,47 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
     await checkIn.click();
     await expect(page.getByRole('button', { name: /check out/i })).toBeVisible();
   });
+
+  test('manager can approve a pending leave request (FR-5.2)', async ({
+    page,
+  }) => {
+    await page.goto('/en/login');
+    await page
+      .getByRole('button', { name: /manager demo/i })
+      .click();
+    await expect(page).toHaveURL(/\/en\/dashboard/);
+
+    // The demo screens render after the store mounts, so wait
+    // for the first Approve button before counting.
+    const firstApprove = page.getByRole('button', { name: 'Approve' }).first();
+    await expect(firstApprove).toBeVisible();
+
+    const before = await page.getByRole('button', { name: 'Approve' }).count();
+    expect(before).toBeGreaterThan(0);
+
+    await firstApprove.click();
+
+    // The decided request leaves the pending list.
+    await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(
+      before - 1
+    );
+  });
+
+  test('one break per day is enforced in the demo (FR-3.1)', async ({
+    page,
+  }) => {
+    await page.goto('/en/login');
+    await page
+      .getByRole('button', { name: /employee demo/i })
+      .click();
+    await expect(page).toHaveURL(/\/en\/home/);
+
+    const start = page.getByRole('button', { name: /start break/i });
+    await start.click();
+    await expect(page.getByRole('button', { name: /end break/i })).toBeVisible();
+    // Starting again is impossible — the control is replaced.
+    await expect(start).toHaveCount(0);
+  });
 });
 
 test.describe('RTL/LTR switch (Section 1 differentiator)', () => {
