@@ -1,0 +1,267 @@
+-- AttendAI Row Level Security — ATTENDAI_SPEC.md Section 4.1.
+-- Rule: employees see their own rows; managers/owners see
+-- everything in their company_id; nobody sees another company.
+-- Both USING (read/update) and WITH CHECK (insert) are written.
+--
+-- Write paths that must bypass normal policies (attendance
+-- check-in, breaks, leave decisions) go through security
+-- definer RPCs — the tables themselves grant NO direct
+-- write to employees (Section 4.1: "Employees cannot INSERT
+-- into attendance_logs directly").
+
+begin;
+
+---------------------------------------------------------------------------
+-- grants: least privilege per table
+---------------------------------------------------------------------------
+
+-- read-only for everyone in-company (via policies below)
+grant select on companies to authenticated;
+grant select, insert, update on employees to authenticated;
+grant select on branches to authenticated;
+grant select on shifts to authenticated;
+grant select on shift_assignments to authenticated;
+grant select on attendance_logs to authenticated;
+grant select on breaks to authenticated;
+grant select, insert on leave_requests to authenticated;
+grant select, insert, update, delete on contracts to authenticated;
+grant select, insert, update, delete on payslips to authenticated;
+grant select, insert, update, delete on finance_bills to authenticated;
+grant select on notifications to authenticated;
+grant select on audit_log to authenticated;
+
+---------------------------------------------------------------------------
+-- companies
+---------------------------------------------------------------------------
+alter table companies enable row level security;
+
+create policy "companies_select_own"
+  on companies for select
+  to authenticated
+  using (id = current_company_id());
+
+create policy "companies_update_managers"
+  on companies for update
+  to authenticated
+  using (id = current_company_id() and is_manager())
+  with check (id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- employees
+---------------------------------------------------------------------------
+alter table employees enable row level security;
+
+create policy "employees_select_own_or_company"
+  on employees for select
+  to authenticated
+  using (
+    id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "employees_insert_self"
+  on employees for insert
+  to authenticated
+  with check (id = auth.uid());
+
+create policy "employees_update_own_or_company"
+  on employees for update
+  to authenticated
+  using (
+    id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  )
+  with check (
+    id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "employees_delete_managers"
+  on employees for delete
+  to authenticated
+  using (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- branches (geofence locations)
+---------------------------------------------------------------------------
+alter table branches enable row level security;
+
+create policy "branches_select_company"
+  on branches for select
+  to authenticated
+  using (company_id = current_company_id());
+
+create policy "branches_manage_managers"
+  on branches for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- shifts
+---------------------------------------------------------------------------
+alter table shifts enable row level security;
+
+create policy "shifts_select_company"
+  on shifts for select
+  to authenticated
+  using (company_id = current_company_id());
+
+create policy "shifts_manage_managers"
+  on shifts for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- shift_assignments
+---------------------------------------------------------------------------
+alter table shift_assignments enable row level security;
+
+create policy "assignments_select_own_or_company"
+  on shift_assignments for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "assignments_manage_managers"
+  on shift_assignments for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- attendance_logs — READ via policies, WRITE via RPC only
+---------------------------------------------------------------------------
+alter table attendance_logs enable row level security;
+
+create policy "attendance_select_own_or_company"
+  on attendance_logs for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+-- No INSERT/UPDATE/DELETE policies: check-in and check-out
+-- go through the check_in()/check_out() security definer
+-- functions, so client-tampered writes are impossible.
+
+---------------------------------------------------------------------------
+-- breaks — READ via policies, WRITE via RPC only
+---------------------------------------------------------------------------
+alter table breaks enable row level security;
+
+create policy "breaks_select_own_or_company"
+  on breaks for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+-- No write policies: start_break()/end_break() RPCs only.
+
+---------------------------------------------------------------------------
+-- leave_requests
+---------------------------------------------------------------------------
+alter table leave_requests enable row level security;
+
+create policy "leaves_select_own_or_company"
+  on leave_requests for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "leaves_insert_self"
+  on leave_requests for insert
+  to authenticated
+  with check (employee_id = auth.uid());
+
+-- No UPDATE/DELETE policies: decisions go through decide_leave().
+
+---------------------------------------------------------------------------
+-- contracts
+---------------------------------------------------------------------------
+alter table contracts enable row level security;
+
+create policy "contracts_select_own_or_company"
+  on contracts for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "contracts_manage_managers"
+  on contracts for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- payslips
+---------------------------------------------------------------------------
+alter table payslips enable row level security;
+
+create policy "payslips_select_own_or_company"
+  on payslips for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+create policy "payslips_manage_managers"
+  on payslips for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- finance_bills — managers only (not employees)
+---------------------------------------------------------------------------
+alter table finance_bills enable row level security;
+
+create policy "bills_select_company_managers"
+  on finance_bills for select
+  to authenticated
+  using (company_id = current_company_id() and is_manager());
+
+create policy "bills_manage_managers"
+  on finance_bills for all
+  to authenticated
+  using (company_id = current_company_id() and is_manager())
+  with check (company_id = current_company_id() and is_manager());
+
+---------------------------------------------------------------------------
+-- notifications
+---------------------------------------------------------------------------
+alter table notifications enable row level security;
+
+create policy "notifications_select_own_or_company"
+  on notifications for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or (company_id = current_company_id() and is_manager())
+  );
+
+-- Writes happen inside definer RPCs (e.g. decide_leave)
+-- and the Phase 5 notification service.
+
+---------------------------------------------------------------------------
+-- audit_log — managers can review their company's audit trail
+---------------------------------------------------------------------------
+alter table audit_log enable row level security;
+
+create policy "audit_select_company_managers"
+  on audit_log for select
+  to authenticated
+  using (company_id = current_company_id() and is_manager());
+
+commit;

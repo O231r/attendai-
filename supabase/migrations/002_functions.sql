@@ -1,0 +1,626 @@
+-- AttendAI database logic — ATTENDAI_SPEC.md Section 4.1.
+-- Helpers, the new-user trigger, and the check-in /
+-- break / leave RPCs. All business rules live HERE,
+-- never in the client (Spec Section 3 rules).
+
+begin;
+
+---------------------------------------------------------------------------
+-- RLS helper functions (security definer, locked search_path)
+---------------------------------------------------------------------------
+
+create or replace function current_company_id()
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+  select e.company_id
+  from employees e
+  where e.id = auth.uid();
+$$;
+
+create or replace function is_manager()
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from employees
+    where id = auth.uid()
+      and role in ('owner', 'manager')
+  );
+$$;
+
+---------------------------------------------------------------------------
+-- Haversine distance in meters (server-side geofence math)
+---------------------------------------------------------------------------
+
+create or replace function haversine_m(
+  lat1 double precision,
+  lng1 double precision,
+  lat2 double precision,
+  lng2 double precision
+)
+returns double precision
+language sql
+immutable
+as $$
+  select 2 * 6371000 * asin(sqrt(
+    sin(radians(lat2 - lat1) / 2) ^ 2 +
+    cos(radians(lat1)) * cos(radians(lat2)) *
+    sin(radians(lng2 - lng1) / 2) ^ 2
+  ));
+$$;
+
+---------------------------------------------------------------------------
+-- handle_new_user(): auto-provision the employees row.
+-- First owner signup creates the company (FR-1.3).
+-- Invited employees attach via user_metadata.company_id (FR-1.4).
+-- NEVER lets signup fail (Section 8, bug #4): errors are
+-- logged to audit_log and the user is still returned.
+---------------------------------------------------------------------------
+
+create or replace function handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_company_id uuid := null;
+  v_meta_company_id uuid := null;
+  v_role text;
+begin
+  v_role := coalesce(
+    nullif(new.raw_user_meta_data ->> 'role', ''),
+    'employee'
+  );
+
+  -- Invited users carry the company id in metadata.
+  -- Guard the cast so a bad value can never break signup.
+  begin
+    v_meta_company_id := nullif(
+      new.raw_user_meta_data ->> 'company_id', ''
+    )::uuid;
+  exception when others then
+    v_meta_company_id := null;
+  end;
+
+  if v_meta_company_id is not null then
+    select id into v_company_id
+    from companies
+    where id = v_meta_company_id;
+  end if;
+
+  -- First owner signup: create their company.
+  if v_company_id is null then
+    insert into companies (name, name_ar, cr_number)
+    values (
+      coalesce(
+        nullif(new.raw_user_meta_data ->> 'company_name', ''),
+        split_part(coalesce(new.email, 'company'), '@', 1)
+      ),
+      nullif(new.raw_user_meta_data ->> 'company_name_ar', ''),
+      nullif(new.raw_user_meta_data ->> 'cr_number', '')
+    )
+    returning id into v_company_id;
+    v_role := 'owner';
+  end if;
+
+  insert into employees (
+    id, company_id, full_name, full_name_ar, email, phone,
+    role, department, position
+  ) values (
+    new.id,
+    v_company_id,
+    coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''), new.email),
+    nullif(new.raw_user_meta_data ->> 'full_name_ar', ''),
+    new.email,
+    nullif(new.raw_user_meta_data ->> 'phone', ''),
+    v_role,
+    nullif(new.raw_user_meta_data ->> 'department', ''),
+    nullif(new.raw_user_meta_data ->> 'position', '')
+  );
+
+  return new;
+
+exception when others then
+  -- Signup must never fail because of this trigger (bug #4).
+  insert into audit_log (company_id, actor_id, action, entity, entity_id, meta)
+  values (
+    v_company_id,
+    new.id,
+    'handle_new_user_failed',
+    'employees',
+    new.id,
+    jsonb_build_object('error', sqlerrm)
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row
+  execute function handle_new_user();
+
+---------------------------------------------------------------------------
+-- check_in(): geo-fenced check-in (FR-2.2–2.6).
+-- The server computes distance (Haversine), validates the
+-- geofence + GPS accuracy, enforces one check-in per day,
+-- detects lateness, and stamps with the SERVER clock.
+---------------------------------------------------------------------------
+
+create or replace function check_in(
+  p_lat double precision,
+  p_lng double precision,
+  p_accuracy_m numeric,
+  p_method text,
+  p_branch_id uuid default null
+)
+returns attendance_logs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_emp employees%rowtype;
+  v_company companies%rowtype;
+  v_branch branches%rowtype;
+  v_shift shifts%rowtype;
+  v_assignment shift_assignments%rowtype;
+  v_distance_m numeric;
+  v_accuracy_threshold numeric;
+  v_now timestamptz := now();
+  v_work_date date;
+  v_log attendance_logs;
+  v_existing attendance_logs;
+  v_late_minutes int := 0;
+  v_checkin_local time;
+  v_last_log attendance_logs;
+  v_jump_km double precision;
+  v_notes text := null;
+begin
+  select * into v_emp from employees where id = auth.uid();
+  if v_emp is null then
+    raise exception 'profile_missing' using errcode = 'P0001';
+  end if;
+
+  -- FR-2.5: accuracy = 0 is a spoofed reading
+  if p_accuracy_m is null or p_accuracy_m = 0 then
+    raise exception 'gps_accuracy_invalid' using errcode = 'P0001';
+  end if;
+
+  -- FR-2.5: 0,0 coordinates are a mock-location hallmark
+  if p_lat = 0 and p_lng = 0 then
+    raise exception 'gps_accuracy_invalid' using errcode = 'P0001';
+  end if;
+
+  select * into v_company from companies where id = v_emp.company_id;
+  if v_company is null then
+    raise exception 'company_missing' using errcode = 'P0001';
+  end if;
+
+  -- FR-2.4: configurable accuracy threshold (default 50 m)
+  v_accuracy_threshold := coalesce(
+    (v_company.settings ->> 'gps_accuracy_threshold_m')::numeric,
+    50
+  );
+  if p_accuracy_m > v_accuracy_threshold then
+    raise exception 'gps_accuracy_poor' using errcode = 'P0001';
+  end if;
+
+  -- Resolve branch: explicit > today's assignment > first company branch
+  if p_branch_id is not null then
+    select * into v_branch
+    from branches
+    where id = p_branch_id and company_id = v_emp.company_id;
+  end if;
+  if v_branch is null then
+    select * into v_assignment
+    from shift_assignments
+    where employee_id = v_emp.id and work_date = current_date
+    limit 1;
+    if v_assignment is not null and v_assignment.branch_id is not null then
+      select * into v_branch from branches where id = v_assignment.branch_id;
+    end if;
+  end if;
+  if v_branch is null then
+    select * into v_branch
+    from branches
+    where company_id = v_emp.company_id
+    order by created_at
+    limit 1;
+  end if;
+  if v_branch is null then
+    raise exception 'branch_missing' using errcode = 'P0001';
+  end if;
+
+  -- FR-2.4: server-side Haversine distance
+  v_distance_m := haversine_m(p_lat, p_lng, v_branch.lat, v_branch.lng);
+
+  -- FR-2.2 AC: outside the geofence fails SERVER-SIDE,
+  -- even if the client was tampered with
+  if v_distance_m > v_branch.radius_m then
+    raise exception 'outside_geofence' using errcode = 'P0001';
+  end if;
+
+  -- Work date in the company timezone
+  v_work_date := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
+
+  -- FR-2.4: one check-in per day
+  select * into v_existing
+  from attendance_logs
+  where employee_id = v_emp.id and work_date = v_work_date;
+  if v_existing is not null and v_existing.check_in_at is not null then
+    raise exception 'already_checked_in' using errcode = 'P0001';
+  end if;
+
+  -- FR-2.5: impossible jump (>1000 km in <6h vs the last log)
+  select * into v_last_log
+  from attendance_logs
+  where employee_id = v_emp.id and lat is not null and lng is not null
+  order by work_date desc, check_in_at desc
+  limit 1;
+  if v_last_log is not null then
+    v_jump_km := haversine_m(
+      p_lat, p_lng, v_last_log.lat, v_last_log.lng
+    ) / 1000.0;
+    if v_jump_km > 1000 and
+       extract(epoch from (v_now - coalesce(v_last_log.check_in_at, v_now))) / 3600.0 < 6 then
+      v_notes := 'suspected_mock_location';
+    end if;
+  end if;
+
+  -- Shift + late detection (FR-2.6)
+  if v_assignment is null then
+    select * into v_assignment
+    from shift_assignments
+    where employee_id = v_emp.id and work_date = v_work_date
+    limit 1;
+  end if;
+  if v_assignment is not null then
+    select * into v_shift from shifts where id = v_assignment.shift_id;
+  else
+    select * into v_shift
+    from shifts
+    where company_id = v_emp.company_id
+    order by created_at
+    limit 1;
+  end if;
+
+  if v_shift is not null then
+    v_checkin_local := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::time;
+    if v_checkin_local > (v_shift.start_time + make_interval(mins => v_shift.grace_minutes)) then
+      v_late_minutes := ceil(
+        extract(
+          epoch from (
+            v_checkin_local - v_shift.start_time - make_interval(mins => v_shift.grace_minutes)
+          )
+        ) / 60
+      )::int;
+    end if;
+  end if;
+
+  insert into attendance_logs (
+    company_id, employee_id, work_date, check_in_at, method,
+    lat, lng, accuracy_m, distance_m, status, late_minutes, notes
+  ) values (
+    v_emp.company_id, v_emp.id, v_work_date, v_now, p_method,
+    p_lat, p_lng, p_accuracy_m, round(v_distance_m::numeric, 0),
+    case when v_late_minutes > 0 then 'late' else 'present' end,
+    v_late_minutes, v_notes
+  )
+  returning * into v_log;
+
+  return v_log;
+end;
+$$;
+
+---------------------------------------------------------------------------
+-- check_out(): geo-fenced check-out; worked minutes exclude
+-- break time (FR-3.3), capped break deduction at 60 minutes.
+---------------------------------------------------------------------------
+
+create or replace function check_out(
+  p_lat double precision,
+  p_lng double precision,
+  p_accuracy_m numeric,
+  p_method text,
+  p_branch_id uuid default null
+)
+returns attendance_logs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_emp employees%rowtype;
+  v_company companies%rowtype;
+  v_branch branches%rowtype;
+  v_log attendance_logs;
+  v_distance_m numeric;
+  v_accuracy_threshold numeric;
+  v_now timestamptz := now();
+  v_work_date date;
+  v_break_minutes int := 0;
+  v_worked int;
+begin
+  select * into v_emp from employees where id = auth.uid();
+  if v_emp is null then
+    raise exception 'profile_missing' using errcode = 'P0001';
+  end if;
+
+  if p_accuracy_m is null or p_accuracy_m = 0 then
+    raise exception 'gps_accuracy_invalid' using errcode = 'P0001';
+  end if;
+
+  select * into v_company from companies where id = v_emp.company_id;
+  if v_company is null then
+    raise exception 'company_missing' using errcode = 'P0001';
+  end if;
+
+  v_accuracy_threshold := coalesce(
+    (v_company.settings ->> 'gps_accuracy_threshold_m')::numeric,
+    50
+  );
+  if p_accuracy_m > v_accuracy_threshold then
+    raise exception 'gps_accuracy_poor' using errcode = 'P0001';
+  end if;
+
+  v_work_date := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
+
+  select * into v_log
+  from attendance_logs
+  where employee_id = v_emp.id and work_date = v_work_date;
+
+  if v_log is null then
+    raise exception 'not_checked_in' using errcode = 'P0001';
+  end if;
+  if v_log.check_in_at is null then
+    raise exception 'not_checked_in' using errcode = 'P0001';
+  end if;
+  if v_log.check_out_at is not null then
+    raise exception 'already_checked_out' using errcode = 'P0001';
+  end if;
+
+  -- Resolve branch for the geofence check
+  if p_branch_id is not null then
+    select * into v_branch
+    from branches
+    where id = p_branch_id and company_id = v_emp.company_id;
+  else
+    select * into v_branch
+    from branches
+    where company_id = v_emp.company_id
+    order by created_at
+    limit 1;
+  end if;
+
+  if v_branch is not null then
+    v_distance_m := haversine_m(p_lat, p_lng, v_branch.lat, v_branch.lng);
+    if v_distance_m > v_branch.radius_m then
+      raise exception 'outside_geofence' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- FR-3.3: break time excluded from worked minutes (capped at 60)
+  select coalesce(
+    least(
+      extract(epoch from (coalesce(b.ended_at, v_now) - b.started_at)) / 60.0,
+      60
+    ),
+    0
+  )::int into v_break_minutes
+  from breaks b
+  where b.employee_id = v_emp.id
+    and b.work_date = v_work_date;
+
+  v_worked := max(
+    0,
+    round(extract(epoch from (v_now - v_log.check_in_at)) / 60.0)::int - v_break_minutes
+  );
+
+  update attendance_logs
+  set check_out_at = v_now,
+      method = coalesce(p_method, method),
+      worked_minutes = v_worked
+  where id = v_log.id
+  returning * into v_log;
+
+  return v_log;
+end;
+$$;
+
+---------------------------------------------------------------------------
+-- start_break(): one break per day (FR-3.1), requires
+-- a check-in today.
+---------------------------------------------------------------------------
+
+create or replace function start_break()
+returns breaks
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_emp employees%rowtype;
+  v_company companies%rowtype;
+  v_log attendance_logs;
+  v_work_date date;
+  v_existing breaks;
+  v_row breaks;
+begin
+  select * into v_emp from employees where id = auth.uid();
+  if v_emp is null then
+    raise exception 'profile_missing' using errcode = 'P0001';
+  end if;
+
+  select * into v_company from companies where id = v_emp.company_id;
+  if v_company is null then
+    raise exception 'company_missing' using errcode = 'P0001';
+  end if;
+
+  v_work_date := (now() at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
+
+  -- Must be checked in today
+  select * into v_log
+  from attendance_logs
+  where employee_id = v_emp.id and work_date = v_work_date;
+  if v_log is null or v_log.check_in_at is null or v_log.check_out_at is not null then
+    raise exception 'not_checked_in' using errcode = 'P0001';
+  end if;
+
+  -- FR-3.1: one break per day
+  select * into v_existing
+  from breaks
+  where employee_id = v_emp.id and work_date = v_work_date;
+  if v_existing is not null then
+    raise exception 'break_exists' using errcode = 'P0001';
+  end if;
+
+  insert into breaks (company_id, employee_id, work_date, started_at)
+  values (v_emp.company_id, v_emp.id, v_work_date, now())
+  returning * into v_row;
+
+  return v_row;
+end;
+$$;
+
+---------------------------------------------------------------------------
+-- end_break(): closes today's open break. Over-60-minute
+-- breaks are derived by the dashboard (FR-3.2) from
+-- started_at/ended_at — excess minutes are visible to
+-- the manager.
+---------------------------------------------------------------------------
+
+create or replace function end_break()
+returns breaks
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_emp employees%rowtype;
+  v_open breaks;
+  v_row breaks;
+begin
+  select * into v_emp from employees where id = auth.uid();
+  if v_emp is null then
+    raise exception 'profile_missing' using errcode = 'P0001';
+  end if;
+
+  select * into v_open
+  from breaks
+  where employee_id = v_emp.id
+    and work_date = (now() at time zone (
+      select coalesce(timezone, 'Asia/Riyadh')
+      from companies
+      where id = v_emp.company_id
+    ))::date
+    and ended_at is null;
+
+  if v_open is null then
+    raise exception 'no_open_break' using errcode = 'P0001';
+  end if;
+
+  update breaks
+  set ended_at = now()
+  where id = v_open.id
+  returning * into v_row;
+
+  return v_row;
+end;
+$$;
+
+---------------------------------------------------------------------------
+-- decide_leave(): manager-only decision with ATOMIC balance
+-- deduction (FR-5.2). Rejects when the annual-leave balance
+-- is insufficient.
+---------------------------------------------------------------------------
+
+create or replace function decide_leave(
+  p_id uuid,
+  p_approve boolean,
+  p_note text default null
+)
+returns leave_requests
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_caller employees%rowtype;
+  v_leave leave_requests;
+  v_emp employees%rowtype;
+  v_company_id uuid;
+begin
+  select * into v_caller from employees where id = auth.uid();
+  if v_caller is null then
+    raise exception 'profile_missing' using errcode = 'P0001';
+  end if;
+  if v_caller.role not in ('owner', 'manager') then
+    raise exception 'not_manager' using errcode = 'P0001';
+  end if;
+
+  -- Lock both rows so the balance deduction is atomic
+  select * into v_leave
+  from leave_requests
+  where id = p_id
+  for update;
+
+  if v_leave is null then
+    raise exception 'leave_not_pending' using errcode = 'P0001';
+  end if;
+  if v_leave.status <> 'pending' then
+    raise exception 'leave_not_pending' using errcode = 'P0001';
+  end if;
+
+  -- The request must belong to the caller's company
+  v_company_id := v_caller.company_id;
+  if v_leave.company_id <> v_company_id then
+    raise exception 'not_manager' using errcode = 'P0001';
+  end if;
+
+  select * into v_emp
+  from employees
+  where id = v_leave.employee_id
+  for update;
+
+  if p_approve and v_leave.type = 'annual' then
+    if coalesce(v_emp.leave_balance, 0) < v_leave.days then
+      raise exception 'insufficient_balance' using errcode = 'P0001';
+    end if;
+    update employees
+    set leave_balance = leave_balance - v_leave.days
+    where id = v_emp.id;
+  end if;
+
+  update leave_requests
+  set status = case when p_approve then 'approved' else 'rejected' end,
+      decided_by = auth.uid(),
+      decided_at = now(),
+      decision_note = p_note
+  where id = v_leave.id
+  returning * into v_leave;
+
+  -- In-app notification for the employee (Phase 5 adds WhatsApp)
+  insert into notifications (company_id, employee_id, channel, title, body, sent_at)
+  values (
+    v_company_id,
+    v_emp.id,
+    'in_app',
+    case when p_approve then 'Leave approved' else 'Leave rejected' end,
+    coalesce(p_note, ''),
+    now()
+  );
+
+  return v_leave;
+end;
+$$;
+
+commit;
