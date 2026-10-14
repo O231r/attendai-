@@ -1,0 +1,120 @@
+/**
+ * Date/time helpers. Saudi calendar support via Intl
+ * (Spec Section 2: `ar-SA-u-ca-islamic-umalqura`).
+ */
+
+export const SA_TIMEZONE = 'Asia/Riyadh';
+
+/** YYYY-MM-DD for "today" in the given timezone. */
+export function todayInZone(timezone: string = SA_TIMEZONE): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+/** ISO timestamp for "now" (server clock is authoritative in Live Mode). */
+export function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export function isoDaysFromNow(days: number): string {
+  return new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+}
+
+/** YYYY-MM-DD input value for a Date. */
+export function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function addDays(date: Date, days: number): Date {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+export function daysBetween(a: string | Date, b: string | Date): number {
+  const da = new Date(a).getTime();
+  const db = new Date(b).getTime();
+  return Math.round((db - da) / (24 * 3600 * 1000));
+}
+
+export function minutesBetween(a: string | Date, b: string | Date): number {
+  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
+}
+
+export function formatTime(
+  iso: string | null | undefined,
+  locale: string,
+  timezone?: string
+): string {
+  if (!iso) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA' : 'en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: timezone,
+    }).format(new Date(iso));
+  } catch {
+    return '—';
+  }
+}
+
+export function formatDate(iso: string | null | undefined, locale: string): string {
+  if (!iso) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA' : 'en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(iso));
+  } catch {
+    return '—';
+  }
+}
+
+/** Hijri (Umm al-Qura) display — Saudi calendar. */
+export function formatHijri(
+  date: Date | string | number,
+  locale: string
+): string {
+  try {
+    return new Intl.DateTimeFormat(
+      locale === 'ar' ? 'ar-SA-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura',
+      { day: 'numeric', month: 'long', year: 'numeric' }
+    ).format(new Date(date));
+  } catch {
+    return '';
+  }
+}
+
+export function formatCurrency(
+  amount: number | null | undefined,
+  locale: string
+): string {
+  if (amount == null) return '—';
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-SA' : 'en-US', {
+    style: 'currency',
+    currency: 'SAR',
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+export function formatNumber(n: number, locale: string): string {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-SA' : 'en-US').format(n);
+}
+
+/** mm → "1h 25m" style string. */
+export function formatMinutes(mins: number, locale: string): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const parts: string[] = [];
+  if (h > 0) parts.push(`${h}${locale === 'ar' ? 'س' : 'h'}`);
+  if (m > 0 || parts.length === 0) parts.push(`${m}${locale === 'ar' ? 'د' : 'm'}`);
+  return parts.join(' ');
+}

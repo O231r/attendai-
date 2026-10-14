@@ -1,0 +1,394 @@
+import type { DemoRole, DemoState } from './seed';
+import { buildDemoSeed, demoId } from './seed';
+
+/**
+ * Demo Mode store (ATTENDAI_SPEC.md Section 6).
+ *
+ * - Lives entirely in the browser (memory + localStorage).
+ * - A cookie (`attendai_demo=<role>`) lets Server Components know the
+ *   app is in Demo Mode so they render demo data instead of querying
+ *   Supabase.
+ * - Cleared on real login so demo keys never collide with real UUIDs
+ *   (Section 8, bug #7).
+ * - Used automatically when Supabase is unreachable/paused (bug #11).
+ */
+
+const STORAGE_KEY = 'attendai.demo.v1';
+const COOKIE_NAME = 'attendai_demo';
+const COOKIE_MAX_AGE = 60 * 60 * 24; // 1 day
+
+let memory: DemoState | null = null;
+
+function storage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function getDemoState(): DemoState | null {
+  if (memory) return memory;
+  const s = storage();
+  if (!s) return null;
+  try {
+    const raw = s.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    memory = JSON.parse(raw) as DemoState;
+    return memory;
+  } catch {
+    return null;
+  }
+}
+
+function persist(state: DemoState): void {
+  memory = state;
+  storage()?.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function setDemoCookie(role: DemoRole): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${COOKIE_NAME}=${role}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+}
+
+export function clearDemoCookie(): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${COOKIE_NAME}=; path=/; max-age=0`;
+}
+
+export function getDemoCookie(): DemoRole | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`)
+  );
+  return match ? (match[1] as DemoRole) : null;
+}
+
+export function enterDemo(role: DemoRole): DemoState {
+  const state = buildDemoSeed(role);
+  persist(state);
+  setDemoCookie(role);
+  return state;
+}
+
+/** Full teardown — used on real login and on explicit "Exit demo". */
+export function exitDemo(): void {
+  memory = null;
+  try {
+    storage()?.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+  clearDemoCookie();
+}
+
+/** Alias used by the auth flow: logging in for real always clears demo. */
+export const clearDemoState = exitDemo;
+
+export function updateDemo(
+  fn: (state: DemoState) => DemoState
+): DemoState {
+  const current = getDemoState();
+  if (!current) throw new Error('DEMO_NOT_ACTIVE');
+  const next = fn(structuredClone(current));
+  persist(next);
+  return next;
+}
+
+// ---------------------------------------------------------------------------
+// Demo write actions (local-only — never touch Supabase, Section 6)
+// ---------------------------------------------------------------------------
+
+export function demoCheckIn(entry: {
+  lat: number;
+  lng: number;
+  accuracy_m: number;
+  distance_m: number;
+  method: 'gps' | 'qr' | 'biometric' | 'manual';
+}): DemoState {
+  return updateDemo((state) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = state.attendance.find(
+      (a) => a.employee_id === state.profile.id && a.work_date === today
+    );
+    if (existing?.check_in_at) {
+      throw new Error('already_checked_in');
+    }
+    const log = {
+      id: demoId(),
+      company_id: state.company.id,
+      employee_id: state.profile.id,
+      work_date: today,
+      check_in_at: new Date().toISOString(),
+      check_out_at: null,
+      method: entry.method,
+      lat: entry.lat,
+      lng: entry.lng,
+      accuracy_m: entry.accuracy_m,
+      distance_m: entry.distance_m,
+      status: 'present' as const,
+      late_minutes: 0,
+      worked_minutes: 0,
+      notes: null,
+    };
+    state.attendance = [...state.attendance, log];
+    return state;
+  });
+}
+
+export function demoCheckOut(): DemoState {
+  return updateDemo((state) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const log = state.attendance.find(
+      (a) => a.employee_id === state.profile.id && a.work_date === today
+    );
+    if (!log?.check_in_at) throw new Error('not_checked_in');
+    if (log.check_out_at) throw new Error('already_checked_out');
+    const worked = Math.max(
+      1,
+      Math.round(
+        (Date.now() - new Date(log.check_in_at).getTime()) / 60000
+      )
+    );
+    state.attendance = state.attendance.map((a) =>
+      a.id === log.id
+        ? {
+            ...a,
+            check_out_at: new Date().toISOString(),
+            worked_minutes: worked,
+          }
+        : a
+    );
+    return state;
+  });
+}
+
+export function demoStartBreak(): DemoState {
+  return updateDemo((state) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = state.breaks.find(
+      (b) => b.employee_id === state.profile.id && b.work_date === today
+    );
+    if (existing) throw new Error('break_exists');
+    state.breaks = [
+      ...state.breaks,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        employee_id: state.profile.id,
+        work_date: today,
+        started_at: new Date().toISOString(),
+        ended_at: null,
+      },
+    ];
+    return state;
+  });
+}
+
+export function demoEndBreak(): DemoState {
+  return updateDemo((state) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const open = state.breaks.find(
+      (b) =>
+        b.employee_id === state.profile.id &&
+        b.work_date === today &&
+        b.ended_at === null
+    );
+    if (!open) throw new Error('no_open_break');
+    const minutes = Math.max(
+      1,
+      Math.round((Date.now() - new Date(open.started_at).getTime()) / 60000)
+    );
+    const excess = Math.max(0, minutes - 60);
+    state.breaks = state.breaks.map((b) =>
+      b.id === open.id
+        ? {
+            ...b,
+            ended_at: new Date().toISOString(),
+            // Excess minutes are flagged for the manager (FR-3.2)
+            // (stored on the row via a JSON-safe note field is not in the
+            // schema; managers derive it from start/end timestamps)
+          }
+        : b
+    );
+    if (excess > 0) {
+      state.notifications = [
+        ...state.notifications,
+        {
+          id: demoId(),
+          company_id: state.company.id,
+          employee_id: state.profile.id,
+          channel: 'in_app',
+          title: 'Break exceeded 60 minutes',
+          body: `Break ran ${excess} minutes over the 60-minute limit.`,
+          read_at: null,
+          sent_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+        },
+      ];
+    }
+    return state;
+  });
+}
+
+export function demoRequestLeave(request: {
+  type: string;
+  start_date: string;
+  end_date: string;
+  days: number;
+  reason: string | null;
+}): DemoState {
+  return updateDemo((state) => {
+    state.leaves = [
+      ...state.leaves,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        employee_id: state.profile.id,
+        type: request.type as never,
+        start_date: request.start_date,
+        end_date: request.end_date,
+        days: request.days,
+        reason: request.reason,
+        attachment_url: null,
+        status: 'pending',
+        decided_by: null,
+        decided_at: null,
+        decision_note: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+    return state;
+  });
+}
+
+export function demoDecideLeave(
+  id: string,
+  approve: boolean,
+  note: string | null
+): DemoState {
+  return updateDemo((state) => {
+    state.leaves = state.leaves.map((l) => {
+      if (l.id !== id) return l;
+      const balanceDeducted =
+        approve && l.type === 'annual'
+          ? Math.max(0, (state.profile.leave_balance ?? 0) - l.days)
+          : state.profile.leave_balance;
+      state.profile = { ...state.profile, leave_balance: balanceDeducted };
+      return {
+        ...l,
+        status: approve ? ('approved' as const) : ('rejected' as const),
+        decided_by: state.profile.id,
+        decided_at: new Date().toISOString(),
+        decision_note: note,
+      };
+    });
+    return state;
+  });
+}
+
+export function demoAddBill(bill: {
+  title: string;
+  category: string | null;
+  amount: number;
+  due_date: string | null;
+}): DemoState {
+  return updateDemo((state) => {
+    state.bills = [
+      ...state.bills,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        title: bill.title,
+        category: bill.category,
+        amount: bill.amount,
+        due_date: bill.due_date,
+        status: 'unpaid',
+        paid_at: null,
+      },
+    ];
+    return state;
+  });
+}
+
+export function demoPayBill(id: string): DemoState {
+  return updateDemo((state) => {
+    state.bills = state.bills.map((b) =>
+      b.id === id
+        ? { ...b, status: 'paid' as const, paid_at: new Date().toISOString() }
+        : b
+    );
+    return state;
+  });
+}
+
+export function demoAddEmployee(employee: {
+  full_name: string;
+  email: string;
+  department: string | null;
+  position: string | null;
+  role: 'manager' | 'employee';
+}): DemoState {
+  return updateDemo((state) => {
+    state.employees = [
+      ...state.employees,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        full_name: employee.full_name,
+        full_name_ar: null,
+        email: employee.email,
+        phone: null,
+        role: employee.role,
+        department: employee.department,
+        position: employee.position,
+        nationality: 'Saudi',
+        national_id_iqama: null,
+        hire_date: new Date().toISOString().slice(0, 10),
+        status: 'active',
+        leave_balance: 21,
+        base_salary: null,
+        housing_allowance: 0,
+        transport_allowance: 0,
+        other_allowance: 0,
+        manager_id: state.profile.id,
+        avatar_url: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+    return state;
+  });
+}
+
+export function demoAddBranch(branch: {
+  name: string;
+  lat: number;
+  lng: number;
+  radius_m: number;
+}): DemoState {
+  return updateDemo((state) => {
+    state.branches = [
+      ...state.branches,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        name: branch.name,
+        lat: branch.lat,
+        lng: branch.lng,
+        radius_m: branch.radius_m,
+        qr_secret: 'demoqr' + Math.random().toString(36).slice(2, 18),
+      },
+    ];
+    return state;
+  });
+}
+
+export function demoMarkNotificationRead(id: string): DemoState {
+  return updateDemo((state) => {
+    state.notifications = state.notifications.map((n) =>
+      n.id === id ? { ...n, read_at: new Date().toISOString() } : n
+    );
+    return state;
+  });
+}

@@ -1,0 +1,400 @@
+/**
+ * Live (Supabase) data access — SERVER ONLY.
+ *
+ * Every call goes through `req()` which checks `error` and throws
+ * with the server message (ATTENDAI_SPEC.md Section 8, bug #1:
+ * errors are surfaced, never swallowed).
+ *
+ * RLS enforces company scoping in the database; these helpers only
+ * read the current user's session cookie (never the service role key).
+ */
+import { createServer } from '@/lib/supabase/server';
+import type {
+  AttendanceLog,
+  Bill,
+  Branch,
+  BreakRow,
+  Company,
+  Contract,
+  Employee,
+  LeaveRequest,
+  NotificationRow,
+  Payslip,
+  Shift,
+  ShiftAssignment,
+} from '@/lib/supabase/types';
+import { todayInZone } from '@/lib/dates';
+
+async function req<T>(
+  promise: PromiseLike<{ data: T | null; error: unknown }>
+): Promise<T> {
+  const { data, error } = await promise;
+  if (error) {
+    throw new Error(
+      (error as { message?: string })?.message ?? 'supabase_error'
+    );
+  }
+  // Supabase returns null data only alongside errors in
+  // practice; every select in this module is a list query.
+  return (data ?? []) as T;
+}
+
+export async function getMyProfile(): Promise<Employee | null> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  return req(
+    supabase.from('employees').select('*').eq('id', user.id).limit(1)
+  ).then((rows) => rows[0] ?? null);
+}
+
+export async function getCompany(id: string): Promise<Company | null> {
+  const supabase = await createServer();
+  return req(
+    supabase.from('companies').select('*').eq('id', id).limit(1)
+  ).then((rows) => rows[0] ?? null);
+}
+
+export async function getCompanyEmployees(
+  companyId: string
+): Promise<Employee[]> {
+  const supabase = await createServer();
+  return req(
+    supabase.from('employees').select('*').eq('company_id', companyId)
+  );
+}
+
+export async function getCompanyBranches(
+  companyId: string
+): Promise<Branch[]> {
+  const supabase = await createServer();
+  return req(
+    supabase.from('branches').select('*').eq('company_id', companyId)
+  );
+}
+
+export async function getCompanyShifts(
+  companyId: string
+): Promise<Shift[]> {
+  const supabase = await createServer();
+  return req(
+    supabase.from('shifts').select('*').eq('company_id', companyId)
+  );
+}
+
+export interface MyTodayData {
+  profile: Employee;
+  company: Company;
+  assignment: ShiftAssignment | null;
+  shift: Shift | null;
+  branch: Branch | null;
+  log: AttendanceLog | null;
+  openBreak: BreakRow | null;
+}
+
+export async function getMyTodayData(): Promise<MyTodayData | null> {
+  const profile = await getMyProfile();
+  if (!profile?.company_id) return null;
+  const company = await getCompany(profile.company_id);
+  if (!company) return null;
+
+  const supabase = await createServer();
+  const today = todayInZone(company.timezone);
+
+  const assignment = await req(
+    supabase
+      .from('shift_assignments')
+      .select('*')
+      .eq('employee_id', profile.id)
+      .eq('work_date', today)
+      .limit(1)
+  ).then((rows) => rows[0] ?? null);
+
+  let shift: Shift | null = null;
+  let branch: Branch | null = null;
+
+  if (assignment) {
+    shift = await req(
+      supabase
+        .from('shifts')
+        .select('*')
+        .eq('id', assignment.shift_id)
+        .limit(1)
+    ).then((rows) => rows[0] ?? null);
+    if (assignment.branch_id) {
+      branch = await req(
+        supabase
+          .from('branches')
+          .select('*')
+          .eq('id', assignment.branch_id)
+          .limit(1)
+      ).then((rows) => rows[0] ?? null);
+    }
+  }
+
+  if (!branch) {
+    // Fall back to the first company branch
+    branch = await req(
+      supabase
+        .from('branches')
+        .select('*')
+        .eq('company_id', company.id)
+        .limit(1)
+    ).then((rows) => rows[0] ?? null);
+  }
+  if (!shift) {
+    shift = await req(
+      supabase.from('shifts').select('*').eq('company_id', company.id).limit(1)
+    ).then((rows) => rows[0] ?? null);
+  }
+
+  const log = await req(
+    supabase
+      .from('attendance_logs')
+      .select('*')
+      .eq('employee_id', profile.id)
+      .eq('work_date', today)
+      .limit(1)
+  ).then((rows) => rows[0] ?? null);
+
+  const openBreak = await req(
+    supabase
+      .from('breaks')
+      .select('*')
+      .eq('employee_id', profile.id)
+      .eq('work_date', today)
+      .is('ended_at', null)
+      .limit(1)
+  ).then((rows) => rows[0] ?? null);
+
+  return { profile, company, assignment, shift, branch, log, openBreak };
+}
+
+export interface CompanyTodayData {
+  company: Company;
+  employees: Employee[];
+  logs: (AttendanceLog & { employee: Employee | null })[];
+  openBreaks: (BreakRow & { employee: Employee | null })[];
+  pendingLeaves: (LeaveRequest & { employee: Employee | null })[];
+  expiringContracts: (Contract & { employee: Employee | null })[];
+  unlinked: Employee[];
+  missedCheckouts: (AttendanceLog & { employee: Employee | null })[];
+}
+
+export async function getCompanyTodayData(
+  companyId: string
+): Promise<CompanyTodayData> {
+  const company = await getCompany(companyId);
+  if (!company) throw new Error('company_missing');
+  const employees = await getCompanyEmployees(companyId);
+  const today = todayInZone(company.timezone);
+
+  const supabase = await createServer();
+
+  const logs = await req(
+    supabase
+      .from('attendance_logs')
+      .select('*, employees(*)')
+      .eq('company_id', companyId)
+      .eq('work_date', today)
+  );
+
+  const openBreaks = await req(
+    supabase
+      .from('breaks')
+      .select('*, employees(*)')
+      .eq('company_id', companyId)
+      .eq('work_date', today)
+      .is('ended_at', null)
+  );
+
+  const pendingLeaves = await req(
+    supabase
+      .from('leave_requests')
+      .select('*, employees(*)')
+      .eq('company_id', companyId)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+  );
+
+  // Contracts expiring within 90 days
+  const in90 = zonePlusDays(company.timezone, 90);
+  const contracts = await req(
+    supabase
+      .from('contracts')
+      .select('*, employees(*)')
+      .eq('company_id', companyId)
+      .eq('status', 'active')
+      .lte('end_date', in90)
+      .gte('end_date', today)
+  );
+
+  const unlinked = employees.filter(
+    (e) => !e.department || !e.position
+  );
+
+  const missedCheckouts = logs.filter(
+    (l) => l.check_in_at && !l.check_out_at
+  );
+
+  return {
+    company,
+    employees,
+    logs: logs as CompanyTodayData['logs'],
+    openBreaks: openBreaks as CompanyTodayData['openBreaks'],
+    pendingLeaves: pendingLeaves as CompanyTodayData['pendingLeaves'],
+    expiringContracts: contracts as CompanyTodayData['expiringContracts'],
+    unlinked,
+    missedCheckouts: missedCheckouts as CompanyTodayData['missedCheckouts'],
+  };
+}
+
+function zonePlusDays(timezone: string, days: number): string {
+  const d = new Date(Date.now() + days * 24 * 3600 * 1000);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+export async function getMyAttendance(
+  limit = 30
+): Promise<AttendanceLog[]> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  return req(
+    supabase
+      .from('attendance_logs')
+      .select('*')
+      .eq('employee_id', user.id)
+      .order('work_date', { ascending: false })
+      .limit(limit)
+  );
+}
+
+export async function getMyLeaves(): Promise<LeaveRequest[]> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  return req(
+    supabase
+      .from('leave_requests')
+      .select('*')
+      .eq('employee_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(50)
+  );
+}
+
+export async function getCompanyLeaves(
+  companyId: string
+): Promise<LeaveRequest[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('leave_requests')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: false })
+      .limit(100)
+  );
+}
+
+export async function getMyContracts(): Promise<Contract[]> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  return req(
+    supabase
+      .from('contracts')
+      .select('*')
+      .eq('employee_id', user.id)
+      .order('start_date', { ascending: false })
+      .limit(10)
+  );
+}
+
+export async function getCompanyContracts(
+  companyId: string
+): Promise<Contract[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('contracts')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('start_date', { ascending: false })
+      .limit(100)
+  );
+}
+
+export async function getMyPayslips(): Promise<Payslip[]> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  return req(
+    supabase
+      .from('payslips')
+      .select('*')
+      .eq('employee_id', user.id)
+      .order('period_month', { ascending: false })
+      .limit(12)
+  );
+}
+
+export async function getBills(companyId: string): Promise<Bill[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('finance_bills')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('due_date', { ascending: true })
+      .limit(100)
+  );
+}
+
+export async function getCompanyNotifications(
+  companyId: string
+): Promise<NotificationRow[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('notifications')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: false })
+      .limit(50)
+  );
+}
+
+export async function getCompanyShiftsWithAssignments(
+  companyId: string
+): Promise<{ shifts: Shift[]; assignments: ShiftAssignment[] }> {
+  const supabase = await createServer();
+  const shifts = await req(
+    supabase.from('shifts').select('*').eq('company_id', companyId)
+  );
+  const assignments = await req(
+    supabase
+      .from('shift_assignments')
+      .select('*')
+      .eq('company_id', companyId)
+      .gte('work_date', todayInZone())
+      .limit(500)
+  );
+  return { shifts, assignments };
+}
