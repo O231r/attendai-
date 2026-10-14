@@ -1,0 +1,165 @@
+# AttendAI
+
+Attendance & HR for Saudi small businesses — Arabic RTL
+first, geo-fenced check-in, Saudi Labor Law compliance
+engine, WhatsApp alerts, and an in-app AI assistant
+(Humain).
+
+> **Status:** Phase 1 complete (Foundation). See
+> `ATTENDAI_SPEC.md` Section 10 for the phase plan.
+
+## Quick start — Demo Mode (zero setup)
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 → click **Employee Demo**
+or **Manager Demo** on the login page. Demo Mode runs
+entirely on local seed data in your browser — no
+Supabase, no env vars, no network calls. Use it to
+explore every screen.
+
+## Quick start — Live Mode (Supabase)
+
+### 1. Create a Supabase project
+
+https://supabase.com/dashboard → New project. Then
+copy **Project URL** and **anon public** key from
+Settings → API.
+
+### 2. Apply the database migrations
+
+In Supabase SQL Editor, run these files **in order**
+(copy-paste each file's full contents):
+
+1. `supabase/migrations/001_schema.sql`
+2. `supabase/migrations/002_functions.sql`
+3. `supabase/migrations/003_rls.sql`
+
+(Optional reference data: `supabase/seed.sql`.)
+
+### 3. Configure Auth settings
+
+In Supabase Dashboard → Authentication → Providers →
+**Email**: disable **"Confirm email"** (Enable email
+confirmation = OFF). This lets first sign-up land
+directly in the setup wizard.
+
+### 4. Set environment variables
+
+Copy `.env.example` to `.env.local` and fill in:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY
+SUPABASE_SERVICE_ROLE_KEY=YOUR-SERVICE-ROLE-KEY
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+(`ANTHROPIC_API_KEY`, `WHATSAPP_TOKEN`,
+`WHATSAPP_PHONE_ID`, `CRON_SECRET` are optional —
+the app runs without them; WhatsApp logs
+"disabled" until configured.)
+
+### 5. Run
+
+```bash
+npm run dev
+```
+
+Sign up → your company is created automatically by a
+database trigger → the 3-step setup wizard runs
+(company → first branch on the map → invite
+employees).
+
+## Commands
+
+```bash
+npm run dev          # dev server (http://localhost:3000)
+npm run build        # production build
+npm run start        # production server
+npm run typecheck    # tsc --noEmit
+npm run lint         # ESLint
+npm test             # Vitest unit tests
+npm run check:orphans# Section 8 regression greps
+npm run e2e          # Playwright (needs: npx playwright install chromium)
+```
+
+## Deploy to Vercel
+
+```bash
+# 1. Push to GitHub/GitLab, then import the repo at vercel.com
+# 2. Add the env vars from .env.example (Project Settings → Environment Variables)
+# 3. Deploy. First visit: /ar (Arabic) or /en (English)
+```
+
+No build secrets are needed — migrations are applied
+manually in Supabase (step 2 above), which is the
+recommended flow for Supabase + Vercel.
+
+## Architecture notes
+
+- **Demo Mode** (Section 6): the `attendai_demo` cookie
+  switches every page between the local demo store and
+  Supabase. Demo data never touches the network and is
+  cleared on real login.
+- **RLS everywhere**: roles are enforced in the
+  database (`current_company_id()`, `is_manager()`),
+  not just in the UI. Check-in/breaks/leave
+  decisions run through security-definer RPCs
+  (`check_in`, `check_out`, `start_break`,
+  `end_break`, `decide_leave`).
+- **Server-side business rules**: geofence (Haversine),
+  GPS accuracy threshold, one-check-in-per-day,
+  break limits, and atomic leave-balance deduction
+  all live in `supabase/migrations/002_functions.sql`.
+- **Biometric caveat (FR-2.3):** a web app cannot read
+  raw fingerprints or face data. WebAuthn confirms
+  that the **device owner** passed their phone's
+  biometric (Face ID / fingerprint). That is the
+  intended design — see ATTENDAI_SPEC.md Section 5.2.
+- **Labor-law disclaimer:** defaults reflect the Saudi
+  Labor Law as commonly applied; verify against
+  current regulations (Section 7).
+
+## Project structure
+
+```
+app/[locale]/        (auth) login/signup/reset · (employee) home, me/* · (manager) dashboard, …
+app/api/             health, invite, attendance/check-in|check-out, breaks/start|end
+components/          ui (shadcn-style), layout (shells), home, dashboard, …
+i18n/                routing.ts (defineRouting) + request.ts (getRequestConfig)
+lib/                 auth, data (live + demo), demo (store + seed), supabase (clients + types)
+supabase/migrations/ 001 schema, 002 functions/RPCs, 003 RLS
+messages/            en.json, ar.json
+tests/               Vitest unit tests
+e2e/                 Playwright specs
+scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
+```
+
+## Routes
+
+| URL | Who | Screen |
+| --- | --- | --- |
+| `/ar`, `/en` | any | Redirects by role (employee → `/home`, manager → `/dashboard`) |
+| `/{locale}/login` | any | Login + Demo Mode buttons |
+| `/{locale}/setup` | owner | First-owner wizard (company → branch map → invites) |
+| `/{locale}/home` | employee | Check-in/out, break, shift countdown |
+| `/{locale}/me/attendance` | employee | Own attendance history |
+| `/{locale}/me/leaves` | employee | Leave requests + balance |
+| `/{locale}/me/shifts` | employee | Own shift list |
+| `/{locale}/me/profile` | employee | Profile, contract, payslips |
+| `/{locale}/dashboard` | manager/owner | Tiles, who's here, alerts, pending leave decisions |
+| `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (`payroll`/`reports` show Phase-4 placeholders) |
+
+## Manual steps summary (for Omar)
+
+1. Run the 3 SQL files in Supabase SQL Editor (copy-paste).
+2. Disable email confirmation in Supabase Auth settings.
+3. Create `.env.local` with your Supabase URL + keys.
+4. `npm install && npm run dev`.
+
+That's it — everything else (company creation, employee
+provisioning, invites) is automatic.
