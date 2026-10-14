@@ -1,0 +1,53 @@
+import { setRequestLocale } from 'next-intl/server';
+import { getLocale } from 'next-intl/server';
+import { isDemoMode } from '@/lib/data';
+import { getDemoEmployees } from '@/lib/data/demo';
+import {
+  getCompanyEmployees,
+  getMyProfile,
+} from '@/lib/data/live.server';
+import { EmployeesView } from '@/components/employees/EmployeesView';
+import { Card } from '@/components/ui/card';
+import { CloudOff } from 'lucide-react';
+
+/**
+ * Employee management list (FR-7.1/7.3 —
+ * search part; full CRUD is Phase 3).
+ */
+export default async function EmployeesPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const activeLocale = await getLocale();
+
+  if (await isDemoMode()) {
+    const employees = await getDemoEmployees();
+    return <EmployeesView employees={employees} locale={activeLocale} />;
+  }
+
+  try {
+    const profile = await getMyProfile();
+    if (!profile?.company_id) throw new Error('profile_missing');
+    const employees = await getCompanyEmployees(profile.company_id);
+    return (
+      <EmployeesView employees={employees} locale={activeLocale} />
+    );
+  } catch (e) {
+    const message = (e as Error).message;
+    return (
+      <div className="py-10">
+        <Card className="flex flex-col items-center gap-3 p-10 text-center">
+          <CloudOff className="h-8 w-8 text-slate-300" />
+          <p className="text-sm font-bold text-slate-600">
+            {message === 'SUPABASE_NOT_CONFIGURED'
+              ? 'Live mode is not configured'
+              : 'Could not load employees'}
+          </p>
+        </Card>
+      </div>
+    );
+  }
+}
