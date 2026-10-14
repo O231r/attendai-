@@ -1,0 +1,95 @@
+'use client';
+
+/**
+ * Employee mobile-first shell: top bar + bottom tab bar.
+ * Spec Section 2: mobile-first for the employee side.
+ */
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/lib/navigation';
+import {
+  CalendarClock,
+  ClipboardList,
+  House,
+  LogOut,
+  SlidersHorizontal,
+  UserRound,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useSession } from '@/lib/auth/session-context';
+import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
+import { DemoBanner } from '@/components/layout/DemoBanner';
+
+const NAV = [
+  { href: '/home', key: 'nav.home', icon: House },
+  { href: '/me/attendance', key: 'nav.attendance', icon: ClipboardList },
+  { href: '/me/leaves', key: 'nav.leaves', icon: CalendarClock },
+  { href: '/me/shifts', key: 'nav.shifts', icon: SlidersHorizontal },
+  { href: '/me/profile', key: 'nav.profile', icon: UserRound },
+] as const;
+
+export function EmployeeShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const t = useTranslations();
+  const pathname = usePathname();
+  const { signOut } = useSession();
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-40 border-b border-white/60 bg-white/60 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
+          <Link href="/home" className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white font-extrabold">
+              A
+            </span>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+              {t('app.name')}
+            </span>
+          </Link>
+          <div className="flex items-center gap-1">
+            <LanguageSwitcher />
+            <button
+              onClick={() => void signOut()}
+              className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100"
+              aria-label={t('nav.logout')}
+              title={t('nav.logout')}
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-28">
+        {children}
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto grid max-w-3xl grid-cols-5">
+          {NAV.map(({ href, key, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  'flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition',
+                  active
+                    ? 'text-brand-600'
+                    : 'text-slate-400 hover:text-slate-600'
+                )}
+              >
+                <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
+                {t(key)}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      <DemoBanner />
+    </div>
+  );
+}

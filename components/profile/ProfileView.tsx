@@ -1,0 +1,209 @@
+'use client';
+
+/**
+ * Employee profile (FR-7.2).
+ */
+import { useTranslations } from 'next-intl';
+import {
+  CalendarDays,
+  FileText,
+  Landmark,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/shared/EmptyState';
+import {
+  formatCurrency,
+  formatDate,
+} from '@/lib/dates';
+import type { Contract, Employee, Payslip } from '@/lib/supabase/types';
+
+export function ProfileView({
+  profile,
+  contracts,
+  payslips,
+  locale,
+}: {
+  profile: Employee;
+  contracts: Contract[];
+  payslips: Payslip[];
+  locale: string;
+}) {
+  const t = useTranslations('profile');
+  const tc = useTranslations('contracts');
+  const tf = useTranslations('finance');
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-extrabold text-slate-900">
+        {t('title')}
+      </h1>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <UserRound className="h-4 w-4 text-brand-500" />
+              {t('personalInfo')}
+            </CardTitle>
+          </CardHeader>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('personalInfo')}
+              </dt>
+              <dd className="text-sm font-bold text-slate-800">
+                {profile.full_name ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('email')}
+              </dt>
+              <dd
+                className="truncate text-sm font-bold text-slate-800"
+                dir="ltr"
+              >
+                {profile.email ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('phone')}
+              </dt>
+              <dd className="text-sm font-bold text-slate-800" dir="ltr">
+                {profile.phone ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('department') ?? 'Department'}
+              </dt>
+              <dd className="text-sm font-bold text-slate-800">
+                {profile.department ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('position') ?? 'Position'}
+              </dt>
+              <dd className="text-sm font-bold text-slate-800">
+                {profile.position ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-slate-400">
+                {t('leaveBalance')}
+              </dt>
+              <dd className="text-sm font-bold text-slate-800">
+                {profile.leave_balance ?? '—'} {t('daysLeft')}
+              </dd>
+            </div>
+          </dl>
+        </Card>
+
+        <div className="space-y-5">
+          <Card className="flex items-center gap-4 p-5">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-400 text-white shadow-lg shadow-brand-500/30">
+              <Wallet className="h-6 w-6" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-slate-400">
+                {t('leaveBalance')}
+              </p>
+              <p className="text-2xl font-extrabold text-slate-900">
+                {profile.leave_balance ?? '—'}
+              </p>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-brand-500" />
+            {t('contract')}
+          </CardTitle>
+        </CardHeader>
+        {contracts.length === 0 ? (
+          <p className="px-5 pb-5 text-sm text-slate-400">
+            {t('noContract')}
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {contracts.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+              >
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-slate-400" />
+                  <span className="text-sm font-bold text-slate-800">
+                    {tc(`type.${c.type}`)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-500">
+                    {c.end_date
+                      ? tc('expiresOn', {
+                          date: formatDate(c.end_date, locale),
+                        })
+                      : tc('indefinite')}
+                  </span>
+                  <Badge
+                    variant={
+                      c.status === 'active' ? 'success' : 'warning'
+                    }
+                  >
+                    {c.status}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Landmark className="h-4 w-4 text-brand-500" />
+            {t('payslips')}
+          </CardTitle>
+        </CardHeader>
+        {payslips.length === 0 ? (
+          <EmptyState icon={Landmark} title={t('noPayslips')} />
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {payslips.map((p) => (
+              <li
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+              >
+                <span className="text-sm font-bold text-slate-800">
+                  {formatDate(p.period_month, locale)}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-extrabold text-brand-600">
+                    {formatCurrency(p.net ?? 0, locale)}
+                  </span>
+                  <Badge variant={p.status === 'paid' ? 'success' : 'default'}>
+                    {p.status}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <p className="text-[11px] text-slate-400">
+        {tf('sar')} · {t('salary')}:{' '}
+        {formatCurrency(profile.base_salary ?? 0, locale)}
+      </p>
+    </div>
+  );
+}
