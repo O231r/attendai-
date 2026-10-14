@@ -5,8 +5,16 @@ first, geo-fenced check-in, Saudi Labor Law compliance
 engine, WhatsApp alerts, and an in-app AI assistant
 (Humain).
 
-> **Status:** Phase 1 complete (Foundation). See
-> `ATTENDAI_SPEC.md` Section 10 for the phase plan.
+## Status
+
+**Phase 1 (Foundation) is complete.** Gates green:
+typecheck, ESLint, 24 unit tests, Section 8 orphan
+checks, i18n key check, production build (48 routes),
+and 6 Playwright e2e specs (Demo Mode + RTL/LTR switch).
+
+The Live Mode path (real sign-up → employee row →
+dashboard) needs the Supabase project first — see
+"Quick start — Live Mode" below.
 
 ## Quick start — Demo Mode (zero setup)
 
@@ -80,13 +88,14 @@ employees).
 npm run dev          # dev server (http://localhost:3000)
 npm run build        # production build
 npm run start        # production server
-npm run verify       # all quality gates: typecheck + lint + tests + orphan checks + build
+npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests
+npm test             # Vitest unit tests (24)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
+npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run smoke -- <file.html> <locale>   # verify rendered translations + dir attribute
-npm run e2e          # Playwright (first run: npx playwright install chromium)
+npm run e2e          # Playwright (6 specs; first run: npx playwright install chromium)
 ```
 
 ## Deploy to Vercel
