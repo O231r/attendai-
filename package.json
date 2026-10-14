@@ -13,9 +13,10 @@
     "test:watch": "vitest",
     "check:orphans": "node scripts/check-orphans.mjs",
     "check:i18n": "node scripts/check-i18n-keys.mjs",
+    "check:sql": "node scripts/check-sql.mjs",
     "smoke": "node scripts/smoke-check.mjs",
     "e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run check:orphans && npm run check:i18n && npm run build"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:orphans && npm run check:i18n && npm run check:sql && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -35,6 +36,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.9",
     "@eslint/eslintrc": "3.1.0",
     "@playwright/test": "1.64.0",
     "@tailwindcss/postcss": "4.3.3",

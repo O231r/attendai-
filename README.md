@@ -40,13 +40,25 @@ Settings → API.
 ### 2. Apply the database migrations
 
 In Supabase SQL Editor, run these files **in order**
-(copy-paste each file's full contents):
+(copy-paste each file's full contents). All three are
+safe to re-run:
 
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_functions.sql`
 3. `supabase/migrations/003_rls.sql`
 
 (Optional reference data: `supabase/seed.sql`.)
+
+> If you already ran an older copy of `001_schema.sql`,
+> re-run it — it now ends with two idempotent
+> `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements
+> that add `created_at` to `branches` and `shifts`.
+
+You can verify all of this locally before pasting:
+`npm test` runs the migrations against a real Postgres
+engine (PGlite) and asserts the business rules
+(geofencing, one check-in per day, one break per day,
+atomic leave approval, tenant isolation).
 
 ### 3. Configure Auth settings
 
@@ -88,12 +100,13 @@ employees).
 npm run dev          # dev server (http://localhost:3000)
 npm run build        # production build
 npm run start        # production server
-npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + build
+npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (24)
+npm test             # Vitest unit tests (66, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
+npm run check:sql    # every column referenced by the migrations exists in the schema
 npm run smoke -- <file.html> <locale>   # verify rendered translations + dir attribute
 npm run e2e          # Playwright (6 specs; first run: npx playwright install chromium)
 ```
@@ -165,6 +178,27 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 | `/{locale}/me/profile` | employee | Profile, contract, payslips |
 | `/{locale}/dashboard` | manager/owner | Tiles, who's here, alerts, pending leave decisions |
 | `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (`payroll`/`reports` show Phase-4 placeholders) |
+
+## Database rules worth knowing
+
+- **All business logic is in the database.** Geofence
+  distance (Haversine), GPS accuracy threshold, one
+  check-in per day, one break per day, break-time
+  deduction from worked minutes, and atomic leave-
+  balance deduction all run inside security-definer
+  RPCs. The browser cannot talk to the tables directly.
+- **Client-supplied values are never trusted.** Invite
+  signup forces `role='employee'` (metadata is
+  attacker-controlled), `guard_employee_update()`
+  blocks employees from editing their own
+  role/company/salary/balance, and
+  `guard_leave_insert()` forces every new leave to
+  `pending` so nobody can self-approve one.
+- **The migrations are tested.** `tests/sql-migrations.
+  test.ts` runs all three files against a real
+  PostgreSQL engine and asserts 42 behaviours,
+  including that an employee cannot read another
+  tenant's rows.
 
 ## Manual steps summary (for Omar)
 

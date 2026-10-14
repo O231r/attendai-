@@ -51,7 +51,11 @@ create table if not exists branches (
   lat double precision not null,
   lng double precision not null,
   radius_m int not null default 100,
-  qr_secret text not null default encode(gen_random_bytes(16),'hex')
+  -- md5(random()...) keeps this pgcrypto-free: gen_random_bytes()
+  -- only exists when the pgcrypto extension is enabled, which is
+  -- not guaranteed on a fresh Supabase project.
+  qr_secret text not null default md5(random()::text || clock_timestamp()::text),
+  created_at timestamptz not null default now()
 );
 
 create table if not exists shifts (
@@ -61,7 +65,8 @@ create table if not exists shifts (
   start_time time not null,
   end_time time not null,
   grace_minutes int not null default 10,
-  crosses_midnight boolean not null default false
+  crosses_midnight boolean not null default false,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists shift_assignments (
@@ -183,6 +188,13 @@ create table if not exists audit_log (
   meta jsonb,
   created_at timestamptz not null default now()
 );
+
+-- Backfill columns added after the initial release.
+-- `create table if not exists` does nothing when the table already
+-- exists, so re-running this file on an existing project needs the
+-- explicit ALTERs below. Both are idempotent.
+alter table branches add column if not exists created_at timestamptz not null default now();
+alter table shifts   add column if not exists created_at timestamptz not null default now();
 
 -- Indexes for the hot paths (dashboard, today's lists)
 create index if not exists idx_attendance_logs_company_date

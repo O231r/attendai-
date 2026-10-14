@@ -59,11 +59,6 @@ create policy "employees_select_own_or_company"
     or (company_id = current_company_id() and is_manager())
   );
 
-create policy "employees_insert_self"
-  on employees for insert
-  to authenticated
-  with check (id = auth.uid());
-
 create policy "employees_update_own_or_company"
   on employees for update
   to authenticated
@@ -75,6 +70,14 @@ create policy "employees_update_own_or_company"
     id = auth.uid()
     or (company_id = current_company_id() and is_manager())
   );
+
+-- NOTE: no INSERT policy on employees. Rows are created only by the
+-- handle_new_user() trigger (or the service role for invites). A
+-- self-insert policy would let anyone create an employee row with
+-- role='owner' pointing at any company_id — tenant takeover.
+-- Privileged column changes (role, company_id, leave_balance,
+-- salary, status) are additionally blocked for non-managers by the
+-- guard_employee_update() trigger in 002_functions.sql.
 
 create policy "employees_delete_managers"
   on employees for delete
@@ -180,9 +183,15 @@ create policy "leaves_select_own_or_company"
 create policy "leaves_insert_self"
   on leave_requests for insert
   to authenticated
-  with check (employee_id = auth.uid());
+  with check (
+    employee_id = auth.uid()
+    and company_id = current_company_id()
+  );
 
--- No UPDATE/DELETE policies: decisions go through decide_leave().
+-- status is force-set to 'pending' by the guard_leave_insert()
+-- trigger (002_functions.sql): the anon key is public, so RLS
+-- alone cannot stop an employee posting their own leave as
+-- 'approved' and skipping the balance deduction.
 
 ---------------------------------------------------------------------------
 -- contracts

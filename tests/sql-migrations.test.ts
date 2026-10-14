@@ -1,0 +1,691 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+/**
+ * Runs the real migrations against a real PostgreSQL engine
+ * (PGlite — Postgres compiled to WASM) and exercises the
+ * business rules.
+ *
+ * This exists because the SQL editor only caught the first
+ * syntax error of a file: everything after it, and every
+ * runtime error inside plpgsql bodies, stayed invisible
+ * until Omar pasted it into Supabase.
+ *
+ * Supabase-specific pieces (auth schema, roles, auth.uid())
+ * are stubbed here exactly as Supabase provides them.
+ */
+
+const schema = readFileSync('supabase/migrations/001_schema.sql', 'utf8');
+const functions = readFileSync(
+  'supabase/migrations/002_functions.sql',
+  'utf8'
+);
+const rls = readFileSync('supabase/migrations/003_rls.sql', 'utf8');
+
+let db: PGlite;
+const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
+const OWNER_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
+const EMP_ID = 'bbbbbbbb-1111-4111-8111-111111111111';
+const EMP2_ID = 'cccccccc-1111-4111-8111-111111111111';
+const BRANCH_ID = 'dddddddd-1111-4111-8111-111111111111';
+
+/** Riyadh HQ — inside the branch radius. */
+const INSIDE = { lat: 24.7136, lng: 46.6753 };
+/** ~500 km away — outside the radius. */
+const OUTSIDE = { lat: 25.2, lng: 47.0 };
+
+async function sql<T = unknown>(text: string): Promise<T[]> {
+  const res = await db.query<T>(text);
+  return res.rows;
+}
+
+async function exec(text: string): Promise<void> {
+  await db.exec(text);
+}
+
+/** Run `fn` as the `authenticated` role with a given user id. */
+async function asUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  // Session-level SET: SET LOCAL would be discarded because PGlite
+  // runs each statement in auto-commit mode.
+  await exec(`set role authenticated`);
+  await exec(
+    `select set_config('request.jwt.claim.sub', '${userId}', false)`
+  );
+  try {
+    return await fn();
+  } finally {
+    // Clear the claim too — is_manager() reads auth.uid() inside
+    // triggers, so a leaked id would poison later non-RLS writes.
+    await exec(`reset role`);
+    await exec(`select set_config('request.jwt.claim.sub', '', false)`);
+  }
+}
+
+/** Assert the query fails with the given SQLSTATE/message fragment. */
+async function expectError(
+  fn: () => Promise<unknown>,
+  fragment: string | string[]
+): Promise<void> {
+  const fragments = Array.isArray(fragment) ? fragment : [fragment];
+  let message = '';
+  try {
+    await fn();
+  } catch (err) {
+    message = err instanceof Error ? err.message : String(err);
+  }
+  if (
+    !fragments.some((f) => message.toLowerCase().includes(f.toLowerCase()))
+  ) {
+    throw new Error(
+      `expected error containing one of "${fragments.join(' | ')}", got: ${
+        message || '(no error thrown)'
+      }`
+    );
+  }
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+
+  // --- Supabase scaffolding -------------------------------------------
+  await exec(`
+    create role anon nologin;
+    create role authenticated nologin;
+    create role service_role nologin bypassrls;
+
+    create schema auth;
+
+    create table auth.users (
+      id uuid primary key default gen_random_uuid(),
+      email text,
+      raw_user_meta_data jsonb default '{}'::jsonb,
+      email_confirmed_at timestamptz
+    );
+
+    create or replace function auth.uid() returns uuid
+    language sql stable
+    as $$
+      select nullif(
+        current_setting('request.jwt.claim.sub', true), ''
+      )::uuid;
+    $$;
+  `);
+
+  // --- The real migrations -------------------------------------------
+  await exec(schema);
+  await exec(functions);
+  await exec(rls);
+}, 120_000);
+
+afterAll(async () => {
+  await db.close();
+});
+
+describe('migrations apply cleanly', () => {
+  it('creates every table', async () => {
+    const rows = await sql<{ tablename: string }>(`
+      select tablename from pg_tables
+      where schemaname = 'public' order by tablename
+    `);
+    const names = rows.map((r) => r.tablename);
+    for (const t of [
+      'companies',
+      'employees',
+      'branches',
+      'shifts',
+      'shift_assignments',
+      'attendance_logs',
+      'breaks',
+      'leave_requests',
+      'contracts',
+      'payslips',
+      'finance_bills',
+      'notifications',
+      'audit_log',
+    ]) {
+      expect(names).toContain(t);
+    }
+  });
+
+  it('creates every function', async () => {
+    const rows = await sql<{ proname: string }>(`
+      select proname from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' order by proname
+    `);
+    const names = rows.map((r) => r.proname);
+    for (const f of [
+      'current_company_id',
+      'is_manager',
+      'haversine_m',
+      'handle_new_user',
+      'check_in',
+      'check_out',
+      'start_break',
+      'end_break',
+      'decide_leave',
+      'guard_employee_update',
+      'guard_leave_insert',
+    ]) {
+      expect(names).toContain(f);
+    }
+  });
+
+  it('enables RLS on every table', async () => {
+    const rows = await sql<{ relname: string; rls: boolean }>(`
+      select relname, relrowsecurity as rls
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and relkind = 'r'
+    `);
+    const off = rows.filter((r) => !r.rls).map((r) => r.relname);
+    expect(off).toEqual([]);
+  });
+});
+
+describe('handle_new_user trigger (FR-1.1, FR-1.3)', () => {
+  it('first signup creates the company and an owner row', async () => {
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values (
+        '${OWNER_ID}', 'owner@test.sa',
+        '{"full_name":"Sara","company_name":"Acme","role":"owner"}'::jsonb,
+        now()
+      );
+    `);
+
+    const rows = await sql<{ company_id: string; role: string; full_name: string }>(
+      `select company_id, role, full_name from employees where id = '${OWNER_ID}'`
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].role).toBe('owner');
+    expect(rows[0].full_name).toBe('Sara');
+    expect(rows[0].company_id).toBeTruthy();
+
+    const cos = await sql<{ name: string }>(
+      `select name from companies where id = '${rows[0].company_id}'`
+    );
+    expect(cos[0].name).toBe('Acme');
+  });
+
+  it('ignores a forged role when joining an existing company', async () => {
+    const existing = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values (
+        '${EMP2_ID}', 'attacker@test.sa',
+        '{"full_name":"Mallory","company_id":"${existing[0].company_id}","role":"owner"}'::jsonb,
+        now()
+      );
+    `);
+
+    const rows = await sql<{ role: string }>(
+      `select role from employees where id = '${EMP2_ID}'`
+    );
+    // Attacker-controlled metadata must not grant a privileged role.
+    expect(rows[0].role).toBe('employee');
+  });
+
+  it('never lets signup fail (bug #4)', async () => {
+    // A duplicate company_id that cannot be cast must still let the
+    // user row through (the trigger logs to audit_log).
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values (
+        'eeeeeeee-1111-4111-8111-111111111111', 'weird@test.sa',
+        '{"company_id":"not-a-uuid"}'::jsonb,
+        now()
+      );
+    `);
+    const rows = await sql<{ id: string }>(
+      `select id from auth.users where id = 'eeeeeeee-1111-4111-8111-111111111111'`
+    );
+    expect(rows).toHaveLength(1);
+  });
+});
+
+describe('seed data for the attendance tests', () => {
+  beforeAll(async () => {
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    const cid = rows[0].company_id;
+
+    // Provision the employees the way production does: insert the
+    // auth.users row and let handle_new_user() attach them to the
+    // existing company as employees. (EMP2_ID may already exist
+    // from the forged-role test above.)
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values
+        ('${EMP_ID}', 'emp1@test.sa',
+         '{"full_name":"Emp One","company_id":"${cid}"}'::jsonb, now()),
+        ('${EMP2_ID}', 'emp2@test.sa',
+         '{"full_name":"Emp Two","company_id":"${cid}"}'::jsonb, now())
+      on conflict (id) do nothing;
+    `);
+
+    // guard_employee_update() checks is_manager(), which reads
+    // auth.uid() from the session GUC — act as the owner here.
+    await exec(
+      `select set_config('request.jwt.claim.sub', '${OWNER_ID}', false)`
+    );
+    await exec(`
+      update employees set leave_balance = 10 where id = '${EMP2_ID}';
+
+      insert into branches (id, company_id, name, lat, lng, radius_m)
+      values (
+        '${BRANCH_ID}', '${cid}', 'HQ', ${INSIDE.lat}, ${INSIDE.lng}, 150
+      );
+    `);
+    await exec(`select set_config('request.jwt.claim.sub', '', false)`);
+  });
+
+  it('invited employees land in the company as employees', async () => {
+    const rows = await sql<{ id: string; role: string; company_id: string }>(
+      `select id, role, company_id from employees
+       where id in ('${EMP_ID}', '${EMP2_ID}') order by id`
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.role === 'employee')).toBe(true);
+  });
+
+  it('branch is visible to the company', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ name: string }>(`select name from branches`)
+    );
+    expect(rows.map((r) => r.name)).toContain('HQ');
+  });
+
+  it('an employee cannot read another employee row (bug: role scope)', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ id: string }>(`select id from employees`)
+    );
+    const ids = rows.map((r) => r.id);
+    expect(ids).toContain(EMP_ID);
+    expect(ids).not.toContain(EMP2_ID);
+  });
+
+  it('a manager sees the whole company', async () => {
+    const rows = await asUser(OWNER_ID, () =>
+      sql<{ id: string }>(`select id from employees`)
+    );
+    expect(rows.map((r) => r.id)).toContain(EMP2_ID);
+  });
+});
+
+describe('check_in geofencing (FR-2.2 – FR-2.6)', () => {
+  const call = (
+    lat: number,
+    lng: number,
+    accuracy: number,
+    userId = EMP_ID
+  ) =>
+    asUser(userId, () =>
+      sql<{ log: Record<string, unknown> }>(
+        // to_jsonb (not `(fn()).*`) so the composite arrives parsed
+        // and the function is evaluated exactly once.
+        `select to_jsonb(check_in(${lat}, ${lng}, ${accuracy}, 'gps', '${BRANCH_ID}')) as log`
+      )
+    );
+
+  it('rejects accuracy = 0 (FR-2.5)', async () => {
+    await expectError(
+      () => call(INSIDE.lat, INSIDE.lng, 0),
+      'gps_accuracy_invalid'
+    );
+  });
+
+  it('rejects 0,0 mock coordinates (FR-2.5)', async () => {
+    await expectError(() => call(0, 0, 5), 'gps_accuracy_invalid');
+  });
+
+  it('rejects poor accuracy beyond the threshold (FR-2.4)', async () => {
+    await expectError(
+      () => call(INSIDE.lat, INSIDE.lng, 500),
+      'gps_accuracy_poor'
+    );
+  });
+
+  it('rejects a location outside the geofence SERVER-SIDE (FR-2.2)', async () => {
+    await expectError(
+      () => call(OUTSIDE.lat, OUTSIDE.lng, 10),
+      'outside_geofence'
+    );
+  });
+
+  it('accepts a valid check-in inside the geofence', async () => {
+    const rows = await call(INSIDE.lat, INSIDE.lng, 12);
+    const log = rows[0].log;
+    expect(log.check_in_at).toBeTruthy();
+    expect(Number(log.distance_m)).toBeLessThanOrEqual(150);
+    expect(log.status).toBe('present');
+  });
+
+  it('rejects a second check-in the same day (FR-2.4)', async () => {
+    await expectError(
+      () => call(INSIDE.lat, INSIDE.lng, 12),
+      'already_checked_in'
+    );
+  });
+
+  it('stamps the server clock, not a client value', async () => {
+    const rows = await sql<{ check_in_at: string }>(
+      `select check_in_at from attendance_logs where employee_id = '${EMP_ID}'`
+    );
+    // Server-side now() means the timestamp is essentially current.
+    const delta = Math.abs(Date.now() - new Date(rows[0].check_in_at).getTime());
+    expect(delta).toBeLessThan(120_000);
+  });
+});
+
+describe('breaks (FR-3.1, FR-3.3)', () => {
+  it('refuses a break when not checked in', async () => {
+    await asUser(EMP2_ID, () => expectError(() => sql(`select start_break()`), 'not_checked_in'));
+  });
+
+  it('starts a break once checked in', async () => {
+    await asUser(EMP_ID, () => sql(`select start_break()`));
+    const rows = await sql<{ started_at: string }>(
+      `select started_at from breaks where employee_id = '${EMP_ID}'`
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it('allows only one break per day (FR-3.1)', async () => {
+    await asUser(EMP_ID, () =>
+      expectError(() => sql(`select start_break()`), 'break_exists')
+    );
+  });
+
+  it('ends the break', async () => {
+    await asUser(EMP_ID, () => sql(`select end_break()`));
+    const rows = await sql<{ ended_at: string | null }>(
+      `select ended_at from breaks where employee_id = '${EMP_ID}'`
+    );
+    expect(rows[0].ended_at).toBeTruthy();
+  });
+
+  it('refuses to end a break that is not open', async () => {
+    await asUser(EMP_ID, () =>
+      expectError(() => sql(`select end_break()`), 'no_open_break')
+    );
+  });
+});
+
+describe('check_out worked minutes (FR-2.1, FR-3.3)', () => {
+  it('computes worked_minutes without NULL-poisoning for no break', async () => {
+    // Emp Two never took a break — the regression that made
+    // worked_minutes NULL.
+    await asUser(EMP2_ID, () =>
+      sql(
+        `select check_in(${INSIDE.lat}, ${INSIDE.lng}, 10, 'gps', '${BRANCH_ID}')`
+      )
+    );
+    const rows = await asUser(EMP2_ID, () =>
+      sql<{ log: Record<string, unknown> }>(
+        `select to_jsonb(check_out(${INSIDE.lat}, ${INSIDE.lng}, 10, 'gps', '${BRANCH_ID}')) as log`
+      )
+    );
+    const log = rows[0].log;
+    expect(log.worked_minutes).not.toBeNull();
+    expect(Number(log.worked_minutes)).toBeGreaterThanOrEqual(0);
+    expect(log.check_out_at).toBeTruthy();
+  });
+
+  it('refuses check-out when not checked in', async () => {
+    await asUser('ffffffff-1111-4111-8111-111111111111', () =>
+      expectError(
+        () => sql(`select check_out(${INSIDE.lat}, ${INSIDE.lng}, 10, 'gps')`),
+        'profile_missing'
+      )
+    );
+  });
+
+  it('refuses a second check-out', async () => {
+    await asUser(EMP2_ID, () =>
+      expectError(
+        () => sql(`select check_out(${INSIDE.lat}, ${INSIDE.lng}, 10, 'gps')`),
+        'already_checked_out'
+      )
+    );
+  });
+});
+
+describe('leave requests and approvals (FR-5.1, FR-5.2)', () => {
+  let leaveId: string;
+
+  it('an employee can request leave, always pending', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ id: string; status: string }>(
+        `insert into leave_requests
+           (company_id, employee_id, type, start_date, end_date, days)
+         values (
+           current_company_id(), '${EMP_ID}', 'annual',
+           current_date + 3, current_date + 4, 2
+         )
+         returning id, status`
+      )
+    );
+    leaveId = rows[0].id;
+    expect(rows[0].status).toBe('pending');
+  });
+
+  it('cannot self-approve by posting status=approved directly', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ status: string }>(
+        `insert into leave_requests
+           (company_id, employee_id, type, start_date, end_date, days, status)
+         values (
+           current_company_id(), '${EMP_ID}', 'annual',
+           current_date + 10, current_date + 11, 2, 'approved'
+         )
+         returning status`
+      )
+    );
+    // The guard trigger overwrites whatever the client sent.
+    expect(rows[0].status).toBe('pending');
+  });
+
+  it('an employee cannot decide leave (not_manager)', async () => {
+    await asUser(EMP_ID, () =>
+      expectError(
+        () => sql(`select decide_leave('${leaveId}', true, null)`),
+        'not_manager'
+      )
+    );
+  });
+
+  it('a manager approves and the balance is deducted atomically', async () => {
+    const before = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${EMP_ID}'`
+    );
+
+    const rows = await asUser(OWNER_ID, () =>
+      sql<{ status: string }>(
+        `select (decide_leave('${leaveId}', true, 'Enjoy')).status as status`
+      )
+    );
+    expect(rows[0].status).toBe('approved');
+
+    const after = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${EMP_ID}'`
+    );
+    expect(Number(after[0].leave_balance)).toBe(
+      Number(before[0].leave_balance) - 2
+    );
+  });
+
+  it('cannot decide the same request twice', async () => {
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () => sql(`select decide_leave('${leaveId}', true, null)`),
+        'leave_not_pending'
+      )
+    );
+  });
+
+  it('rejects approval beyond the available balance', async () => {
+    const rows = await asUser(EMP2_ID, () =>
+      sql<{ id: string }>(
+        `insert into leave_requests
+           (company_id, employee_id, type, start_date, end_date, days)
+         values (
+           current_company_id(), '${EMP2_ID}', 'annual',
+           current_date + 20, current_date + 40, 30
+         )
+         returning id`
+      )
+    );
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () => sql(`select decide_leave('${rows[0].id}', true, null)`),
+        'insufficient_balance'
+      )
+    );
+  });
+
+  it('rejection leaves the balance untouched', async () => {
+    const rows = await asUser(EMP2_ID, () =>
+      sql<{ id: string }>(
+        `insert into leave_requests
+           (company_id, employee_id, type, start_date, end_date, days)
+         values (
+           current_company_id(), '${EMP2_ID}', 'annual',
+           current_date + 1, current_date + 1, 1
+         )
+         returning id`
+      )
+    );
+    const before = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${EMP2_ID}'`
+    );
+    await asUser(OWNER_ID, () =>
+      sql(`select decide_leave('${rows[0].id}', false, 'No')`)
+    );
+    const after = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${EMP2_ID}'`
+    );
+    expect(Number(after[0].leave_balance)).toBe(
+      Number(before[0].leave_balance)
+    );
+  });
+});
+
+describe('privilege guards (tenant isolation)', () => {
+  it('an employee cannot promote their own role', async () => {
+    await asUser(EMP2_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `update employees set role = 'owner' where id = '${EMP2_ID}'`
+          ),
+        'forbidden_field_change'
+      )
+    );
+  });
+
+  it('an employee cannot top up their own leave balance', async () => {
+    await asUser(EMP2_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `update employees set leave_balance = 999 where id = '${EMP2_ID}'`
+          ),
+        'forbidden_field_change'
+      )
+    );
+  });
+
+  it('an employee cannot move themselves to another company', async () => {
+    await asUser(EMP2_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `update employees set company_id = '${COMPANY_ID}' where id = '${EMP2_ID}'`
+          ),
+        'forbidden_field_change'
+      )
+    );
+  });
+
+  it('an employee CAN edit their own phone number', async () => {
+    await asUser(EMP2_ID, () =>
+      sql(
+        `update employees set phone = '+966500000001' where id = '${EMP2_ID}'`
+      )
+    );
+    const rows = await sql<{ phone: string }>(
+      `select phone from employees where id = '${EMP2_ID}'`
+    );
+    expect(rows[0].phone).toBe('+966500000001');
+  });
+
+  it('an employee cannot create their own employees row', async () => {
+    await asUser(EMP2_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `insert into employees (id, company_id, role, full_name)
+             values (
+               gen_random_uuid(), current_company_id(), 'owner', 'Ghost'
+             )`
+          ),
+        'row-level security'
+      )
+    );
+  });
+
+  it('an employee cannot insert attendance rows directly', async () => {
+    // No INSERT grant and no INSERT policy — either way it is denied.
+    await asUser(EMP_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `insert into attendance_logs
+               (company_id, employee_id, work_date, check_in_at)
+             values (
+               current_company_id(), '${EMP_ID}', current_date, now()
+             )`
+          ),
+        ['row-level security', 'permission denied']
+      )
+    );
+  });
+
+  it('an employee cannot read company finance bills', async () => {
+    // RLS filters SELECTs silently rather than erroring.
+    const rows = await asUser(EMP_ID, () =>
+      sql(`select * from finance_bills`)
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('a manager can see company finance bills', async () => {
+    const rows = await asUser(OWNER_ID, () =>
+      sql(`select * from finance_bills`)
+    );
+    expect(Array.isArray(rows)).toBe(true);
+  });
+
+  it('an employee cannot read another employee attendance', async () => {
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ employee_id: string }>(
+        `select employee_id from attendance_logs`
+      )
+    );
+    expect(rows.every((r) => r.employee_id === EMP_ID)).toBe(true);
+  });
+
+  it('a manager sees everyone attendance', async () => {
+    const rows = await asUser(OWNER_ID, () =>
+      sql<{ employee_id: string }>(
+        `select employee_id from attendance_logs`
+      )
+    );
+    expect(rows.map((r) => r.employee_id)).toContain(EMP2_ID);
+  });
+});

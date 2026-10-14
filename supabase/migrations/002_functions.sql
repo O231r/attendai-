@@ -9,20 +9,27 @@ begin;
 -- RLS helper functions (security definer, locked search_path)
 ---------------------------------------------------------------------------
 
+-- Both helpers are `language sql` (a plain SELECT body is only
+-- valid in SQL, not plpgsql) and `security definer` so they can
+-- read `employees` without recursing through the RLS policies
+-- that themselves call them.
+
 create or replace function current_company_id()
 returns uuid
-language plpgsql
+language sql
+stable
 security definer
 set search_path = public
 as $$
   select e.company_id
   from employees e
-  where e.id = auth.uid();
+  where e.id = auth.uid()
 $$;
 
 create or replace function is_manager()
 returns boolean
-language plpgsql
+language sql
+stable
 security definer
 set search_path = public
 as $$
@@ -31,7 +38,7 @@ as $$
     from employees
     where id = auth.uid()
       and role in ('owner', 'manager')
-  );
+  )
 $$;
 
 ---------------------------------------------------------------------------
@@ -108,6 +115,13 @@ begin
     )
     returning id into v_company_id;
     v_role := 'owner';
+  else
+    -- Joining an existing company via invite: the role in
+    -- user_metadata is ATTACKER-CONTROLLED, so it must never be
+    -- trusted here — otherwise anyone could sign up with
+    -- company_id + role=owner and hijack a tenant. Invited users
+    -- always start as 'employee'; a manager promotes them later.
+    v_role := 'employee';
   end if;
 
   insert into employees (
@@ -185,8 +199,12 @@ declare
   v_jump_km double precision;
   v_notes text := null;
 begin
+  -- NOTE on null checks: in PL/pgSQL `rowvar IS NULL` is true only when
+  -- EVERY column is null, so `rowvar IS NOT NULL` is false for any row
+  -- containing a single null column (check_out_at always is). Row
+  -- existence is therefore tested on a NOT NULL key column (.id).
   select * into v_emp from employees where id = auth.uid();
-  if v_emp is null then
+  if v_emp.id is null then
     raise exception 'profile_missing' using errcode = 'P0001';
   end if;
 
@@ -201,7 +219,7 @@ begin
   end if;
 
   select * into v_company from companies where id = v_emp.company_id;
-  if v_company is null then
+  if v_company.id is null then
     raise exception 'company_missing' using errcode = 'P0001';
   end if;
 
@@ -214,29 +232,34 @@ begin
     raise exception 'gps_accuracy_poor' using errcode = 'P0001';
   end if;
 
+  -- Work date in the COMPANY timezone. Computed up front so every
+  -- lookup below uses the same day — `current_date` would use the
+  -- database (UTC) timezone and drift after midnight in Riyadh.
+  v_work_date := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
+
   -- Resolve branch: explicit > today's assignment > first company branch
   if p_branch_id is not null then
     select * into v_branch
     from branches
     where id = p_branch_id and company_id = v_emp.company_id;
   end if;
-  if v_branch is null then
+  if v_branch.id is null then
     select * into v_assignment
     from shift_assignments
-    where employee_id = v_emp.id and work_date = current_date
+    where employee_id = v_emp.id and work_date = v_work_date
     limit 1;
-    if v_assignment is not null and v_assignment.branch_id is not null then
+    if v_assignment.id is not null and v_assignment.branch_id is not null then
       select * into v_branch from branches where id = v_assignment.branch_id;
     end if;
   end if;
-  if v_branch is null then
+  if v_branch.id is null then
     select * into v_branch
     from branches
     where company_id = v_emp.company_id
     order by created_at
     limit 1;
   end if;
-  if v_branch is null then
+  if v_branch.id is null then
     raise exception 'branch_missing' using errcode = 'P0001';
   end if;
 
@@ -249,14 +272,11 @@ begin
     raise exception 'outside_geofence' using errcode = 'P0001';
   end if;
 
-  -- Work date in the company timezone
-  v_work_date := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
-
   -- FR-2.4: one check-in per day
   select * into v_existing
   from attendance_logs
   where employee_id = v_emp.id and work_date = v_work_date;
-  if v_existing is not null and v_existing.check_in_at is not null then
+  if v_existing.id is not null and v_existing.check_in_at is not null then
     raise exception 'already_checked_in' using errcode = 'P0001';
   end if;
 
@@ -266,7 +286,7 @@ begin
   where employee_id = v_emp.id and lat is not null and lng is not null
   order by work_date desc, check_in_at desc
   limit 1;
-  if v_last_log is not null then
+  if v_last_log.id is not null then
     v_jump_km := haversine_m(
       p_lat, p_lng, v_last_log.lat, v_last_log.lng
     ) / 1000.0;
@@ -277,13 +297,13 @@ begin
   end if;
 
   -- Shift + late detection (FR-2.6)
-  if v_assignment is null then
+  if v_assignment.id is null then
     select * into v_assignment
     from shift_assignments
     where employee_id = v_emp.id and work_date = v_work_date
     limit 1;
   end if;
-  if v_assignment is not null then
+  if v_assignment.id is not null then
     select * into v_shift from shifts where id = v_assignment.shift_id;
   else
     select * into v_shift
@@ -293,7 +313,7 @@ begin
     limit 1;
   end if;
 
-  if v_shift is not null then
+  if v_shift.id is not null then
     v_checkin_local := (v_now at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::time;
     if v_checkin_local > (v_shift.start_time + make_interval(mins => v_shift.grace_minutes)) then
       v_late_minutes := ceil(
@@ -350,8 +370,12 @@ declare
   v_break_minutes int := 0;
   v_worked int;
 begin
+  -- NOTE on null checks: in PL/pgSQL `rowvar IS NULL` is true only when
+  -- EVERY column is null, so `rowvar IS NOT NULL` is false for any row
+  -- containing a single null column (check_out_at always is). Row
+  -- existence is therefore tested on a NOT NULL key column (.id).
   select * into v_emp from employees where id = auth.uid();
-  if v_emp is null then
+  if v_emp.id is null then
     raise exception 'profile_missing' using errcode = 'P0001';
   end if;
 
@@ -360,7 +384,7 @@ begin
   end if;
 
   select * into v_company from companies where id = v_emp.company_id;
-  if v_company is null then
+  if v_company.id is null then
     raise exception 'company_missing' using errcode = 'P0001';
   end if;
 
@@ -378,7 +402,7 @@ begin
   from attendance_logs
   where employee_id = v_emp.id and work_date = v_work_date;
 
-  if v_log is null then
+  if v_log.id is null then
     raise exception 'not_checked_in' using errcode = 'P0001';
   end if;
   if v_log.check_in_at is null then
@@ -401,26 +425,31 @@ begin
     limit 1;
   end if;
 
-  if v_branch is not null then
+  if v_branch.id is not null then
     v_distance_m := haversine_m(p_lat, p_lng, v_branch.lat, v_branch.lng);
     if v_distance_m > v_branch.radius_m then
       raise exception 'outside_geofence' using errcode = 'P0001';
     end if;
   end if;
 
-  -- FR-3.3: break time excluded from worked minutes (capped at 60)
+  -- FR-3.3: break time excluded from worked minutes (capped at 60).
+  -- Wrapped in a scalar subquery + coalesce: a plain SELECT INTO
+  -- returns NO ROWS when the employee never took a break, which
+  -- would set v_break_minutes to NULL and poison worked_minutes.
   select coalesce(
-    least(
-      extract(epoch from (coalesce(b.ended_at, v_now) - b.started_at)) / 60.0,
-      60
+    (
+      select least(
+        extract(epoch from (coalesce(b.ended_at, v_now) - b.started_at)) / 60.0,
+        60
+      )
+      from breaks b
+      where b.employee_id = v_emp.id
+        and b.work_date = v_work_date
     ),
     0
-  )::int into v_break_minutes
-  from breaks b
-  where b.employee_id = v_emp.id
-    and b.work_date = v_work_date;
+  )::int into v_break_minutes;
 
-  v_worked := max(
+  v_worked := greatest(
     0,
     round(extract(epoch from (v_now - v_log.check_in_at)) / 60.0)::int - v_break_minutes
   );
@@ -455,13 +484,17 @@ declare
   v_existing breaks;
   v_row breaks;
 begin
+  -- NOTE on null checks: in PL/pgSQL `rowvar IS NULL` is true only when
+  -- EVERY column is null, so `rowvar IS NOT NULL` is false for any row
+  -- containing a single null column (check_out_at always is). Row
+  -- existence is therefore tested on a NOT NULL key column (.id).
   select * into v_emp from employees where id = auth.uid();
-  if v_emp is null then
+  if v_emp.id is null then
     raise exception 'profile_missing' using errcode = 'P0001';
   end if;
 
   select * into v_company from companies where id = v_emp.company_id;
-  if v_company is null then
+  if v_company.id is null then
     raise exception 'company_missing' using errcode = 'P0001';
   end if;
 
@@ -471,7 +504,7 @@ begin
   select * into v_log
   from attendance_logs
   where employee_id = v_emp.id and work_date = v_work_date;
-  if v_log is null or v_log.check_in_at is null or v_log.check_out_at is not null then
+  if v_log.id is null or v_log.check_in_at is null or v_log.check_out_at is not null then
     raise exception 'not_checked_in' using errcode = 'P0001';
   end if;
 
@@ -479,7 +512,7 @@ begin
   select * into v_existing
   from breaks
   where employee_id = v_emp.id and work_date = v_work_date;
-  if v_existing is not null then
+  if v_existing.id is not null then
     raise exception 'break_exists' using errcode = 'P0001';
   end if;
 
@@ -506,25 +539,34 @@ set search_path = public
 as $$
 declare
   v_emp employees%rowtype;
+  v_company companies%rowtype;
+  v_work_date date;
   v_open breaks;
   v_row breaks;
 begin
+  -- NOTE on null checks: in PL/pgSQL `rowvar IS NULL` is true only when
+  -- EVERY column is null, so `rowvar IS NOT NULL` is false for any row
+  -- containing a single null column (check_out_at always is). Row
+  -- existence is therefore tested on a NOT NULL key column (.id).
   select * into v_emp from employees where id = auth.uid();
-  if v_emp is null then
+  if v_emp.id is null then
     raise exception 'profile_missing' using errcode = 'P0001';
   end if;
+
+  select * into v_company from companies where id = v_emp.company_id;
+  if v_company.id is null then
+    raise exception 'company_missing' using errcode = 'P0001';
+  end if;
+
+  v_work_date := (now() at time zone coalesce(v_company.timezone, 'Asia/Riyadh'))::date;
 
   select * into v_open
   from breaks
   where employee_id = v_emp.id
-    and work_date = (now() at time zone (
-      select coalesce(timezone, 'Asia/Riyadh')
-      from companies
-      where id = v_emp.company_id
-    ))::date
+    and work_date = v_work_date
     and ended_at is null;
 
-  if v_open is null then
+  if v_open.id is null then
     raise exception 'no_open_break' using errcode = 'P0001';
   end if;
 
@@ -560,7 +602,7 @@ declare
   v_company_id uuid;
 begin
   select * into v_caller from employees where id = auth.uid();
-  if v_caller is null then
+  if v_caller.id is null then
     raise exception 'profile_missing' using errcode = 'P0001';
   end if;
   if v_caller.role not in ('owner', 'manager') then
@@ -573,7 +615,7 @@ begin
   where id = p_id
   for update;
 
-  if v_leave is null then
+  if v_leave.id is null then
     raise exception 'leave_not_pending' using errcode = 'P0001';
   end if;
   if v_leave.status <> 'pending' then
@@ -622,5 +664,70 @@ begin
   return v_leave;
 end;
 $$;
+
+---------------------------------------------------------------------------
+-- Privilege guards.
+--
+-- The anon key ships in the browser bundle, so clients can hit the
+-- REST API directly and bypass our server actions. RLS says WHO may
+-- write a row; these triggers say WHICH columns a row may carry.
+---------------------------------------------------------------------------
+
+-- 1. Employees may edit their own profile but must not touch
+--    privileges or money: a self-service UPDATE policy alone would
+--    let anyone set their own role='owner' or top up their balance.
+create or replace function guard_employee_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (
+       new.role              is distinct from old.role
+    or new.company_id        is distinct from old.company_id
+    or new.status            is distinct from old.status
+    or new.manager_id        is distinct from old.manager_id
+    or new.leave_balance     is distinct from old.leave_balance
+    or new.base_salary       is distinct from old.base_salary
+    or new.housing_allowance is distinct from old.housing_allowance
+    or new.transport_allowance is distinct from old.transport_allowance
+    or new.other_allowance   is distinct from old.other_allowance
+  ) and not is_manager() then
+    raise exception 'forbidden_field_change' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists employees_guard_update on employees;
+create trigger employees_guard_update
+  before update on employees
+  for each row
+  execute function guard_employee_update();
+
+-- 2. A new leave request is ALWAYS pending. Approvals happen only
+--    through decide_leave(), which deducts the balance atomically.
+create or replace function guard_leave_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.status      := 'pending';
+  new.decided_by  := null;
+  new.decided_at  := null;
+  new.decision_note := null;
+  new.company_id  := current_company_id();
+  return new;
+end;
+$$;
+
+drop trigger if exists leaves_guard_insert on leave_requests;
+create trigger leaves_guard_insert
+  before insert on leave_requests
+  for each row
+  execute function guard_leave_insert();
 
 commit;
