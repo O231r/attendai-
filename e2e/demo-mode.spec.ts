@@ -12,11 +12,11 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   }) => {
     await page.goto('/ar/login');
     await page
-      .getByRole('button', { name: /employee demo/i })
+      .getByRole('button', { name: 'نسخة الموظف التجريبية' })
       .click();
     await expect(page).toHaveURL(/\/ar\/home/);
     // Demo banner is always visible in demo mode
-    await expect(page.getByText(/demo mode/i)).toBeVisible();
+    await expect(page.getByText(/الوضع التجريبي/)).toBeVisible();
 
     // Direct navigation does not loop back to login
     await page.goto('/ar/home');
@@ -26,10 +26,10 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   test('manager demo reaches /dashboard', async ({ page }) => {
     await page.goto('/en/login');
     await page
-      .getByRole('button', { name: /manager demo/i })
+      .getByRole('button', { name: 'Manager Demo' })
       .click();
     await expect(page).toHaveURL(/\/en\/dashboard/);
-    await expect(page.getByText(/present now/i)).toBeVisible();
+    await expect(page.getByText('Present now')).toBeVisible();
     await expect(page.getByText(/demo mode/i)).toBeVisible();
   });
 
