@@ -1,5 +1,4 @@
 import { setRequestLocale } from 'next-intl/server';
-import { FileBarChart } from 'lucide-react';
 import { PhasePlaceholder } from '@/components/shared/PhasePlaceholder';
 
 /**
@@ -16,10 +15,7 @@ export default async function ReportsPage({
 
   return (
     <div className="py-10">
-      <PhasePlaceholder
-        phase="Phase 4"
-        icon={FileBarChart}
-      />
+      <PhasePlaceholder phase="Phase 4" icon="reports" />
     </div>
   );
 }

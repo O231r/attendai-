@@ -26,7 +26,7 @@ import type {
   Shift,
   ShiftAssignment,
 } from '@/lib/supabase/types';
-import { toDateInputValue } from '@/lib/dates';
+import { isoDaysFromNow, todayInZone } from '@/lib/dates';
 
 export interface MyTodayData {
   profile: Employee;
@@ -39,7 +39,7 @@ export interface MyTodayData {
 }
 
 export function selectDemoMyTodayData(s: DemoState): MyTodayData {
-  const today = toDateInputValue(new Date());
+  const today = todayInZone();
   const assignment =
     s.assignments.find(
       (a) => a.employee_id === s.profile.id && a.work_date === today
@@ -86,7 +86,7 @@ export interface CompanyTodayData {
 export function selectDemoCompanyTodayData(
   s: DemoState
 ): CompanyTodayData {
-  const today = toDateInputValue(new Date());
+  const today = todayInZone();
   const empById = new Map(s.employees.map((e) => [e.id, e]));
 
   const logs = s.attendance
@@ -101,7 +101,7 @@ export function selectDemoCompanyTodayData(
     .filter((l) => l.status === 'pending')
     .map((l) => ({ ...l, employee: empById.get(l.employee_id) ?? null }));
 
-  const in90 = toDateInputValue(new Date(Date.now() + 90 * 24 * 3600 * 1000));
+  const in90 = isoDaysFromNow(90).slice(0, 10);
   const expiringContracts = s.contracts
     .filter(
       (c) =>

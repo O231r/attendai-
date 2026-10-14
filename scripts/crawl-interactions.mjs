@@ -1,0 +1,315 @@
+// Clicks through every interactive control in Demo Mode and reports
+// anything that fails to produce the expected result.
+//
+// Usage: node scripts/crawl-interactions.mjs
+import { chromium } from '@playwright/test';
+
+const BASE = 'http://localhost:3000';
+const results = [];
+
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+    console.log(`  ok    ${name}`);
+  } catch (err) {
+    results.push({ name, ok: false, error: err.message });
+    console.log(
+      `  FAIL  ${name}\n${err.message
+        .split('\n')
+        .slice(0, 20)
+        .map((l) => `          ${l}`)
+        .join('\n')}`
+    );
+  }
+}
+
+/** Polls the rendered text instead of guessing a fixed sleep. */
+async function waitForText(page, re, timeout = 12000) {
+  const started = Date.now();
+  let body = '';
+  while (Date.now() - started < timeout) {
+    body = await page.locator('body').innerText().catch(() => '');
+    if (re.test(body)) return true;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(
+    `text ${re} never appeared; page shows: ${JSON.stringify(
+      body.slice(0, 160)
+    )}`
+  );
+}
+
+/** Fails if a toast/feedback appears with an error tone. */
+async function noErrorToast(page, label) {
+  const bad = await page
+    .locator('[data-sonner-toast][data-type="error"], [data-sonner-toast]')
+    .filter({ hasText: /error|failed|invalid|unexpected|error|خطأ|فشل/i })
+    .count();
+  if (bad > 0) {
+    const text = await page
+      .locator('[data-sonner-toast]')
+      .first()
+      .innerText();
+    throw new Error(`${label}: error toast — ${text.replace(/\n/g, ' ')}`);
+  }
+}
+
+async function enterDemo(page, locale, role) {
+  await page.goto(`${BASE}/${locale}/login`, { waitUntil: 'networkidle' });
+  const name =
+    role === 'manager' ? /نسخة المدير|Manager Demo/ : /نسخة الموظف|Employee Demo/;
+  await page.getByRole('button', { name }).click();
+  await page.waitForTimeout(800);
+}
+
+/**
+ * The shells render navigation twice (desktop sidebar + mobile bar).
+ * `getByRole` + exact name + .first() reliably picks a real,
+ * user-visible control without the fragile 'visible=true' chain.
+ */
+function visibleLink(page, name) {
+  return page.getByRole('link', { name, exact: true }).first();
+}
+
+async function employeeFlow(browser) {
+  // Own context: the demo store lives in localStorage, so the
+  // employee and manager flows must not share one.
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await enterDemo(page, 'en', 'employee');
+
+  await check('employee: check in', async () => {
+    await page.goto(`${BASE}/en/home`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /^Check in$/i }).click();
+    await page
+      .getByRole('button', { name: /^Check out$/i })
+      .waitFor({ timeout: 8000 });
+  });
+
+  await check('employee: start break', async () => {
+    await page.getByRole('button', { name: /start break/i }).click();
+    await page.getByRole('button', { name: /end break/i }).waitFor({ timeout: 8000 });
+  });
+
+  await check('employee: end break', async () => {
+    await page.getByRole('button', { name: /end break/i }).click();
+    await page
+      .getByRole('button', { name: /start break/i })
+      .waitFor({ timeout: 8000 });
+  });
+
+  await check('employee: check out', async () => {
+    await page.getByRole('button', { name: /^Check out$/i }).click();
+    await page
+      .locator('text=/Checked out|تم تسجيل الخروج/i')
+      .first()
+      .waitFor({ timeout: 8000 });
+  });
+
+  await check('employee: submit leave request', async () => {
+    await page.goto(`${BASE}/en/me/leaves`, { waitUntil: 'networkidle' });
+    await page.getByLabel(/start date|بداية/i).fill('2026-12-01');
+    await page.getByLabel(/end date|النهاية/i).fill('2026-12-03');
+    await page.getByRole('button', { name: /submit|request|إرسال/i }).first().click();
+    await page.waitForTimeout(1200);
+    await noErrorToast(page, 'leave submit');
+  });
+
+  await check('employee: leave appears in list', async () => {
+    const body = await page.locator('body').innerText();
+    if (!/2026|٢٠٢٦|12|١٢/.test(body)) {
+      throw new Error('no dated entry rendered in the leave list');
+    }
+  });
+
+  await check('employee: navigates every tab', async () => {
+    for (const [name, expect] of [
+      ['Attendance', /Attendance|سجل الحضور/i],
+      ['Shifts', /shift|وردية/i],
+      ['Profile', /profile|ملفي/i],
+    ]) {
+      const link = visibleLink(page, name);
+      if ((await link.count()) === 0) {
+        throw new Error(`nav link "${name}" not found`);
+      }
+      try {
+        await link.click({ timeout: 8000 });
+      } catch (err) {
+        throw new Error(
+          `nav link "${name}" on ${page
+            .url()
+            .replace('http://localhost:3000', '')}: ${err.message
+            .split('\n')
+            .slice(0, 18)
+            .join('\n')}`
+        );
+      }
+      // Client-side transition: wait for the route to settle before
+      // touching the next control, or the new page is still
+      // rendering and Playwright reports it as not actionable.
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await waitForText(page, expect);
+    }
+  });
+
+  await check('employee: language switch to Arabic', async () => {
+    await page.getByLabel('Language').click();
+    await page.getByRole('button', { name: 'العربية', exact: true }).click();
+    await page.waitForTimeout(900);
+    const dir = await page.locator('html').getAttribute('dir');
+    if (dir !== 'rtl') throw new Error(`dir=${dir}, expected rtl`);
+  });
+
+  await page.close();
+  await ctx.close();
+}
+
+async function managerFlow(browser) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await enterDemo(page, 'en', 'manager');
+
+  await check('manager: approve a pending leave', async () => {
+    await page.goto(`${BASE}/en/dashboard`, { waitUntil: 'networkidle' });
+    const approve = page.getByRole('button', { name: /^Approve$/ }).first();
+    await approve.waitFor({ timeout: 8000 });
+    const before = await page.getByRole('button', { name: /^Approve$/ }).count();
+    await approve.click();
+    await page.waitForTimeout(1200);
+    const after = await page.getByRole('button', { name: /^Approve$/ }).count();
+    if (after >= before) {
+      throw new Error(`pending list did not shrink (${before} -> ${after})`);
+    }
+  });
+
+  await check('manager: reject a pending leave', async () => {
+    const reject = page.getByRole('button', { name: /^Reject$/ }).first();
+    if ((await reject.count()) === 0) return; // none left to reject
+    await reject.click();
+    await page.waitForTimeout(1200);
+    await noErrorToast(page, 'leave reject');
+  });
+
+  await check('manager: add a bill', async () => {
+    await page.goto(`${BASE}/en/finance`, { waitUntil: 'networkidle' });
+    await page
+      .getByLabel(/^Title$|^العنوان$/i)
+      .locator('visible=true')
+      .first()
+      .fill('Crawl Test Bill');
+    await page
+      .getByLabel(/^Amount$|^المبلغ$/i)
+      .locator('visible=true')
+      .first()
+      .fill('1500');
+    await page.getByRole('button', { name: /add bill/i }).first().click();
+    await page.waitForTimeout(1200);
+    const body = await page.locator('body').innerText();
+    if (!body.includes('Crawl Test Bill')) {
+      throw new Error('new bill did not appear in the list');
+    }
+  });
+
+  await check('manager: pay a bill', async () => {
+    const pay = page.getByRole('button', { name: /mark paid/i }).first();
+    await pay.waitFor({ timeout: 8000 });
+    await pay.click();
+    await page.waitForTimeout(1200);
+    await noErrorToast(page, 'pay bill');
+  });
+
+  await check('manager: search employees', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    const rows = await page.locator('li').count();
+    await page
+      .getByPlaceholder(/search|بحث/i)
+      .first()
+      .fill('zzzz-no-such-person');
+    await page.waitForTimeout(700);
+    const after = await page.locator('li').count();
+    if (after >= rows) throw new Error(`search did not filter (${rows} -> ${after})`);
+  });
+
+  await check('manager: status filter tabs', async () => {
+    await page
+      .getByPlaceholder(/search|بحث/i)
+      .first()
+      .fill('');
+    await page.waitForTimeout(400);
+    for (const label of [/active|نشط/i, /inactive|غير نشط/i, /terminated|منتهية/i]) {
+      const tab = page.getByRole('button', { name: label }).first();
+      if ((await tab.count()) > 0) {
+        await tab.click();
+        await page.waitForTimeout(400);
+      }
+    }
+  });
+
+  await check('manager: add a branch from settings', async () => {
+    await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
+    await page
+      .getByLabel(/branch|فرع/i)
+      .first()
+      .fill('Crawl Branch');
+    // Click the map to move the pin (tiles may be offline; the
+    // click handler must still fire).
+    const map = page.locator('.leaflet-container').first();
+    if ((await map.count()) > 0) {
+      await map.click({ position: { x: 80, y: 60 } });
+      await page.waitForTimeout(300);
+    }
+    await page.getByRole('button', { name: /add branch|إضافة فرع/i }).first().click();
+    await page.waitForTimeout(1500);
+    const body = await page.locator('body').innerText();
+    if (!body.includes('Crawl Branch')) {
+      throw new Error('new branch did not appear in the list');
+    }
+  });
+
+  await check('manager: navigates every sidebar item', async () => {
+    for (const [name, expect] of [
+      ['Dashboard', /Present now|الحاضرون الآن/i],
+      ['Employees', /Employee|الموظف/i],
+      ['Contracts', /Fixed|محدد|متعاقد/i],
+      ['Settings', /branch|فرع/i],
+    ]) {
+      const link = visibleLink(page, name);
+      if ((await link.count()) === 0) {
+        throw new Error(`sidebar link "${name}" not found`);
+      }
+      await link.click({ timeout: 15000 });
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await waitForText(page, expect);
+    }
+  });
+
+  await check('manager: logout returns to login', async () => {
+    await page.getByRole('button', { name: 'Log out' }).first().click();
+    await page.waitForTimeout(1800);
+    if (!/login/.test(page.url())) {
+      throw new Error(`expected to land on login, got ${page.url()}`);
+    }
+  });
+
+  await page.close();
+  await ctx.close();
+}
+
+async function main() {
+  const browser = await chromium.launch();
+  console.log('EMPLOYEE');
+  await employeeFlow(browser);
+  console.log('\nMANAGER');
+  await managerFlow(browser);
+  await browser.close();
+
+  const failed = results.filter((r) => !r.ok);
+  console.log(
+    `\n${results.length - failed.length}/${results.length} interactions OK` +
+      (failed.length ? `, ${failed.length} failed` : '')
+  );
+  process.exit(failed.length ? 1 : 0);
+}
+
+main();

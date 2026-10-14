@@ -22,7 +22,6 @@ export function MyShiftsView({
   locale: string;
 }) {
   const t = useTranslations('shifts');
-  const td = useTranslations('dashboard');
 
   const shiftById = new Map(shifts.map((s) => [s.id, s]));
   const upcoming = assignments
@@ -69,8 +68,8 @@ export function MyShiftsView({
       )}
 
       <PhasePlaceholder
-        phase={td('phase3')}
-        icon={SlidersHorizontal}
+        phase={t('phase3')}
+        icon="shifts"
       />
     </div>
   );

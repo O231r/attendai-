@@ -160,10 +160,11 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
           </nav>
         </header>
 
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-8">
+          <DemoBanner />
+          {children}
+        </main>
       </div>
-
-      <DemoBanner />
     </div>
   );
 }

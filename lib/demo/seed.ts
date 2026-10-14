@@ -53,14 +53,18 @@ function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
 }
 
-function atHourToday(hour: number, minute = 0): string {
+function atHourToday(h: number, minute = 0): string {
   // Build a local-time anchor relative to "now" so the demo always
   // shows today's data regardless of when it is opened.
   const now = new Date();
   const target = new Date(now);
-  target.setHours(hour, minute, 0, 0);
+  target.setHours(h, minute, 0, 0);
   if (target.getTime() > now.getTime()) {
-    target.setTime(now.getTime() - 5 * 60 * 1000);
+    // Opened late at night / early morning, before the working day
+    // started. Rolling back one day keeps the displayed clock time
+    // (07:58, 08:40 …) believable instead of collapsing every
+    // check-in onto "now".
+    target.setDate(target.getDate() - 1);
   }
   return target.toISOString();
 }

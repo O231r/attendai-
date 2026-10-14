@@ -63,6 +63,7 @@ export function EmployeeShell({
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-28">
+        <DemoBanner />
         {children}
       </main>
 
@@ -88,8 +89,6 @@ export function EmployeeShell({
           })}
         </div>
       </nav>
-
-      <DemoBanner />
     </div>
   );
 }

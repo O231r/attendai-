@@ -7,7 +7,6 @@
  * trigger — no client-side upsert (Section 8, bug #1).
  */
 import { useState, type FormEvent } from 'react';
-import { useLocale } from 'next-intl';
 import { Link, useRouter } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -35,7 +34,6 @@ function authErrorKey(error: unknown): string {
 
 export default function SignupPage() {
   const t = useTranslations('auth');
-  const locale = useLocale();
   const router = useRouter();
   const { signUp } = useSession();
 
@@ -66,7 +64,9 @@ export default function SignupPage() {
         setNeedConfirm(true);
         return;
       }
-      router.replace(`/${locale}/setup`);
+      // The localized router adds the /<locale> prefix itself —
+      // passing an already-prefixed path yields /en/en/setup.
+      router.replace('/setup');
     } catch (err) {
       const key = authErrorKey(err);
       const message = t(`errors.${key}`);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { todayInZone } from '@/lib/dates';
 import {
   demoAddBill,
   demoCheckIn,
@@ -58,10 +59,10 @@ describe('Demo Mode store (Section 6)', () => {
       method: 'gps',
     });
     const state = getDemoState()!;
+    // Same date source the store writes with (Saudi timezone), or
+    // the lookup misses around the UTC day boundary.
     const myLog = state.attendance.find(
-      (a) =>
-        a.employee_id === state.profile.id &&
-        a.work_date === new Date().toISOString().slice(0, 10)
+      (a) => a.employee_id === state.profile.id && a.work_date === todayInZone()
     );
     expect(myLog?.check_in_at).toBeTruthy();
     expect(() =>

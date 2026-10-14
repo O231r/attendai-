@@ -1,22 +1,45 @@
-'use client';
-
 /**
  * Honest "this screen is in a later phase" state.
  * Spec Section 9: proper empty/loading/error states on
  * every screen — a real placeholder beats a fake page.
+ *
+ * The icon is chosen by NAME, not passed as a component:
+ * a Server Component cannot hand a function to a Client
+ * Component ("Functions cannot be passed directly to
+ * Client Components"), which crashed /shifts, /payroll
+ * and /reports with a 500.
  */
 import { useTranslations } from 'next-intl';
-import type { LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarClock,
+  FileBarChart,
+  Landmark,
+  SlidersHorizontal,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { Card } from '@/components/ui/card';
+
+const ICONS: Record<string, LucideIcon> = {
+  calendar: CalendarClock,
+  shifts: SlidersHorizontal,
+  wallet: Wallet,
+  payroll: Landmark,
+  reports: FileBarChart,
+  charts: BarChart3,
+};
 
 export function PhasePlaceholder({
   phase,
-  icon: Icon,
+  icon,
 }: {
   phase: string;
-  icon: LucideIcon;
+  /** Key of ICONS above — never a component reference. */
+  icon: keyof typeof ICONS | string;
 }) {
   const t = useTranslations('phase');
+  const Icon = ICONS[icon] ?? CalendarClock;
 
   return (
     <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">

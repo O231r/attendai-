@@ -1,5 +1,4 @@
 import { setRequestLocale } from 'next-intl/server';
-import { SlidersHorizontal } from 'lucide-react';
 import { PhasePlaceholder } from '@/components/shared/PhasePlaceholder';
 
 /**
@@ -18,10 +17,7 @@ export default async function ManagerShiftsPage({
 
   return (
     <div className="py-10">
-      <PhasePlaceholder
-        phase="Phase 3"
-        icon={SlidersHorizontal}
-      />
+      <PhasePlaceholder phase="Phase 3" icon="shifts" />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId } from './seed';
+import { todayInZone } from '@/lib/dates';
 
 /**
  * Demo Mode store (ATTENDAI_SPEC.md Section 6).
@@ -28,18 +29,30 @@ function storage(): Storage | null {
   }
 }
 
+/**
+ * Reads the demo state.
+ *
+ * Deliberately re-parses localStorage instead of trusting the
+ * module-level `memory` cache: the bundler can emit this module
+ * into more than one chunk (context vs. card), and each copy
+ * would keep its own `memory`. A stale cache made `setDemo()`
+ * receive the very same object reference, so React bailed out of
+ * the re-render and the UI silently ignored changes (a check-in
+ * showed "Checked in" while the button stayed "Check in").
+ * Returning a fresh object each call also guarantees a new
+ * reference for React.
+ */
 export function getDemoState(): DemoState | null {
-  if (memory) return memory;
   const s = storage();
-  if (!s) return null;
-  try {
-    const raw = s.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    memory = JSON.parse(raw) as DemoState;
-    return memory;
-  } catch {
-    return null;
+  if (s) {
+    try {
+      const raw = s.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw) as DemoState;
+    } catch {
+      // fall through to the in-memory copy
+    }
   }
+  return memory;
 }
 
 function persist(state: DemoState): void {
@@ -108,7 +121,7 @@ export function demoCheckIn(entry: {
   method: 'gps' | 'qr' | 'biometric' | 'manual';
 }): DemoState {
   return updateDemo((state) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInZone();
     const existing = state.attendance.find(
       (a) => a.employee_id === state.profile.id && a.work_date === today
     );
@@ -139,7 +152,7 @@ export function demoCheckIn(entry: {
 
 export function demoCheckOut(): DemoState {
   return updateDemo((state) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInZone();
     const log = state.attendance.find(
       (a) => a.employee_id === state.profile.id && a.work_date === today
     );
@@ -166,7 +179,7 @@ export function demoCheckOut(): DemoState {
 
 export function demoStartBreak(): DemoState {
   return updateDemo((state) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInZone();
     const existing = state.breaks.find(
       (b) => b.employee_id === state.profile.id && b.work_date === today
     );
@@ -188,7 +201,7 @@ export function demoStartBreak(): DemoState {
 
 export function demoEndBreak(): DemoState {
   return updateDemo((state) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInZone();
     const open = state.breaks.find(
       (b) =>
         b.employee_id === state.profile.id &&

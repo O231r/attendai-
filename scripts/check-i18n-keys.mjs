@@ -20,22 +20,27 @@ const missing = [];
 
 for (const file of files) {
   const src = readFileSync(file, 'utf8');
-  // namespace(s) declared in this file
-  const namespaces = [...src.matchAll(/useTranslations\(\s*'([^']+)'\s*\)/g)].map(
-    (m) => m[1]
-  );
-  if (namespaces.length === 0) continue;
-  // translation variable names: t, tc, td, tf, tt, th, tp...
+  // Bind each translation variable to ITS OWN namespace:
+  // `const td = useTranslations('dashboard')` means td('x') looks up
+  // dashboard.x, even when the file also declares another namespace.
+  // Checking against "any namespace in the file" hides real bugs.
+  const varNs = new Map();
+  for (const m of src.matchAll(
+    /(?:const|let)\s+([a-z]{1,2})\s*=\s*useTranslations\(\s*'([^']+)'\s*\)/g
+  )) {
+    varNs.set(m[1], m[2]);
+  }
+  if (varNs.size === 0) continue;
+
   const calls = [
     ...src.matchAll(/\b([a-z]{1,2})\(\s*'([a-zA-Z0-9_]+)'\s*\)/g),
-  ].filter(([, fn]) => /^(t|t[a-z])$/.test(fn));
-  for (const [, , key] of calls) {
-    // try each namespace declared in the file
-    const found = namespaces.some((ns) => {
-      const bucket = en[ns];
-      return bucket && Object.prototype.hasOwnProperty.call(bucket, key);
-    });
-    if (!found) missing.push(`${file}: ${key} (ns: ${namespaces.join(',')})`);
+  ].filter(([, fn]) => varNs.has(fn));
+  for (const [, fn, key] of calls) {
+    const ns = varNs.get(fn);
+    const bucket = en[ns];
+    if (!bucket || !Object.prototype.hasOwnProperty.call(bucket, key)) {
+      missing.push(`${file}: ${fn}('${key}') -> ${ns}.${key} is missing`);
+    }
   }
 }
 

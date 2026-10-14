@@ -1,5 +1,4 @@
 import { setRequestLocale } from 'next-intl/server';
-import { Wallet } from 'lucide-react';
 import { PhasePlaceholder } from '@/components/shared/PhasePlaceholder';
 
 /**
@@ -16,7 +15,7 @@ export default async function PayrollPage({
 
   return (
     <div className="py-10">
-      <PhasePlaceholder phase="Phase 4" icon={Wallet} />
+      <PhasePlaceholder phase="Phase 4" icon="payroll" />
     </div>
   );
 }

@@ -22,7 +22,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { clearDemoState } from '@/lib/demo/store';
+import { clearDemoState, exitDemo } from '@/lib/demo/store';
+import { useRouter } from '@/lib/navigation';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { Employee } from '@/lib/supabase/types';
 
@@ -46,6 +47,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Employee | null>(null);
@@ -161,13 +163,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [configured]
   );
 
+  // Signs out of Supabase AND leaves Demo Mode. Returning early when
+  // Supabase is unconfigured used to make the Log out button a no-op
+  // in Demo Mode, stranding the user on the page.
   const signOut = useCallback(async () => {
-    if (!configured) return;
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    if (configured) {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    }
+    exitDemo();
+    clearDemoState();
     setSession(null);
     setProfile(null);
-  }, [configured]);
+    router.replace('/login');
+  }, [configured, router]);
 
   const resetPassword = useCallback(
     async (email: string) => {

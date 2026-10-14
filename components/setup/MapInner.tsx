@@ -4,22 +4,29 @@ import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// Default marker icons break under bundlers — fix URLs.
-const DefaultIcon = L.Icon.Default;
-delete (DefaultIcon.prototype as { _getIconUrl?: string })
-  ._getIconUrl;
-(DefaultIcon as unknown as {
-  mergeIcons: (icons: Record<string, string>) => void;
-}).mergeIcons({
-  iconRetinaUrl:
-    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl:
-    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl:
-    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+/**
+ * Branch map picker (FR-1.3 step 2, FR-5.13).
+ *
+ * The pin is a CSS divIcon rather than Leaflet's default image:
+ * the default asset path breaks under bundlers, and a CDN URL
+ * would make the wizard fail offline.
+ */
+const branchPin = L.divIcon({
+  className: '',
+  html:
+    '<span style="display:block;width:26px;height:26px;border-radius:9999px;' +
+    'background:#4f46e5;border:3px solid #ffffff;' +
+    'box-shadow:0 4px 10px rgba(15,23,42,0.35)"></span>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -13],
 });
 
-function ClickHandler({ onPick }: { onPick: (lat: number, lng: number) => void }) {
+function ClickHandler({
+  onPick,
+}: {
+  onPick: (lat: number, lng: number) => void;
+}) {
   useMapEvents({
     click(e) {
       onPick(e.latlng.lat, e.latlng.lng);
@@ -47,7 +54,7 @@ export default function MapInner({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
-      <Marker position={center} />
+      <Marker position={center} icon={branchPin} />
       <ClickHandler onPick={onPick} />
     </MapContainer>
   );
