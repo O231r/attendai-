@@ -30,6 +30,10 @@ const biometrics = readFileSync(
   'supabase/migrations/005_biometrics.sql',
   'utf8'
 );
+const realtime = readFileSync(
+  'supabase/migrations/006_realtime.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -126,6 +130,10 @@ beforeAll(async () => {
     grant usage on schema auth to authenticated, anon;
     grant execute on function auth.uid() to authenticated, anon;
 
+    -- Supabase creates this publication empty; tables join it
+    -- explicitly (that is what 006_realtime.sql does).
+    create publication supabase_realtime;
+
     -- Supabase Storage, stubbed with the same shape/policies the
     -- real service exposes, so 004_storage.sql is exercised.
     create schema storage;
@@ -159,6 +167,7 @@ beforeAll(async () => {
   await exec(rls);
   await exec(storage);
   await exec(biometrics);
+  await exec(realtime);
 }, 120_000);
 
 afterAll(async () => {
@@ -218,7 +227,7 @@ describe('migrations apply cleanly', () => {
   it('can be applied twice without error (idempotent)', async () => {
     // Omar pastes these by hand and will re-paste after a fix;
     // a second run must not blow up on "already exists".
-    for (const sql of [schema, functions, rls, storage, biometrics]) {
+    for (const sql of [schema, functions, rls, storage, biometrics, realtime]) {
       await expect(exec(sql)).resolves.toBeUndefined();
     }
   });
@@ -1003,6 +1012,30 @@ describe('media storage (FR-7.2)', () => {
         )
       )
     ).rejects.toThrow();
+  });
+});
+
+describe('realtime publication (FR-6.1)', () => {
+  it('adds every watched table to supabase_realtime', async () => {
+    const rows = await sql<{ tablename: string }>(`
+      select tablename from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public'
+      order by tablename
+    `);
+    expect(rows.map((r) => r.tablename)).toEqual(
+      expect.arrayContaining([
+        'attendance_logs',
+        'breaks',
+        'employees',
+        'leave_requests',
+      ])
+    );
+  });
+
+  it('is safe to re-run (no duplicate membership error)', async () => {
+    // `alter publication ... add table` errors if the table is
+    // already a member, and Omar re-pastes these files.
+    await expect(exec(realtime)).resolves.toBeUndefined();
   });
 });
 

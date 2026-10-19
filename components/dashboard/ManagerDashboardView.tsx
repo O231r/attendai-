@@ -5,7 +5,9 @@
  * Presentational — data comes from the page
  * (live) or the demo store (demo mode).
  */
+import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DashboardTiles,
   type DashboardTilesData,
@@ -20,6 +22,8 @@ import {
   type TrendPoint,
 } from '@/components/charts/DashboardCharts';
 import { useDemo } from '@/lib/demo/context';
+import { useRouter } from '@/lib/navigation';
+import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { Avatar } from '@/components/shared/Avatar';
 import { selectDemoCompanyTodayData } from '@/lib/data/demo';
 import type { CompanyTodayData } from '@/lib/data/demo';
@@ -37,6 +41,7 @@ export function ManagerDashboardView({
   data: serverData,
   locale,
   history,
+  supabase,
 }: {
   mode: 'demo' | 'live';
   data: CompanyTodayData;
@@ -44,9 +49,20 @@ export function ManagerDashboardView({
   /** Last 30 days of attendance, for the charts. Live mode only
    *  supplies this; Demo Mode reads the store directly. */
   history?: { logs: AttendanceLog[]; employees: Employee[] };
+  /** Browser Supabase client, for the Realtime subscription. */
+  supabase?: SupabaseClient | null;
 }) {
   const t = useTranslations('dashboard');
   const { demo } = useDemo();
+  const router = useRouter();
+
+  // FR-6.1: a change on the wire triggers a refresh rather than a
+  // local patch, so the tiles always match the database.
+  const live = useLiveAttendance({
+    mode,
+    client: supabase ?? null,
+    onChange: useCallback(() => router.refresh(), [router]),
+  });
 
   const data: CompanyTodayData =
     mode === 'demo' && demo
@@ -143,7 +159,7 @@ export function ManagerDashboardView({
 
       <UnlinkedAccountsBanner unlinked={data.unlinked} />
 
-      <DashboardTiles data={tiles} />
+      <DashboardTiles data={tiles} liveStatus={live.status} />
 
       <div className="grid gap-5 xl:grid-cols-2">
         <WhoIsHere rows={whoRows} locale={locale} />

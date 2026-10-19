@@ -11,6 +11,7 @@ import {
   UserX,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { LiveStatus } from '@/lib/realtime/useLiveAttendance';
 
 export interface DashboardTilesData {
   present: number;
@@ -65,21 +66,27 @@ const TILES: {
 ];
 
 /**
- * Real-time status tiles (FR-6.1). Phase 1 renders
- * from today's data; Supabase Realtime arrives in
- * Phase 2.
+ * Real-time status tiles (FR-6.1).
+ *
+ * The numbers come from one authoritative read; the socket only
+ * says "something changed, re-read". Patching tiles from the
+ * partial payload that arrives over the wire is how a dashboard
+ * ends up disagreeing with its own database.
  */
 export function DashboardTiles({
   data,
+  liveStatus,
 }: {
   data: DashboardTilesData;
+  /** FR-6.1: says out loud when the numbers are not live. */
+  liveStatus?: LiveStatus;
 }) {
   const t = useTranslations('dashboard');
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-      {TILES.map(
-        ({ key, labelKey, icon: Icon, gradient, text }) => (
+    <div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        {TILES.map(({ key, labelKey, icon: Icon, gradient, text }) => (
           <Card key={key} className="relative overflow-hidden p-5">
             <div
               className={cn(
@@ -109,8 +116,24 @@ export function DashboardTiles({
               </p>
             </div>
           </Card>
-        )
-      )}
+        ))}
+      </div>
+
+      {liveStatus ? (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              liveStatus === 'live'
+                ? 'animate-pulse bg-emerald-500'
+                : liveStatus === 'connecting'
+                  ? 'bg-amber-400'
+                  : 'bg-slate-300'
+            )}
+          />
+          {t(`live.${liveStatus}`)}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -195,7 +195,13 @@
     "attendanceTrend": "Attendance trend",
     "chartsPhase2": "Charts arrive in Phase 2",
     "notCheckedIn": "Not checked in",
-    "noName": "Unknown"
+    "noName": "Unknown",
+    "live": {
+      "live": "live",
+      "connecting": "connecting…",
+      "offline": "not live — refresh to update",
+      "disabled": "demo data, refreshed on a timer"
+    }
   },
   "leaves": {
     "title": "Leaves",

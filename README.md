@@ -78,7 +78,7 @@ Settings → API.
 ### 2. Apply the database migrations
 
 In Supabase SQL Editor, run these files **in order**
-(copy-paste each file's full contents). All five are
+(copy-paste each file's full contents). All six are
 safe to re-run:
 
 1. `supabase/migrations/001_schema.sql`
@@ -90,6 +90,11 @@ safe to re-run:
 5. `supabase/migrations/005_biometrics.sql` — the WebAuthn
    credential and challenge tables for biometric check-in
    (FR-2.3).
+6. `supabase/migrations/006_realtime.sql` — puts the
+   attendance tables in the `supabase_realtime`
+   publication so the dashboard updates itself (FR-6.1).
+   Without it the socket connects, the UI says
+   "live", and nothing ever arrives.
 
 (Optional reference data: `supabase/seed.sql`.)
 
