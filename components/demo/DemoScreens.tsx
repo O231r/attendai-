@@ -109,11 +109,12 @@ export function DemoMyProfile() {
 }
 
 export function DemoMyEmployees() {
-  const locale = useLocale();
+  const state = useDemoState();
   return (
     <EmployeesView
-      employees={selectDemoEmployees(useDemoState())}
-      locale={locale}
+      employees={selectDemoEmployees(state)}
+      mode="demo"
+      viewerRole={state.role}
     />
   );
 }

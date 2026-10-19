@@ -1,0 +1,325 @@
+'use client';
+
+/**
+ * Add / edit an employee, and grant them access (FR-1.4, FR-7.1).
+ *
+ * One form serves both jobs on purpose: adding someone and
+ * changing what they can see are the same row in `employees`, and
+ * two forms would let the two drift apart.
+ *
+ * Access is a role, not a permission matrix — the spec has exactly
+ * three (`owner`, `manager`, `employee`) enforced by RLS, so the UI
+ * offers exactly those. The owner is locked: a company with no
+ * owner cannot be administered, and the database has the same
+ * guard.
+ */
+import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useDemo } from '@/lib/demo/context';
+import { demoAddEmployee, demoUpdateEmployee } from '@/lib/demo/store';
+import type { Employee } from '@/lib/supabase/types';
+
+const ROLES = ['owner', 'manager', 'employee'] as const;
+type Role = (typeof ROLES)[number];
+
+export function EmployeeFormDialog({
+  open,
+  onClose,
+  mode,
+  employee,
+  /** ids that already have an account — email must stay unique. */
+  takenEmails,
+  viewerRole,
+}: {
+  open: boolean;
+  onClose: () => void;
+  mode: 'demo' | 'live';
+  /** null = adding a new person, otherwise editing. */
+  employee: Employee | null;
+  takenEmails: string[];
+  viewerRole: Role;
+}) {
+  const t = useTranslations('employees');
+  const tf = useTranslations('setup');
+  const te = useTranslations('errors');
+  const { refreshDemo } = useDemo();
+
+  const editing = employee !== null;
+  const [form, setForm] = useState(() => blank(employee));
+  const [busy, setBusy] = useState(false);
+
+  function set<K extends keyof Form>(key: K, value: Form[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  // Re-seed the form whenever the dialog opens on a different
+  // employee, otherwise edits leak between rows.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const key = open ? (employee?.id ?? 'new') : null;
+  if (open && key !== openedFor) {
+    setOpenedFor(key);
+    setForm(blank(employee));
+  }
+  if (!open && openedFor !== null) setOpenedFor(null);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const name = form.full_name.trim();
+    const email = form.email.trim().toLowerCase();
+
+    if (!name) {
+      toast.error(te('required_field'));
+      return;
+    }
+    if (!email) {
+      toast.error(te('required_field'));
+      return;
+    }
+    // A manager may leave the address alone while editing, so the
+    // row's OWN current address does not count as a conflict.
+    const own = employee?.email?.toLowerCase() ?? null;
+    const others = own ? takenEmails.filter((x) => x !== own) : takenEmails;
+    if (others.includes(email)) {
+      toast.error(te('email_taken'));
+      return;
+    }
+    // Only the owner may mint another owner; a manager cannot
+    // escalate anyone (and the database refuses it too).
+    if (form.role === 'owner' && viewerRole !== 'owner') {
+      toast.error(te('forbidden'));
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === 'demo') {
+        if (employee) {
+          demoUpdateEmployee(employee.id, {
+            full_name: name,
+            full_name_ar: form.full_name_ar.trim() || null,
+            email,
+            phone: form.phone.trim() || null,
+            department: form.department.trim() || null,
+            position: form.position.trim() || null,
+            role: form.role,
+            nationality: form.nationality.trim() || null,
+            national_id_iqama: form.national_id_iqama.trim() || null,
+            hire_date: form.hire_date || null,
+            status: form.status,
+          });
+        } else {
+          demoAddEmployee({
+            full_name: name,
+            full_name_ar: form.full_name_ar.trim() || null,
+            email,
+            phone: form.phone.trim() || null,
+            department: form.department.trim() || null,
+            position: form.position.trim() || null,
+            role: form.role,
+            nationality: form.nationality.trim() || null,
+            national_id_iqama: form.national_id_iqama.trim() || null,
+            hire_date: form.hire_date || null,
+            status: form.status,
+          });
+        }
+        refreshDemo();
+      } else {
+        const { saveEmployee } = await import('@/app/actions/employees');
+        await saveEmployee({
+          id: employee?.id ?? null,
+          full_name: name,
+          full_name_ar: form.full_name_ar.trim() || null,
+          email,
+          phone: form.phone.trim() || null,
+          department: form.department.trim() || null,
+          position: form.position.trim() || null,
+          role: form.role,
+          status: form.status,
+        });
+      }
+      toast.success(editing ? t('updated') : t('added'));
+      onClose();
+    } catch (err) {
+      toast.error(te(((err as Error).message || 'unexpected') as never));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const roles = viewerRole === 'owner' ? ROLES : (['manager', 'employee'] as const);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={editing ? t('editEmployee') : t('addEmployee')}
+      description={editing ? undefined : t('addEmployeeHint')}
+      wide
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {tf('cancel')}
+          </Button>
+          <Button type="submit" form="employee-form" disabled={busy}>
+            {busy ? tf('saving') : editing ? t('save') : t('addEmployee')}
+          </Button>
+        </>
+      }
+    >
+      <form id="employee-form" onSubmit={onSubmit} className="space-y-4">
+        {/* The photo is set from the employee's own Profile tab, not
+            here: AvatarEditor writes to the *signed-in* row, so
+            using it on this form would overwrite the manager's own
+            picture with the new hire's. */}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('fullName')} required>
+            <Input
+              value={form.full_name}
+              onChange={(e) => set('full_name', e.target.value)}
+              placeholder="Sara Al-Qahtani"
+            />
+          </Field>
+          <Field label={t('fullNameAr')}>
+            <Input
+              value={form.full_name_ar}
+              onChange={(e) => set('full_name_ar', e.target.value)}
+              dir="rtl"
+              placeholder="سارة القحطاني"
+            />
+          </Field>
+          <Field label={t('email')} required>
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => set('email', e.target.value)}
+              dir="ltr"
+              placeholder="sara@example.com"
+            />
+          </Field>
+          <Field label={t('phone')}>
+            <Input
+              value={form.phone}
+              onChange={(e) => set('phone', e.target.value)}
+              dir="ltr"
+              placeholder="+9665xxxxxxxx"
+            />
+          </Field>
+          <Field label={t('department')}>
+            <Input
+              value={form.department}
+              onChange={(e) => set('department', e.target.value)}
+            />
+          </Field>
+          <Field label={t('position')}>
+            <Input
+              value={form.position}
+              onChange={(e) => set('position', e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <fieldset className="rounded-2xl border border-brand-100 bg-brand-50/50 p-4">
+          <legend className="px-1 text-xs font-bold uppercase tracking-wide text-brand-600">
+            {t('access')}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('role')}>
+              <select
+                value={form.role}
+                onChange={(e) => set('role', e.target.value as Role)}
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+              >
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`roles.${r}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('status')}>
+              <select
+                value={form.status}
+                onChange={(e) =>
+                  set('status', e.target.value as Form['status'])
+                }
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+              >
+                {(['active', 'inactive', 'terminated'] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t(s)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+            {t(`roles.${form.role}Desc`)}
+          </p>
+        </fieldset>
+      </form>
+    </Dialog>
+  );
+}
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  // The <label> WRAPS the control rather than pointing at it with
+  // htmlFor: the control is created by the caller, so there is no
+  // id to reference, and a label with no associated control is
+  // announced as nothing at all by a screen reader.
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+        {label}
+        {required ? (
+          <span aria-hidden className="ms-1 text-red-500">
+            *
+          </span>
+        ) : null}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+interface Form {
+  full_name: string;
+  full_name_ar: string;
+  email: string;
+  phone: string;
+  department: string;
+  position: string;
+  role: Role;
+  status: 'active' | 'inactive' | 'terminated';
+  nationality: string;
+  national_id_iqama: string;
+  hire_date: string;
+}
+
+function blank(e: Employee | null): Form {
+  return {
+    full_name: e?.full_name ?? '',
+    full_name_ar: e?.full_name_ar ?? '',
+    email: e?.email ?? '',
+    phone: e?.phone ?? '',
+    department: e?.department ?? '',
+    position: e?.position ?? '',
+    role: (e?.role as Role) ?? 'employee',
+    status: (e?.status as Form['status']) ?? 'active',
+    nationality: e?.nationality ?? 'Saudi',
+    national_id_iqama: e?.national_id_iqama ?? '',
+    hire_date: e?.hire_date ?? '',
+  };
+}

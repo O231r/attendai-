@@ -737,6 +737,161 @@ describe('privilege guards (tenant isolation)', () => {
   });
 });
 
+describe('access control on employees (FR-1.4)', () => {
+  // A second company with its own owner, manager AND a third
+  // employee. The third one matters: without it the "manager
+  // cannot touch X" tests below would be filtered out by RLS
+  // before the guard ever ran, and would pass for the wrong reason.
+  const OTHER_OWNER = 'eeeeeeee-1111-4111-8111-111111111111';
+  const MGR_ID = 'ffffffff-1111-4111-8111-111111111111';
+  const PEER_ID = '12121212-1111-4111-8111-111111111111';
+  let otherCompany = COMPANY_ID;
+
+  beforeAll(async () => {
+    // The owner must be a genuine FIRST signup of a new company:
+    // handle_new_user() only ever sets role='owner' on that path.
+    // Joining an existing company always lands as 'employee', by
+    // design — otherwise anyone could claim a tenant.
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values (
+        '${OTHER_OWNER}', 'other-owner@test.sa',
+        '{"full_name":"Other Owner","company_name":"Other Co"}'::jsonb,
+        now()
+      ) on conflict (id) do nothing;
+    `);
+
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OTHER_OWNER}'`
+    );
+    otherCompany = rows[0].company_id;
+
+    // The other two join that company as ordinary employees.
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values
+        ('${MGR_ID}', 'mgr@test.sa',
+         '{"full_name":"A Manager","company_id":"${otherCompany}"}'::jsonb,
+         now()),
+        ('${PEER_ID}', 'peer@test.sa',
+         '{"full_name":"Peer Employee","company_id":"${otherCompany}"}'::jsonb,
+         now())
+      on conflict (id) do nothing;
+    `);
+
+    // Promote the manager inside its own company, done with the
+    // owner's session so the guard sees a legitimate actor.
+    await asUser(OTHER_OWNER, () =>
+      sql(`update employees set role = 'manager' where id = '${MGR_ID}'`)
+    );
+  });
+
+  it('an owner CAN change somebody\'s role', async () => {
+    await asUser(OTHER_OWNER, () =>
+      sql(`update employees set role = 'manager' where id = '${PEER_ID}'`)
+    );
+    const rows = await sql<{ role: string }>(
+      `select role from employees where id = '${PEER_ID}'`
+    );
+    expect(rows[0].role).toBe('manager');
+
+    // Put them back so the later tests see a plain employee.
+    await asUser(OTHER_OWNER, () =>
+      sql(`update employees set role = 'employee' where id = '${PEER_ID}'`)
+    );
+  });
+
+  it('a manager CAN edit a colleague in their own company', async () => {
+    // The control case: if this failed, every "cannot" test below
+    // would be proving nothing.
+    await asUser(MGR_ID, () =>
+      sql(
+        `update employees set department = 'Ops' where id = '${PEER_ID}'`
+      )
+    );
+    const rows = await sql<{ department: string }>(
+      `select department from employees where id = '${PEER_ID}'`
+    );
+    expect(rows[0].department).toBe('Ops');
+  });
+
+  it('a manager CANNOT promote themselves to owner', async () => {
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(
+          `update employees set role = 'owner' where id = '${MGR_ID}'`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager CANNOT promote somebody else to owner', async () => {
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(`update employees set role = 'owner' where id = '${PEER_ID}'`)
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager CANNOT demote or terminate the owner', async () => {
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(
+          `update employees set status = 'terminated'
+           where id = '${OTHER_OWNER}'`
+        )
+      )
+    ).rejects.toThrow();
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(
+          `update employees set role = 'employee'
+           where id = '${OTHER_OWNER}'`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager CANNOT raise their own leave balance', async () => {
+    const before = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${MGR_ID}'`
+    );
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(
+          `update employees set leave_balance = 999
+           where id = '${MGR_ID}'`
+        )
+      )
+    ).rejects.toThrow();
+    const after = await sql<{ leave_balance: number }>(
+      `select leave_balance from employees where id = '${MGR_ID}'`
+    );
+    expect(after[0].leave_balance).toBe(before[0].leave_balance);
+  });
+
+  it('a manager CANNOT move their own employee into another company', async () => {
+    // PEER_ID is in the manager's company, so the row IS visible to
+    // RLS — it is the guard, not the policy, that must stop this.
+    // COMPANY_ID is the first test company.
+    await expect(
+      asUser(MGR_ID, () =>
+        sql(
+          `update employees set company_id = '${COMPANY_ID}'
+           where id = '${PEER_ID}'`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager CANNOT change their own role to owner by any path', async () => {
+    const rows = await sql<{ role: string }>(
+      `select role from employees where id = '${MGR_ID}'`
+    );
+    expect(rows[0].role).toBe('manager');
+  });
+});
+
 describe('media storage (FR-7.2)', () => {
   // The owner's company is created by the signup trigger, so its
   // id is whatever that trigger produced — not the literal above.

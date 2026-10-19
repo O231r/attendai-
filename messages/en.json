@@ -86,7 +86,8 @@
     "skip": "Skip for now",
     "saving": "Saving…",
     "saved": "Saved",
-    "stepOf": "Step {current} of {total}"
+    "stepOf": "Step {current} of {total}",
+    "cancel": "Cancel"
   },
   "demo": {
     "banner": "Demo Mode — every change is local and will be lost. No server is contacted.",
@@ -259,7 +260,31 @@
     "hireDate": "Hire date",
     "noEmployees": "No employees yet.",
     "searchPlaceholder": "Search name, email, department…",
-    "exportExcel": "Export Excel (Phase 4)"
+    "exportExcel": "Export Excel (Phase 4)",
+    "countSuffix": "employees",
+    "viewProfile": "View profile and access",
+    "addEmployeeHint": "They can sign in with this email address and set their own password.",
+    "editEmployee": "Edit employee",
+    "added": "Employee added.",
+    "updated": "Employee updated.",
+    "save": "Save",
+    "access": "Access & status",
+    "fullName": "Full name",
+    "fullNameAr": "Full name (Arabic)",
+    "email": "Email",
+    "phone": "Phone",
+    "nationalId": "National ID / Iqama",
+    "leaveBalance": "Leave balance",
+    "baseSalary": "Base salary",
+    "noName": "Unnamed employee",
+    "roles": {
+      "owner": "Owner",
+      "manager": "Manager",
+      "employee": "Employee",
+      "ownerDesc": "Full access, including billing and deleting the company.",
+      "managerDesc": "Can manage employees, attendance, leave, payroll and finance.",
+      "employeeDesc": "Can only check in, take breaks, request leave and see their own records."
+    }
   },
   "contracts": {
     "title": "Contracts",
@@ -344,7 +369,8 @@
     "removePhoto": "Remove photo",
     "photoHint": "JPG or PNG. It is resized to 256×256 automatically.",
     "photoUpdated": "Profile photo updated",
-    "photoRemoved": "Profile photo removed"
+    "photoRemoved": "Profile photo removed",
+    "close": "Close"
   },
   "notifications": {
     "title": "Notifications",
@@ -371,6 +397,11 @@
     "file_too_large": "That image is too large. Try a smaller one.",
     "decode_failed": "That image could not be read.",
     "canvas_unavailable": "Your browser could not process the image.",
+    "required_field": "This field is required.",
+    "invalid_email": "That email address does not look right.",
+    "email_taken": "Someone already uses this email address.",
+    "forbidden": "You are not allowed to do that.",
+    "unauthorized": "Please sign in again.",
     "unexpected": "Something went wrong. Please try again."
   },
   "toast": {

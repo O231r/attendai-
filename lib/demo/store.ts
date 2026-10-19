@@ -1,6 +1,7 @@
 import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId } from './seed';
 import { todayInZone } from '@/lib/dates';
+import type { Employee } from '@/lib/supabase/types';
 
 /**
  * Demo Mode store (ATTENDAI_SPEC.md Section 6).
@@ -338,10 +339,18 @@ export function demoPayBill(id: string): DemoState {
 
 export function demoAddEmployee(employee: {
   full_name: string;
+  full_name_ar?: string | null;
   email: string;
+  phone?: string | null;
   department: string | null;
   position: string | null;
-  role: 'manager' | 'employee';
+  role: 'owner' | 'manager' | 'employee';
+  nationality?: string | null;
+  national_id_iqama?: string | null;
+  hire_date?: string | null;
+  status?: 'active' | 'inactive' | 'terminated';
+  leave_balance?: number | null;
+  base_salary?: number | null;
 }): DemoState {
   return updateDemo((state) => {
     state.employees = [
@@ -350,18 +359,19 @@ export function demoAddEmployee(employee: {
         id: demoId(),
         company_id: state.company.id,
         full_name: employee.full_name,
-        full_name_ar: null,
+        full_name_ar: employee.full_name_ar ?? null,
         email: employee.email,
-        phone: null,
+        phone: employee.phone ?? null,
         role: employee.role,
         department: employee.department,
         position: employee.position,
-        nationality: 'Saudi',
-        national_id_iqama: null,
-        hire_date: new Date().toISOString().slice(0, 10),
-        status: 'active',
-        leave_balance: 21,
-        base_salary: null,
+        nationality: employee.nationality ?? 'Saudi',
+        national_id_iqama: employee.national_id_iqama ?? null,
+        hire_date:
+          employee.hire_date ?? new Date().toISOString().slice(0, 10),
+        status: employee.status ?? 'active',
+        leave_balance: employee.leave_balance ?? 21,
+        base_salary: employee.base_salary ?? null,
         housing_allowance: 0,
         transport_allowance: 0,
         other_allowance: 0,
@@ -370,6 +380,66 @@ export function demoAddEmployee(employee: {
         created_at: new Date().toISOString(),
       },
     ];
+    return state;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Managing employees (access & status, FR-1.4 / FR-7.1)
+// ---------------------------------------------------------------------------
+
+export type { DemoRole };
+
+/**
+ * Changes an employee's editable fields.
+ *
+ * `company_id` and `id` are deliberately NOT in the patch: moving
+ * an employee to another company is a tenant-isolation breach, and
+ * the database guards it with a trigger for the same reason.
+ */
+export function demoUpdateEmployee(
+  id: string,
+  patch: Partial<
+    Pick<
+      Employee,
+      | 'full_name'
+      | 'full_name_ar'
+      | 'email'
+      | 'phone'
+      | 'department'
+      | 'position'
+      | 'role'
+      | 'nationality'
+      | 'national_id_iqama'
+      | 'hire_date'
+      | 'status'
+      | 'leave_balance'
+      | 'base_salary'
+      | 'avatar_url'
+    >
+  >
+): DemoState {
+  return updateDemo((state) => {
+    state.employees = state.employees.map((e) =>
+      e.id === id ? { ...e, ...patch } : e
+    );
+    // Keep the signed-in row in sync — a manager editing their own
+    // profile here must not see the old name after a refresh.
+    if (state.profile.id === id) {
+      state.profile = { ...state.profile, ...patch };
+    }
+    return state;
+  });
+}
+
+/** Removes an employee from the company. The owner cannot go. */
+export function demoRemoveEmployee(id: string): DemoState {
+  return updateDemo((state) => {
+    state.employees = state.employees.filter((e) => e.id !== id);
+    state.attendance = state.attendance.filter(
+      (a) => a.employee_id !== id
+    );
+    state.leaves = state.leaves.filter((l) => l.employee_id !== id);
     return state;
   });
 }
@@ -385,6 +455,22 @@ export function demoSetAvatar(dataUrl: string | null): DemoState {
     state.employees = state.employees.map((e) =>
       e.id === state.profile.id ? { ...e, avatar_url: dataUrl } : e
     );
+    return state;
+  });
+}
+
+/** Sets the photo on any employee's row (a manager doing it). */
+export function demoSetEmployeeAvatar(
+  employeeId: string,
+  dataUrl: string | null
+): DemoState {
+  return updateDemo((state) => {
+    state.employees = state.employees.map((e) =>
+      e.id === employeeId ? { ...e, avatar_url: dataUrl } : e
+    );
+    if (state.profile.id === employeeId) {
+      state.profile = { ...state.profile, avatar_url: dataUrl };
+    }
     return state;
   });
 }

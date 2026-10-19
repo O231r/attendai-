@@ -682,19 +682,53 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_actor_role text;
+  v_self       boolean := auth.uid() = old.id;
 begin
-  if (
-       new.role              is distinct from old.role
-    or new.company_id        is distinct from old.company_id
-    or new.status            is distinct from old.status
-    or new.manager_id        is distinct from old.manager_id
-    or new.leave_balance     is distinct from old.leave_balance
-    or new.base_salary       is distinct from old.base_salary
-    or new.housing_allowance is distinct from old.housing_allowance
-    or new.transport_allowance is distinct from old.transport_allowance
-    or new.other_allowance   is distinct from old.other_allowance
-  ) and not is_manager() then
-    raise exception 'forbidden_field_change' using errcode = 'P0001';
+  if new.role            is distinct from old.role
+     or new.company_id        is distinct from old.company_id
+     or new.status            is distinct from old.status
+     or new.manager_id        is distinct from old.manager_id
+     or new.leave_balance     is distinct from old.leave_balance
+     or new.base_salary       is distinct from old.base_salary
+     or new.housing_allowance is distinct from old.housing_allowance
+     or new.transport_allowance is distinct from old.transport_allowance
+     or new.other_allowance   is distinct from old.other_allowance
+  then
+    if not is_manager() then
+      raise exception 'forbidden_field_change' using errcode = 'P0001';
+    end if;
+
+    select role into v_actor_role
+    from employees where id = auth.uid();
+
+    -- Only the owner may hand out the owner role. Without this a
+    -- manager could promote themselves — is_manager() already
+    -- returns true for role='manager', so the check above does not
+    -- stop it — and then own the company outright.
+    if new.role = 'owner' and v_actor_role is distinct from 'owner' then
+      raise exception 'forbidden_field_change' using errcode = 'P0001';
+    end if;
+
+    -- Nor may a manager edit an owner's privileged fields: that
+    -- would let a manager terminate or demote the owner.
+    if v_actor_role = 'manager' and old.role = 'owner' then
+      raise exception 'forbidden_field_change' using errcode = 'P0001';
+    end if;
+
+    -- No self-benefit: a manager may not raise their own balance or
+    -- their own salary. Granting leave goes through decide_leave(),
+    -- which checks the balance.
+    if v_self and (
+         new.leave_balance     is distinct from old.leave_balance
+      or new.base_salary       is distinct from old.base_salary
+      or new.housing_allowance is distinct from old.housing_allowance
+      or new.transport_allowance is distinct from old.transport_allowance
+      or new.other_allowance   is distinct from old.other_allowance
+    ) then
+      raise exception 'forbidden_field_change' using errcode = 'P0001';
+    end if;
   end if;
   return new;
 end;

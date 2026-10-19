@@ -1,5 +1,4 @@
 import { setRequestLocale } from 'next-intl/server';
-import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
   getCompanyEmployees,
@@ -12,8 +11,8 @@ import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
 /**
- * Employee management list (FR-7.1/7.3 —
- * search part; full CRUD is Phase 3).
+ * Employee management (FR-7.1 list, FR-7.3 search, FR-1.4 add
+ * and grant access).
  */
 export default async function EmployeesPage({
   params,
@@ -22,7 +21,6 @@ export default async function EmployeesPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const activeLocale = await getLocale();
 
   if (await isDemoMode()) {
     return (
@@ -37,7 +35,14 @@ export default async function EmployeesPage({
     if (!profile?.company_id) throw new Error('profile_missing');
     const employees = await getCompanyEmployees(profile.company_id);
     return (
-      <EmployeesView employees={employees} locale={activeLocale} />
+      <EmployeesView
+        employees={employees}
+        mode="live"
+        viewerRole={(profile.role ?? 'employee') as
+          | 'owner'
+          | 'manager'
+          | 'employee'}
+      />
     );
   } catch (e) {
     const message = (e as Error).message;

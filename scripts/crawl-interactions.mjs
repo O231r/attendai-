@@ -246,6 +246,112 @@ async function managerFlow(browser) {
     }
   });
 
+  await check('manager: add an employee', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /add employee/i }).first().click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByLabel(/full name/i).first().fill('Crawl New Hire');
+    await dialog.getByLabel(/^email/i).first().fill('crawl.newhire@test.sa');
+    await dialog.getByLabel(/department/i).first().fill('Logistics');
+    await dialog.getByLabel(/position/i).first().fill('Driver');
+    await dialog.getByRole('button', { name: /add employee/i }).first().click();
+
+    await waitForText(page, /crawl new hire/i, 15000);
+    await noErrorToast(page, 'add employee');
+  });
+
+  await check('manager: refuses a duplicate email', async () => {
+    await page.getByRole('button', { name: /add employee/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByLabel(/full name/i).first().fill('Someone Else');
+    await dialog.getByLabel(/^email/i).first().fill('crawl.newhire@test.sa');
+    await dialog.getByRole('button', { name: /add employee/i }).first().click();
+
+    await waitForText(page, /already uses this email|email_taken/i, 10000);
+    // The dialog must stay open — a silent close would look like success.
+    if ((await dialog.count()) === 0) {
+      throw new Error('dialog closed on a duplicate email');
+    }
+    await dialog.getByRole('button', { name: /^cancel$/i }).click();
+  });
+
+  await check('manager: opens an employee profile with their photo', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /view profile and access/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await waitForText(page, /leave balance|رصيد الإجازات/i);
+    // A manager must be able to set the photo from here.
+    if ((await dialog.locator('input[type="file"]').count()) === 0) {
+      throw new Error('no photo control on the employee profile');
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+  });
+
+  await check('manager: sets a photo on an employee', async () => {
+    await page
+      .getByRole('button', { name: /view profile and access/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog
+      .locator('input[type="file"][accept="image/*"]')
+      .first()
+      .setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await waitForText(page, /profile photo updated|تم تحديث الصورة/i, 15000);
+    await page.keyboard.press('Escape');
+  });
+
+  await check('manager: grants manager access from the profile', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    // Open the hire we just added.
+    await page
+      .getByText('Crawl New Hire')
+      .first()
+      .locator('xpath=ancestor::li')
+      .getByRole('button', { name: /view profile and access/i })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByRole('button', { name: /edit employee/i }).click();
+
+    const form = page.getByRole('dialog').last();
+    await form.waitFor({ timeout: 8000 });
+    await form.getByLabel(/^role/i).selectOption('manager');
+    await form.getByRole('button', { name: /^save$/i }).click();
+
+    await waitForText(page, /employee updated|تم تحديث الموظف/i, 15000);
+    await waitForText(page, /crawl new hire/i);
+  });
+
+  await check('manager: revokes the access again', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    await page
+      .getByText('Crawl New Hire')
+      .first()
+      .locator('xpath=ancestor::li')
+      .getByRole('button', { name: /view profile and access/i })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByRole('button', { name: /edit employee/i }).click();
+
+    const form = page.getByRole('dialog').last();
+    await form.waitFor({ timeout: 8000 });
+    await form.getByLabel(/^role/i).selectOption('employee');
+    await form.getByRole('button', { name: /^save$/i }).click();
+    await waitForText(page, /employee updated|تم تحديث الموظف/i, 15000);
+    await page.keyboard.press('Escape');
+  });
+
   await check('manager: add a branch from settings', async () => {
     await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
     await page

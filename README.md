@@ -8,13 +8,35 @@ engine, WhatsApp alerts, and an in-app AI assistant
 ## Status
 
 **Phase 1 (Foundation) is complete.** Gates green:
-typecheck, ESLint, 24 unit tests, Section 8 orphan
+typecheck, ESLint, 97 unit tests (including 58 run
+against a real Postgres engine), Section 8 orphan
 checks, i18n key check, production build (48 routes),
-and 6 Playwright e2e specs (Demo Mode + RTL/LTR switch).
+36 screen/locale crawls and 31 interaction crawls in
+Demo Mode.
 
 The Live Mode path (real sign-up → employee row →
 dashboard) needs the Supabase project first — see
 "Quick start — Live Mode" below.
+
+### Managing people (Demo Mode works today)
+
+In **Manager Demo → Employees**:
+
+- **Add employee** — name, Arabic name, email, phone,
+  department, position.
+- **Access & status** — promote someone to *Manager* so
+  they can run attendance, leave, payroll and finance,
+  or set them to *Inactive* / *Terminated*.
+- **Any row's ⋯ button** opens their full profile, where
+  you can also **set or replace their photo** — most
+  staff never open their own Profile tab.
+
+Only the *owner* can grant the *owner* role. A manager
+cannot promote anyone (including themselves) to owner,
+cannot edit the owner's privileged fields, and cannot
+raise their own leave balance. These are enforced by a
+database trigger, not just the UI — see
+`supabase/migrations/002_functions.sql`.
 
 ## Quick start — Demo Mode (zero setup)
 

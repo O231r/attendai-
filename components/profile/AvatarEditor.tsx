@@ -7,6 +7,9 @@
  *   Demo Mode → writes into the local demo store
  *   Live Mode → uploads through a server action (Supabase Storage)
  *
+ * Works for the signed-in person's picture AND for a photo a
+ * manager sets on someone else's row (pass `employeeId`).
+ *
  * The file input is a real <input type="file">, so the OS picker
  * and drag/drop work normally; it is visually hidden behind the
  * styled trigger rather than replaced by a div.
@@ -22,8 +25,14 @@ import { useDemo } from '@/lib/demo/context';
 import {
   demoSetAvatar,
   demoSetCompanyLogo,
+  demoSetEmployeeAvatar,
 } from '@/lib/demo/store';
-import { uploadAvatar, uploadCompanyLogo } from '@/app/actions/media';
+import {
+  uploadAvatar,
+  uploadAvatarFor,
+  uploadCompanyLogo,
+  clearAvatarFor,
+} from '@/app/actions/media';
 
 export function AvatarEditor({
   mode,
@@ -31,6 +40,7 @@ export function AvatarEditor({
   src,
   name,
   companyId,
+  employeeId,
   onSaved,
 }: {
   mode: 'demo' | 'live';
@@ -38,6 +48,8 @@ export function AvatarEditor({
   src: string | null;
   name: string;
   companyId?: string;
+  /** Set when a manager edits someone else's photo. */
+  employeeId?: string;
   /** Called after a successful save so the parent can refresh. */
   onSaved?: (url: string | null) => void;
 }) {
@@ -62,23 +74,27 @@ export function AvatarEditor({
       if (mode === 'demo') {
         if (kind === 'logo') {
           demoSetCompanyLogo(dataUrl);
+        } else if (employeeId) {
+          demoSetEmployeeAvatar(employeeId, dataUrl);
         } else {
           demoSetAvatar(dataUrl);
         }
         refreshDemo();
         saved = dataUrl;
       } else {
-        saved =
-          kind === 'logo' && companyId
-            ? await uploadCompanyLogo(companyId, dataUrl)
-            : await uploadAvatar(dataUrl);
+        if (kind === 'logo' && companyId) {
+          saved = await uploadCompanyLogo(companyId, dataUrl);
+        } else if (employeeId) {
+          saved = await uploadAvatarFor(employeeId, dataUrl);
+        } else {
+          saved = await uploadAvatar(dataUrl);
+        }
       }
 
       toast.success(t(kind === 'logo' ? 'logoUpdated' : 'photoUpdated'));
       onSaved?.(saved);
     } catch (err) {
-      const key =
-        err instanceof ImageError ? err.message : 'unexpected';
+      const key = err instanceof ImageError ? err.message : 'unexpected';
       toast.error(te(key as never));
     } finally {
       setBusy(false);
@@ -92,15 +108,18 @@ export function AvatarEditor({
       // (The storage object is replaced on the next upload.)
       if (mode === 'demo') {
         if (kind === 'logo') demoSetCompanyLogo(null);
+        else if (employeeId) demoSetEmployeeAvatar(employeeId, null);
         else demoSetAvatar(null);
         refreshDemo();
-      } else if (kind === 'avatar') {
+      } else if (kind === 'avatar' && !employeeId) {
         await uploadAvatar(TRANSPARENT_PX);
+      } else if (kind === 'avatar' && employeeId) {
+        await clearAvatarFor(employeeId);
       }
       toast.success(t(kind === 'logo' ? 'logoRemoved' : 'photoRemoved'));
       onSaved?.(null);
     } catch (err) {
-      toast.error(te((err as Error).message as never));
+      toast.error(te(((err as Error).message || 'unexpected') as never));
     } finally {
       setBusy(false);
     }
@@ -112,7 +131,7 @@ export function AvatarEditor({
         <Avatar
           src={src}
           name={kind === 'logo' ? 'Logo' : name}
-          id={`${kind}-${name}`}
+          id={`${kind}-${employeeId ?? name}`}
           size={kind === 'logo' ? 'lg' : 'xl'}
           shape={kind === 'logo' ? 'square' : 'circle'}
           className={kind === 'logo' ? 'bg-white' : undefined}
@@ -138,6 +157,7 @@ export function AvatarEditor({
           onChange={(e) => void onPick(e)}
           tabIndex={-1}
           aria-hidden
+          data-avatar-input={kind}
         />
         <p className="text-xs text-slate-400">
           {t(kind === 'logo' ? 'logoHint' : 'photoHint')}

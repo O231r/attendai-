@@ -162,6 +162,47 @@ left open by the spec and are recorded here.
     product, so iterating through the login page to
     change role, or having no way back to a clean seed
     after a destructive test, both cost review time.
+25. **Adding an employee goes through the auth user,
+    not a bare row insert.** `employees.id` *is* the
+    Supabase auth user id, so a person cannot be
+    conjured — the manager's action creates the auth
+    user (service role, server only), the
+    `handle_new_user()` trigger provisions their row,
+    and the action then applies role/status with the
+    CALLER's session rather than the service role. The
+    last part matters: `handle_new_user()` forces
+    `role='employee'` because signup metadata is
+    attacker-controlled, so the manager's chosen role
+    is applied afterwards — and doing that with the
+    service role would route straight past
+    `guard_employee_update()`. Using the caller's
+    session keeps that guard in the path, so "only an
+    owner may mint an owner" is enforced in the
+    database, not just in the action.
+26. **No INSERT policy on `employees` — deliberately.**
+    A self-insert policy would let anyone create a row
+    with `role='owner'` and an arbitrary `company_id`.
+    Creation goes through the trigger instead.
+27. **Only an owner may grant the owner role**
+    (`guard_employee_update()`). `is_manager()`
+    returns true for `role='manager'` as well as
+    `'owner'`, so before this change a manager could
+    UPDATE their own row to `role='owner'` and take the
+    company outright — a straight privilege escalation,
+    reachable because the UPDATE policy lets a manager
+    touch every employee in their company.
+28. **A manager cannot edit an owner's privileged
+    fields, and cannot raise their own balance or
+    salary.** Both were reachable through that same
+    policy. Self-benefit matters because
+    `decide_leave()` checks the balance it is about to
+    deduct from; a manager who can simply top it up
+    bypasses the check entirely.
+29. **Forms wrap their control in the `<label>`**
+    rather than using `htmlFor`. The controls are
+    built by the caller, so there is no id to point
+    at — and a `<label>` with no associated control is
+    announced as nothing at all by a screen reader.
 
 ## Known Phase 1 limitations (by design)
 

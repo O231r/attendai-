@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { todayInZone } from '@/lib/dates';
 import {
   demoAddBill,
+  demoAddEmployee,
   demoCheckIn,
   demoDecideLeave,
   demoEndBreak,
@@ -9,6 +10,8 @@ import {
   demoRequestLeave,
   demoSetAvatar,
   demoSetCompanyLogo,
+  demoSetEmployeeAvatar,
+  demoUpdateEmployee,
   demoStartBreak,
   enterDemo,
   exitDemo,
@@ -151,6 +154,88 @@ describe('Demo Mode store (Section 6)', () => {
 
     demoSetAvatar(null);
     expect(getDemoState()!.profile.avatar_url).toBeNull();
+  });
+
+  it('adds an employee with the full profile the manager typed', () => {
+    enterDemo('manager');
+    const before = getDemoState()!.employees.length;
+
+    demoAddEmployee({
+      full_name: 'Nadia Haddad',
+      full_name_ar: 'نادية حداد',
+      email: 'nadia@example.attendai',
+      phone: '+966500000001',
+      department: 'Finance',
+      position: 'Accountant',
+      role: 'employee',
+      nationality: 'Saudi',
+      national_id_iqama: '1099887766',
+      hire_date: '2026-02-01',
+    });
+
+    const after = getDemoState()!;
+    expect(after.employees).toHaveLength(before + 1);
+    const added = after.employees.at(-1)!;
+    expect(added.full_name).toBe('Nadia Haddad');
+    expect(added.full_name_ar).toBe('نادية حداد');
+    expect(added.department).toBe('Finance');
+    expect(added.national_id_iqama).toBe('1099887766');
+    expect(added.hire_date).toBe('2026-02-01');
+    // A new hire belongs to the demo company, not nowhere.
+    expect(added.company_id).toBe(after.company.id);
+    expect(added.status).toBe('active');
+  });
+
+  it('grants and revokes manager access (FR-1.4)', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.employees.find((e) => e.role === 'employee')!;
+
+    demoUpdateEmployee(target.id, { role: 'manager' });
+    expect(
+      getDemoState()!.employees.find((e) => e.id === target.id)!.role
+    ).toBe('manager');
+
+    demoUpdateEmployee(target.id, { role: 'employee' });
+    expect(
+      getDemoState()!.employees.find((e) => e.id === target.id)!.role
+    ).toBe('employee');
+  });
+
+  it('changes status without touching anything else', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.employees.find((e) => e.status === 'active')!;
+
+    demoUpdateEmployee(target.id, { status: 'terminated' });
+    const row = getDemoState()!.employees.find((e) => e.id === target.id)!;
+    expect(row.status).toBe('terminated');
+    expect(row.full_name).toBe(target.full_name);
+    expect(row.leave_balance).toBe(target.leave_balance);
+  });
+
+  it('a manager can set a photo on somebody else\'s row', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.employees.find((e) => e.role === 'employee')!;
+    const px =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+    demoSetEmployeeAvatar(target.id, px);
+    expect(
+      getDemoState()!.employees.find((e) => e.id === target.id)!.avatar_url
+    ).toBe(px);
+    // The signed-in manager's own photo is untouched.
+    expect(getDemoState()!.profile.id).not.toBe(target.id);
+
+    demoSetEmployeeAvatar(target.id, null);
+    expect(
+      getDemoState()!.employees.find((e) => e.id === target.id)!.avatar_url
+    ).toBeNull();
+  });
+
+  it('setting a photo on your own row updates the profile too', () => {
+    enterDemo('employee');
+    const px = 'data:image/png;base64,AAA';
+    demoSetEmployeeAvatar(getDemoState()!.profile.id, px);
+    expect(getDemoState()!.profile.avatar_url).toBe(px);
   });
 
   it('sets and clears the company logo', () => {

@@ -57,7 +57,90 @@ export async function uploadAvatar(dataUrl: string): Promise<string> {
     .single();
   if (profErr) throw new Error(profErr.message);
 
-  return signedOrPublicUrl(profile.avatar_url ?? path);
+  return publicUrl(profile.avatar_url ?? path);
+}
+
+/**
+ * Uploads a photo for SOMEONE ELSE's row.
+ *
+ * Refuses to touch another company's employee, and refuses to let
+ * a non-manager use it at all — the check here is a UX guard, not
+ * the security boundary. The real one is the RLS policy on
+ * `employees`, which only lets a manager update their own company.
+ */
+export async function uploadAvatarFor(
+  employeeId: string,
+  dataUrl: string
+): Promise<string> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('unauthorized');
+
+  const { data: me } = await supabase
+    .from('employees')
+    .select('role, company_id')
+    .eq('id', user.id)
+    .single();
+  if (!me || (me.role !== 'owner' && me.role !== 'manager')) {
+    throw new Error('forbidden');
+  }
+
+  const { data: target } = await supabase
+    .from('employees')
+    .select('company_id')
+    .eq('id', employeeId)
+    .single();
+  if (!target || target.company_id !== me.company_id) {
+    throw new Error('forbidden');
+  }
+
+  const { base64, mime } = parseDataUrl(dataUrl);
+  const path = `${employeeId}/avatar.${extensionFor(mime)}`;
+
+  const { error: upErr } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(path, decodeBase64(base64), {
+      contentType: mime,
+      upsert: true,
+      cacheControl: '3600',
+    });
+  if (upErr) throw new Error(upErr.message);
+
+  await setAvatarPath(employeeId, path);
+  return publicUrl(path);
+}
+
+/** Clears the photo on another employee's row. */
+export async function clearAvatarFor(employeeId: string): Promise<void> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('unauthorized');
+
+  const { data: me } = await supabase
+    .from('employees')
+    .select('role, company_id')
+    .eq('id', user.id)
+    .single();
+  if (!me || (me.role !== 'owner' && me.role !== 'manager')) {
+    throw new Error('forbidden');
+  }
+  await setAvatarPath(employeeId, null);
+}
+
+async function setAvatarPath(
+  employeeId: string,
+  path: string | null
+): Promise<void> {
+  const supabase = await createServer();
+  const { error } = await supabase
+    .from('employees')
+    .update({ avatar_url: path })
+    .eq('id', employeeId);
+  if (error) throw new Error(error.message);
 }
 
 /** Uploads the company logo. RLS restricts this to managers. */
@@ -89,14 +172,18 @@ export async function uploadCompanyLogo(
     .eq('id', companyId);
   if (compErr) throw new Error(compErr.message);
 
-  return signedOrPublicUrl(path);
+  return publicUrl(path);
 }
 
-function signedOrPublicUrl(path: string): string {
-  // Buckets are public-read; fall back to the storage path if a
-  // future change makes them private and signed URLs are added.
+/**
+ * `companies.logo_url` and `employees.avatar_url` store a storage
+ * PATH, not a full URL, so the project domain can change without
+ * rewriting rows. This expands a path into its public URL.
+ */
+function publicUrl(path: string): string {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return url ? `${url}/storage/v1/object/public/${path}` : path;
+  if (!url) return path;
+  return `${url}/storage/v1/object/public/${path.includes('/') ? path : `avatars/${path}`}`;
 }
 
 function decodeBase64(base64: string): Uint8Array {
