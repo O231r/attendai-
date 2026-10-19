@@ -6,7 +6,6 @@
  * (live) or the demo store (demo mode).
  */
 import { useTranslations } from 'next-intl';
-import { LayoutDashboard } from 'lucide-react';
 import {
   DashboardTiles,
   type DashboardTilesData,
@@ -14,19 +13,37 @@ import {
 import { WhoIsHere } from './WhoIsHere';
 import { AlertsPanel, type AlertsData } from './AlertsPanel';
 import { UnlinkedAccountsBanner } from './UnlinkedAccountsBanner';
+import {
+  DashboardCharts,
+  type LatenessRow,
+  type OvertimeRow,
+  type TrendPoint,
+} from '@/components/charts/DashboardCharts';
 import { useDemo } from '@/lib/demo/context';
 import { Avatar } from '@/components/shared/Avatar';
 import { selectDemoCompanyTodayData } from '@/lib/data/demo';
 import type { CompanyTodayData } from '@/lib/data/demo';
+import {
+  buildAttendanceTrend,
+  buildLateness,
+  buildOvertime,
+  daysBefore,
+} from '@/lib/analytics/attendance';
+import { todayInZone, weekdayShort } from '@/lib/dates';
+import type { Employee, AttendanceLog } from '@/lib/supabase/types';
 
 export function ManagerDashboardView({
   mode,
   data: serverData,
   locale,
+  history,
 }: {
   mode: 'demo' | 'live';
   data: CompanyTodayData;
   locale: string;
+  /** Last 30 days of attendance, for the charts. Live mode only
+   *  supplies this; Demo Mode reads the store directly. */
+  history?: { logs: AttendanceLog[]; employees: Employee[] };
 }) {
   const t = useTranslations('dashboard');
   const { demo } = useDemo();
@@ -35,6 +52,11 @@ export function ManagerDashboardView({
     mode === 'demo' && demo
       ? selectDemoCompanyTodayData(demo)
       : serverData;
+
+  const source: { logs: AttendanceLog[]; employees: Employee[] } =
+    mode === 'demo' && demo
+      ? { logs: demo.attendance, employees: demo.employees }
+      : (history ?? { logs: data.logs, employees: data.employees });
 
   const present = data.logs.filter(
     (l) => l.check_in_at && !l.check_out_at
@@ -76,6 +98,30 @@ export function ManagerDashboardView({
     pendingLeaves: data.pendingLeaves,
   };
 
+  // FR-6.4. The seed only generates a week or two of history, so
+  // the window is "the last 30 days" whatever exists inside it —
+  // days with no rows simply show nobody present.
+  const today = todayInZone();
+  const since = daysBefore(today, 29);
+  const trend: TrendPoint[] = buildAttendanceTrend(
+    source.logs,
+    source.employees,
+    14,
+    today,
+    (iso) => weekdayShort(iso, locale),
+    data.company.weekend_days ?? [5, 6]
+  );
+  const lateness: LatenessRow[] = buildLateness(
+    source.logs,
+    source.employees,
+    since
+  ).map((r) => ({ employeeId: r.employeeId, name: r.name, minutes: r.value }));
+  const overtime: OvertimeRow[] = buildOvertime(
+    source.logs,
+    source.employees,
+    since
+  ).map((r) => ({ employeeId: r.employeeId, name: r.name, hours: r.value }));
+
   return (
     <div className="space-y-5">
       <div>
@@ -113,10 +159,11 @@ export function ManagerDashboardView({
         />
       </div>
 
-      <p className="flex items-center gap-2 text-[11px] text-slate-400">
-        <LayoutDashboard className="h-3.5 w-3.5" />
-        {t('chartsPhase2')}
-      </p>
+      <DashboardCharts
+        trend={trend}
+        lateness={lateness}
+        overtime={overtime}
+      />
     </div>
   );
 }

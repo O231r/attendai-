@@ -413,5 +413,17 @@
     "leaveDecided": "Leave decision saved",
     "saved": "Saved"
   },
-  "laborLawDisclaimer": "Defaults reflect the Saudi Labor Law as commonly applied; verify against current regulations."
+  "laborLawDisclaimer": "Defaults reflect the Saudi Labor Law as commonly applied; verify against current regulations.",
+  "charts": {
+    "attendanceTrend": "Attendance trend",
+    "present": "Present",
+    "absent": "Absent",
+    "lateness": "Lateness",
+    "overtime": "Overtime",
+    "minutes": "min",
+    "hours": "h",
+    "noData": "No data yet",
+    "noLateness": "Nobody was late this period",
+    "noOvertime": "No overtime this period"
+  }
 }

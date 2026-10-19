@@ -78,6 +78,25 @@ export function formatDate(iso: string | null | undefined, locale: string): stri
   }
 }
 
+/**
+ * Three-letter weekday name for a chart axis.
+ *
+ * Parsed as UTC noon rather than midnight: `new Date('2026-01-01')`
+ * is midnight local, which in a timezone behind UTC is still the
+ * previous day — the classic off-by-one that shifts a whole week
+ * of bars.
+ */
+export function weekdayShort(iso: string, locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(
+      locale === 'ar' ? 'ar-SA' : 'en-GB',
+      { weekday: 'short', timeZone: 'UTC' }
+    ).format(new Date(`${iso}T12:00:00Z`));
+  } catch {
+    return '';
+  }
+}
+
 /** Hijri (Umm al-Qura) display — Saudi calendar. */
 export function formatHijri(
   date: Date | string | number,
