@@ -204,11 +204,62 @@ left open by the spec and are recorded here.
     at — and a `<label>` with no associated control is
     announced as nothing at all by a screen reader.
 
+## Phase 2 decisions
+
+30. **Charts are hand-rolled SVG** (FR-6.4). The app
+    needs three shapes; a charting library would add
+    hundreds of kilobytes to a PWA that must also
+    work offline, and would then need its own RTL
+    handling — which is where Arabic chart libraries
+    usually fall apart. The numbers live in
+    `lib/analytics/attendance.ts` as pure functions so
+    they are testable without a DOM, a clock or a
+    database.
+31. **`003_rls.sql` only drops policies on its own
+    tables.** It used to drop every policy in the
+    schema, which meant re-pasting it — something the
+    README tells you to do after any fix — silently
+    deleted policies created by *later* migrations.
+    With `005_biometrics.sql` applied that left
+    `webauthn_credentials` with RLS enabled and no
+    policy, which fails closed: nobody can enrol a
+    biometric, and it presents as "WebAuthn is
+    broken" rather than "you ran the files out of
+    order". A test now re-applies 003 and asserts the
+    005 policy survives.
+32. **The QR fallback is a derived token, not a
+    stored one** (FR-2.3). The code is an HMAC of the
+    branch's existing `qr_secret` and the current
+    30-second window, so nothing has to be written on
+    every rotation (no table to clean up, no failure
+    when the app is down) and the verifier needs
+    nothing but the branch row. One previous window is
+    still accepted so a slow scan works, but it is
+    reported as *expired* rather than *wrong* — the
+    advice differs, and the difference is the whole
+    reason for accepting it.
+33. **WebAuthn challenges get no RLS policy at all.**
+    They are written and consumed only by
+    `SECURITY DEFINER` functions, and they are not even
+    granted to `authenticated`. Plant a challenge you
+    know and the entire biometric check is theatre.
+34. **Replay protection is a trigger on the
+    counter.** A WebAuthn authenticator increments a
+    counter on every use, so a counter that does not
+    move forward means the device was cloned or the
+    signature was captured. The trigger fires only
+    when the counter actually *changes*, so writing the
+    same value again is a no-op rather than a false
+    alarm.
+35. **Charts read the company's configured weekend**
+    (`companies.weekend_days`), not a hardcoded
+    Friday/Saturday. A company that works Saturdays
+    would otherwise show everyone absent every Saturday.
+
 ## Known Phase 1 limitations (by design)
 
-- Supabase Realtime (FR-6.1) → Phase 2.
-- Charts (FR-6.4) → Phase 2.
-- WebAuthn + QR (FR-2.3) → Phase 2.
+- Supabase Realtime (FR-6.1) → Phase 2, not yet built.
+  Charts (FR-6.4) and WebAuthn + QR (FR-2.3) are done.
 - Weekly drag-and-drop planner (FR-4.1) → Phase 3.
 - Labor-law engine (`lib/labor-law/`) → Phase 3.
 - Payroll, PDF/Excel reports → Phase 4.

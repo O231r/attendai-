@@ -26,6 +26,10 @@ const storage = readFileSync(
   'supabase/migrations/004_storage.sql',
   'utf8'
 );
+const biometrics = readFileSync(
+  'supabase/migrations/005_biometrics.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -115,6 +119,13 @@ beforeAll(async () => {
       )::uuid;
     $$;
 
+    -- Supabase pre-grants these on the auth schema; mirror them so
+    -- RLS policies that call auth.uid() directly are judged on
+    -- their own merits and not on a missing GRANT the real
+    -- platform always has.
+    grant usage on schema auth to authenticated, anon;
+    grant execute on function auth.uid() to authenticated, anon;
+
     -- Supabase Storage, stubbed with the same shape/policies the
     -- real service exposes, so 004_storage.sql is exercised.
     create schema storage;
@@ -147,6 +158,7 @@ beforeAll(async () => {
   await exec(functions);
   await exec(rls);
   await exec(storage);
+  await exec(biometrics);
 }, 120_000);
 
 afterAll(async () => {
@@ -206,9 +218,25 @@ describe('migrations apply cleanly', () => {
   it('can be applied twice without error (idempotent)', async () => {
     // Omar pastes these by hand and will re-paste after a fix;
     // a second run must not blow up on "already exists".
-    await expect(exec(schema)).resolves.toBeUndefined();
-    await expect(exec(functions)).resolves.toBeUndefined();
-    await expect(exec(rls)).resolves.toBeUndefined();
+    for (const sql of [schema, functions, rls, storage, biometrics]) {
+      await expect(exec(sql)).resolves.toBeUndefined();
+    }
+  });
+
+  it('re-running 003 does NOT wipe policies from later migrations', async () => {
+    // This is the trap: 003 used to drop every policy in the
+    // schema, so re-pasting it over a database that already had
+    // 005 applied left webauthn_credentials with RLS on and no
+    // policy. That fails closed — nobody can enrol a biometric —
+    // and it looks like "WebAuthn is broken", not "you ran the
+    // files out of order".
+    await exec(rls);
+    const rows = await sql<{ polname: string }>(
+      `select pol.polname
+       from pg_policy pol join pg_class c on c.oid = pol.polrelid
+       where c.relname = 'webauthn_credentials'`
+    );
+    expect(rows.map((r) => r.polname)).toContain('webauthn_own_credentials');
   });
 
   it('still enforces RLS after a re-apply', async () => {
@@ -974,6 +1002,189 @@ describe('media storage (FR-7.2)', () => {
            values ('secrets', '${EMP_ID}/x.jpg')`
         )
       )
+    ).rejects.toThrow();
+  });
+});
+
+describe('biometrics (FR-2.3)', () => {
+  it('an employee stores and reads only their own credential', async () => {
+    await asUser(EMP_ID, () =>
+      sql(
+        `insert into webauthn_credentials
+           (employee_id, credential_id, public_key)
+         values ('${EMP_ID}', 'cred-emp', 'pk-emp')`
+      )
+    );
+
+    const mine = await asUser(EMP_ID, () =>
+      sql<{ credential_id: string }>(
+        `select credential_id from webauthn_credentials`
+      )
+    );
+    expect(mine.map((r) => r.credential_id)).toEqual(['cred-emp']);
+
+    // Another employee must not see it.
+    const theirs = await asUser(EMP2_ID, () =>
+      sql<{ credential_id: string }>(
+        `select credential_id from webauthn_credentials`
+      )
+    );
+    expect(theirs).toEqual([]);
+  });
+
+  it('an employee cannot write a credential onto someone else', async () => {
+    await expect(
+      asUser(EMP_ID, () =>
+        sql(
+          `insert into webauthn_credentials
+             (employee_id, credential_id, public_key)
+           values ('${EMP2_ID}', 'forged', 'pk')`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager cannot read another employee biometric key', async () => {
+    const rows = await asUser(OWNER_ID, () =>
+      sql<{ credential_id: string }>(
+        `select credential_id from webauthn_credentials`
+      )
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('NOBODY can read or plant a challenge directly', async () => {
+    // Planting a known challenge would defeat the whole check, so
+    // webauthn_challenges has no policy at all — not even for an
+    // authenticated user.
+    await expect(
+      asUser(EMP_ID, () =>
+        sql(
+          `insert into webauthn_challenges
+             (employee_id, challenge, purpose)
+           values ('${EMP_ID}', 'chosen-by-attacker', 'verify')`
+        )
+      )
+    ).rejects.toThrow();
+
+    await expect(
+      asUser(EMP_ID, () => sql(`select challenge from webauthn_challenges`))
+    ).rejects.toThrow();
+  });
+
+  it('rejects a replayed assertion whose counter did not move', async () => {
+    await asUser(EMP_ID, () =>
+      sql(
+        `insert into webauthn_credentials
+           (employee_id, credential_id, public_key, counter)
+         values ('${EMP_ID}', 'cred-replay', 'pk', 5)`
+      )
+    );
+
+    // Same counter: a captured signature from an earlier check-in.
+    const vis = await sql<{ credential_id: string; employee_id: string; counter: string }>(
+      `select credential_id, employee_id, counter::text
+       from webauthn_credentials where credential_id = 'cred-replay'`
+    );
+    if (vis.length === 0) throw new Error('row missing after insert');
+
+    // Going BACKWARDS is the replay signal: the authenticator
+    // increments on every use, so a lower counter means this
+    // device was cloned or the assertion was captured earlier.
+    await expect(
+      asUser(EMP_ID, () =>
+        sql(
+          `update webauthn_credentials set counter = 3
+           where credential_id = 'cred-replay'`
+        )
+      )
+    ).rejects.toThrow();
+
+    const unchanged = await sql<{ counter: string }>(
+      `select counter::text from webauthn_credentials
+       where credential_id = 'cred-replay'`
+    );
+    expect(unchanged[0].counter).toBe('5');
+
+    // Writing the same value again is a no-op, not an attack: the
+    // counter does not move, so the next real assertion still has
+    // to beat 5. It must NOT raise.
+    await asUser(EMP_ID, () =>
+      sql(
+        `update webauthn_credentials set counter = 5
+         where credential_id = 'cred-replay'`
+      )
+    );
+
+    // Forward is the normal case, and stamps last_used_at.
+    await asUser(EMP_ID, () =>
+      sql(
+        `update webauthn_credentials set counter = 6
+         where credential_id = 'cred-replay'`
+      )
+    );
+    const rows = await sql<{ counter: string; last_used_at: unknown }>(
+      `select counter::text, last_used_at from webauthn_credentials
+       where credential_id = 'cred-replay'`
+    );
+    expect(rows[0].counter).toBe('6');
+    expect(rows[0].last_used_at).not.toBeNull();
+
+    // An edit that does not touch the counter still works, and must
+    // not be mistaken for a replay.
+    await asUser(EMP_ID, () =>
+      sql(
+        `update webauthn_credentials set device_label = 'Office iPhone'
+         where credential_id = 'cred-replay'`
+      )
+    );
+    const labelled = await sql<{ device_label: string; counter: string }>(
+      `select device_label, counter::text from webauthn_credentials
+       where credential_id = 'cred-replay'`
+    );
+    expect(labelled[0].device_label).toBe('Office iPhone');
+    expect(labelled[0].counter).toBe('6');
+  });
+
+  it('consume_webauthn_challenge hands out a challenge exactly once', async () => {
+    await exec(`
+      insert into webauthn_challenges (employee_id, challenge, purpose)
+      values ('${EMP_ID}', 'chal-1', 'verify')
+    `);
+
+    const first = await sql<{ consume_webauthn_challenge: string }>(
+      `select consume_webauthn_challenge('${EMP_ID}', 'verify')`
+    );
+    expect(first[0].consume_webauthn_challenge).toBe('chal-1');
+
+    // Replaying the same challenge must fail.
+    await expect(
+      sql(
+        `select consume_webauthn_challenge('${EMP_ID}', 'verify')`
+      )
+    ).rejects.toThrow();
+  });
+
+  it('refuses an expired challenge', async () => {
+    await exec(`
+      insert into webauthn_challenges
+        (employee_id, challenge, purpose, expires_at)
+      values
+        ('${EMP_ID}', 'chal-old', 'verify', now() - interval '1 minute')
+    `);
+    await expect(
+      sql(`select consume_webauthn_challenge('${EMP_ID}', 'verify')`)
+    ).rejects.toThrow();
+  });
+
+  it('a challenge for one purpose cannot be used for the other', async () => {
+    await exec(`
+      delete from webauthn_challenges;
+      insert into webauthn_challenges (employee_id, challenge, purpose)
+      values ('${EMP_ID}', 'chal-reg', 'register')
+    `);
+    await expect(
+      sql(`select consume_webauthn_challenge('${EMP_ID}', 'verify')`)
     ).rejects.toThrow();
   });
 });

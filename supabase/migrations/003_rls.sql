@@ -12,10 +12,19 @@
 begin;
 
 ---------------------------------------------------------------------------
--- Drop every policy first so this file can be re-run safely.
+-- Drop THIS file's policies first so it can be re-run safely.
 -- (A bare `create policy` errors with "policy already exists",
 --  which is exactly what happens when you paste a fixed
 --  version over an old one.)
+--
+-- Scoped to the tables below, deliberately. An earlier version
+-- dropped every policy in the schema, which meant re-running this
+-- file silently deleted policies created by LATER migrations —
+-- re-pasting 003 over a database that already had 005 applied
+-- would leave webauthn_credentials with RLS on and no policy,
+-- which fails closed: nobody could enrol a biometric, and the
+-- failure looks like "WebAuthn is broken" rather than "you ran
+-- the files out of order".
 ---------------------------------------------------------------------------
 
 do $$
@@ -25,6 +34,12 @@ begin
     select schemaname, tablename, policyname
     from pg_policies
     where schemaname = 'public'
+      and tablename in (
+        'companies', 'employees', 'branches', 'shifts',
+        'shift_assignments', 'attendance_logs', 'breaks',
+        'leave_requests', 'contracts', 'payslips', 'finance_bills',
+        'notifications', 'audit_log'
+      )
   loop
     execute format(
       'drop policy if exists %I on %I.%I',

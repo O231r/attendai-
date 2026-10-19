@@ -425,5 +425,39 @@
     "noData": "No data yet",
     "noLateness": "Nobody was late this period",
     "noOvertime": "No overtime this period"
+  },
+  "biometrics": {
+    "title": "Confirm it is you",
+    "subtitle": "Required before recording attendance (FR-2.3)",
+    "tabBiometric": "Biometric",
+    "tabQr": "QR code",
+    "prompt": "Use the fingerprint or face unlock on this device.",
+    "confirm": "Confirm with biometric",
+    "simulateDemo": "Simulate biometric (demo)",
+    "caveat": "The app never sees your fingerprint or face. Your phone confirms you are you and signs a one-time code.",
+    "noRawData": "No biometric data is stored or transmitted.",
+    "notEnrolled": "No biometric enrolled on this device yet. Add one from your Profile, or use the QR code.",
+    "unsupported": "This browser has no biometric authenticator. Use the QR code instead.",
+    "insecureContext": "Biometrics need a secure (https or localhost) connection. Use the QR code instead.",
+    "errors": {
+      "unsupported": "This device cannot verify biometrics.",
+      "cancelled": "Cancelled — nothing was recorded.",
+      "no-credential": "No enrolled biometric was found on this device.",
+      "invalid-attestation": "This device could not be enrolled. Try the QR code.",
+      "invalid-assertion": "Verification failed. Try again or use the QR code.",
+      "challenge_expired": "The one-time code expired. Please try again.",
+      "qr_malformed": "Enter the six digits shown at the branch.",
+      "qr_wrong": "That code does not match. Check the screen at the branch.",
+      "qr_expired": "That code just expired. Scan the current one."
+    },
+    "qrPrompt": "Scan the code shown at the branch, or type the six digits below.",
+    "verifyCode": "Verify code"
+  },
+  "qr": {
+    "title": "Branch check-in code",
+    "scanLabel": "QR code for branch check-in",
+    "rotatesIn": "New code in {seconds}s",
+    "branchLabel": "Branch",
+    "hint": "Employees who cannot use biometrics scan this from the app. It changes every 30 seconds, so a photo of it stops working."
   }
 }

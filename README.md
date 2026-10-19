@@ -78,7 +78,7 @@ Settings → API.
 ### 2. Apply the database migrations
 
 In Supabase SQL Editor, run these files **in order**
-(copy-paste each file's full contents). All four are
+(copy-paste each file's full contents). All five are
 safe to re-run:
 
 1. `supabase/migrations/001_schema.sql`
@@ -87,6 +87,9 @@ safe to re-run:
 4. `supabase/migrations/004_storage.sql` — creates the
    `avatars` and `company-logos` buckets for profile
    pictures and the company logo.
+5. `supabase/migrations/005_biometrics.sql` — the WebAuthn
+   credential and challenge tables for biometric check-in
+   (FR-2.3).
 
 (Optional reference data: `supabase/seed.sql`.)
 
