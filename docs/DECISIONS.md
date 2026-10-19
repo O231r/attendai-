@@ -255,11 +255,40 @@ left open by the spec and are recorded here.
     (`companies.weekend_days`), not a hardcoded
     Friday/Saturday. A company that works Saturdays
     would otherwise show everyone absent every Saturday.
+36. **Realtime triggers a refresh; it never applies the
+    payload** (FR-6.1). What arrives over the socket is
+    a partial patch. Recomputing tiles from a patched
+    row is how a dashboard ends up disagreeing with
+    its own database, so the subscription only says
+    "something changed, re-read".
+37. **`006_realtime.sql` joins the tables to the
+    publication** rather than leaving it to a dashboard
+    toggle. Supabase only streams publication members;
+    without it the socket connects, the UI says "live",
+    and nothing arrives — which is indistinguishable
+    from "there was no activity today". A migration
+    cannot be forgotten on a new project.
+38. **Contract rules are re-derived server-side**
+    (FR-8.1/8.3). The browser form enforces the Saudi
+    rules for the user's benefit — showing that a
+    365-day probation became 180 *before* saving is
+    easier to accept than a rejected submit — but the
+    server action re-applies them, because the database
+    is the boundary a client cannot argue with.
+39. **Contract status is derived, not stored-and-trusted.**
+    A contract that quietly lapsed shows as expired
+    instead of sitting there as "active" because no
+    nightly job ran.
+40. **Renewal alerts report the most urgent threshold
+    reached** (FR-8.2). 60 days left reads as 60, not
+    90 — the largest threshold crossed is the least
+    useful number on the row.
 
 ## Known Phase 1 limitations (by design)
 
-- Supabase Realtime (FR-6.1) → Phase 2, not yet built.
-  Charts (FR-6.4) and WebAuthn + QR (FR-2.3) are done.
+- Phase 2 is complete: charts (FR-6.4), WebAuthn +
+  QR fallback (FR-2.3), and Realtime (FR-6.1) are all
+  built and tested.
 - Weekly drag-and-drop planner (FR-4.1) → Phase 3.
 - Labor-law engine (`lib/labor-law/`) → Phase 3.
 - Payroll, PDF/Excel reports → Phase 4.
