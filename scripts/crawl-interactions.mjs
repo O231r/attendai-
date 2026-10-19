@@ -373,6 +373,88 @@ async function managerFlow(browser) {
     }
   });
 
+  await check('manager: adds a contract', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /add contract/i }).first().click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    // Index 1, not the first option: option 0 is the "Choose an
+    // employee…" placeholder, whose label is longer than any
+    // real name — matching on label length picks the placeholder
+    // and the save silently fails validation.
+    const select = dialog.getByLabel(/employee/i).first();
+    const optionCount = await select.locator('option').count();
+    if (optionCount < 2) throw new Error('no employees offered in the contract form');
+    await select.selectOption({ index: 1 });
+    await dialog.getByLabel(/^start/i).first().fill('2026-01-15');
+    await dialog.getByLabel(/^end/i).first().fill('2027-01-14');
+    await dialog.getByRole('button', { name: /add contract/i }).first().click();
+
+    await waitForText(page, /contract added|تمت إضافة العقد/i, 15000);
+    await noErrorToast(page, 'add contract');
+  });
+
+  await check('manager: refuses a fixed contract with no end date', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /add contract/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    const options = await dialog.locator('option').count();
+    if (options < 2) throw new Error('no employees offered in the contract form');
+    await dialog.getByLabel(/employee/i).first().selectOption({ index: 1 });
+    await dialog.getByLabel(/^start/i).first().fill('2026-01-15');
+    await dialog.getByRole('button', { name: /add contract/i }).first().click();
+
+    await waitForText(page, /needs an end date|يتطلب تاريخ نهاية/i, 10000);
+    // Still open — a silent close would look like a save.
+    if ((await dialog.count()) === 0) {
+      throw new Error('dialog closed on an invalid contract');
+    }
+    await dialog.getByRole('button', { name: /^cancel$/i }).click();
+  });
+
+  await check('manager: indefinite contract clears the end date', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /add contract/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+
+    await dialog.getByRole('button', { name: /indefinite/i }).first().click();
+    const end = dialog.getByLabel(/^end/i).first();
+    if (!(await end.isDisabled())) {
+      throw new Error('end date is still editable on an indefinite contract');
+    }
+    await dialog.getByRole('button', { name: /^cancel$/i }).click();
+  });
+
+  await check('manager: clamps probation to the Saudi 90-180 window', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /add contract/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+
+    await dialog.getByLabel(/probation/i).first().fill('365');
+    await page.waitForTimeout(400);
+    await waitForText(page, /90.*180|180/i, 8000);
+    await noErrorToast(page, 'probation clamp');
+    await dialog.getByRole('button', { name: /^cancel$/i }).click();
+  });
+
+  await check('manager: edits an existing contract', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /^edit contract$/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByRole('button', { name: /^terminated$/i }).count();
+    await dialog.getByLabel(/^status/i).first().selectOption('terminated');
+    await dialog.getByRole('button', { name: /^save$/i }).click();
+    await waitForText(page, /contract updated|تم تحديث العقد/i, 15000);
+  });
+
   await check('manager: navigates every sidebar item', async () => {
     for (const [name, expect] of [
       ['Dashboard', /Present now|الحاضرون الآن/i],

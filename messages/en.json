@@ -296,7 +296,31 @@
     "probation": "Probation days",
     "expiringIn": "Expires in {days} days",
     "noContracts": "No contracts yet.",
-    "expiresOn": "Ends {date}"
+    "expiresOn": "Ends {date}",
+    "employee": "Employee",
+    "chooseEmployee": "Choose an employee…",
+    "contractType": "Contract type",
+    "addContract": "Add contract",
+    "editContract": "Edit contract",
+    "addHint": "Fixed-term contracts need an end date. Probation follows Saudi Labor Law: 90 days, extendable to 180 by agreement.",
+    "probationDays": "Probation (days)",
+    "probationClamped": "Saudi law allows 90–180 days, so {from} was saved as {to}.",
+    "probationEnds": "Probation ends {date} ({days} days)",
+    "status": "Status",
+    "save": "Save",
+    "cancel": "Cancel",
+    "added": "Contract added.",
+    "updated": "Contract updated.",
+    "typeDesc": {
+      "fixed": "Runs for a set period and needs an end date.",
+      "indefinite": "Open-ended. No end date, and no probation period."
+    },
+    "statuses": {
+      "active": "Active",
+      "expiring": "Expiring",
+      "expired": "Expired",
+      "terminated": "Terminated"
+    }
   },
   "payroll": {
     "title": "Payroll",
@@ -402,7 +426,14 @@
     "email_taken": "Someone already uses this email address.",
     "forbidden": "You are not allowed to do that.",
     "unauthorized": "Please sign in again.",
-    "unexpected": "Something went wrong. Please try again."
+    "unexpected": "Something went wrong. Please try again.",
+    "employee_required": "Choose an employee.",
+    "start_date_required": "Choose a start date.",
+    "end_date_required": "A fixed-term contract needs an end date.",
+    "end_before_start": "The end date is before the start date.",
+    "probation_out_of_range": "Probation must be between 90 and 180 days.",
+    "indefinite_has_end": "An indefinite contract cannot have an end date.",
+    "probation_exceeds_contract": "Probation cannot be longer than the contract."
   },
   "toast": {
     "checkedIn": "Checked in successfully",

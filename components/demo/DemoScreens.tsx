@@ -144,10 +144,13 @@ export function DemoCompanyLeaves() {
 
 export function DemoCompanyContracts() {
   const locale = useLocale();
+  const state = useDemoState();
   return (
     <ContractsView
-      contracts={selectDemoCompanyContracts(useDemoState())}
+      mode="demo"
+      serverContracts={selectDemoCompanyContracts(state)}
       locale={locale}
+      serverEmployees={state.employees}
     />
   );
 }

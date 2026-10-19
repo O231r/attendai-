@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { todayInZone } from '@/lib/dates';
 import {
   demoAddBill,
+  demoAddContract,
   demoAddEmployee,
   demoCheckIn,
   demoDecideLeave,
@@ -11,6 +12,7 @@ import {
   demoSetAvatar,
   demoSetCompanyLogo,
   demoSetEmployeeAvatar,
+  demoUpdateContract,
   demoUpdateEmployee,
   demoStartBreak,
   enterDemo,
@@ -272,6 +274,42 @@ describe('Demo Mode store (Section 6)', () => {
           a.work_date === todayInZone()
       )
     ).toBe(false);
+  });
+
+  it('adds a contract (FR-8.1)', () => {
+    enterDemo('manager');
+    const employeeId = getDemoState()!.employees[0].id;
+    const before = getDemoState()!.contracts.length;
+
+    demoAddContract({
+      employee_id: employeeId,
+      type: 'fixed',
+      start_date: '2026-01-15',
+      end_date: '2027-01-14',
+      probation_days: 90,
+      status: 'active',
+    });
+
+    const after = getDemoState()!;
+    expect(after.contracts).toHaveLength(before + 1);
+    const added = after.contracts.at(-1)!;
+    expect(added.employee_id).toBe(employeeId);
+    expect(added.company_id).toBe(after.company.id);
+    expect(added.start_date).toBe('2026-01-15');
+    expect(added.renewal_notified_at).toBeNull();
+  });
+
+  it('edits a contract without touching the row identity', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.contracts[0];
+    demoUpdateContract(target.id, { status: 'terminated' });
+
+    const row = getDemoState()!.contracts.find((c) => c.id === target.id)!;
+    expect(row.status).toBe('terminated');
+    // Everything else must survive the edit.
+    expect(row.employee_id).toBe(target.employee_id);
+    expect(row.company_id).toBe(target.company_id);
+    expect(row.start_date).toBe(target.start_date);
   });
 
   it('leave request adds a pending request (FR-5.1)', () => {

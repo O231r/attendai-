@@ -1,7 +1,7 @@
 import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId } from './seed';
 import { todayInZone } from '@/lib/dates';
-import type { Employee } from '@/lib/supabase/types';
+import type { Contract, Employee } from '@/lib/supabase/types';
 
 /**
  * Demo Mode store (ATTENDAI_SPEC.md Section 6).
@@ -428,6 +428,68 @@ export function demoUpdateEmployee(
     if (state.profile.id === id) {
       state.profile = { ...state.profile, ...patch };
     }
+    return state;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Contracts (FR-8.1)
+// ---------------------------------------------------------------------------
+
+export function demoAddContract(contract: {
+  employee_id: string;
+  type: 'fixed' | 'indefinite';
+  start_date: string;
+  end_date: string | null;
+  probation_days: number | null;
+  document_url?: string | null;
+  status: Contract['status'];
+}): DemoState {
+  return updateDemo((state) => {
+    state.contracts = [
+      ...state.contracts,
+      {
+        id: demoId(),
+        company_id: state.company.id,
+        employee_id: contract.employee_id,
+        type: contract.type,
+        start_date: contract.start_date,
+        end_date: contract.end_date,
+        probation_days: contract.probation_days,
+        document_url: contract.document_url ?? null,
+        status: contract.status,
+        renewal_notified_at: null,
+      },
+    ];
+    return state;
+  });
+}
+
+/**
+ * Editing a contract.
+ *
+ * `company_id` and `employee_id` are deliberately not patchable
+ * here: reassigning a contract to another person or another
+ * tenant is not an edit, and the database refuses it.
+ */
+export function demoUpdateContract(
+  id: string,
+  patch: Partial<
+    Pick<
+      Contract,
+      | 'type'
+      | 'start_date'
+      | 'end_date'
+      | 'probation_days'
+      | 'document_url'
+      | 'status'
+    >
+  >
+): DemoState {
+  return updateDemo((state) => {
+    state.contracts = state.contracts.map((c) =>
+      c.id === id ? { ...c, ...patch } : c
+    );
     return state;
   });
 }

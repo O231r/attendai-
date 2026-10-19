@@ -1,7 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getCompanyContracts, getMyProfile } from '@/lib/data/live.server';
+import { getCompanyContracts, getCompanyEmployees, getMyProfile } from '@/lib/data/live.server';
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyContracts } from '@/components/demo/DemoScreens';
 import { ContractsView } from '@/components/contracts/ContractsView';
@@ -9,8 +9,8 @@ import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
 /**
- * Contracts list (FR-8.1; renewal-alert cron is
- * Phase 3/FR-8.2).
+ * Contracts list with add/edit (FR-8.1; the renewal-alert cron
+ * is Phase 3, but the 90/60/30/7-day badges are computed live).
  */
 export default async function ContractsPage({
   params,
@@ -32,9 +32,17 @@ export default async function ContractsPage({
   try {
     const profile = await getMyProfile();
     if (!profile?.company_id) throw new Error('profile_missing');
-    const contracts = await getCompanyContracts(profile.company_id);
+    const [contracts, employees] = await Promise.all([
+      getCompanyContracts(profile.company_id),
+      getCompanyEmployees(profile.company_id),
+    ]);
     return (
-      <ContractsView contracts={contracts} locale={activeLocale} />
+      <ContractsView
+        mode="live"
+        serverContracts={contracts}
+        locale={activeLocale}
+        serverEmployees={employees}
+      />
     );
   } catch (e) {
     const message = (e as Error).message;

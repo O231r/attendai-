@@ -296,7 +296,31 @@
     "probation": "أيام التجربة",
     "expiringIn": "ينتهي خلال {days} يوم",
     "noContracts": "لا توجد عقود بعد.",
-    "expiresOn": "تنتهي {date}"
+    "expiresOn": "تنتهي {date}",
+    "employee": "الموظف",
+    "chooseEmployee": "اختر موظفاً…",
+    "contractType": "نوع العقد",
+    "addContract": "إضافة عقد",
+    "editContract": "تعديل العقد",
+    "addHint": "العقود المحددة تتطلب تاريخ نهاية. فترة التجربة وفق نظام العمل السعودي: 90 يوماً، ويمكن تمديدها إلى 180 يوماً بالاتفاق.",
+    "probationDays": "فترة التجربة (أيام)",
+    "probationClamped": "النظام يسمح بـ 90–180 يوماً، لذلك حُفظت {from} كـ {to}.",
+    "probationEnds": "تنتهي فترة التجربة في {date} ({days} يوم)",
+    "status": "الحالة",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "added": "تمت إضافة العقد.",
+    "updated": "تم تحديث العقد.",
+    "typeDesc": {
+      "fixed": "لمدة محددة ويتطلب تاريخ نهاية.",
+      "indefinite": "مفتوح. بدون تاريخ نهاية ولا فترة تجربة."
+    },
+    "statuses": {
+      "active": "نشط",
+      "expiring": "ينتهي قريباً",
+      "expired": "منتهي",
+      "terminated": "ملغى"
+    }
   },
   "payroll": {
     "title": "الرواتب",
@@ -402,7 +426,14 @@
     "email_taken": "هذا البريد الإلكتروني مستخدم بالفعل.",
     "forbidden": "ليس لديك صلاحية للقيام بذلك.",
     "unauthorized": "يرجى تسجيل الدخول مرة أخرى.",
-    "unexpected": "حدث خطأ. يرجى المحاولة مجدداً."
+    "unexpected": "حدث خطأ. يرجى المحاولة مجدداً.",
+    "employee_required": "اختر موظفاً.",
+    "start_date_required": "اختر تاريخ البداية.",
+    "end_date_required": "العقد المحدد يتطلب تاريخ نهاية.",
+    "end_before_start": "تاريخ النهاية قبل تاريخ البداية.",
+    "probation_out_of_range": "فترة التجربة يجب أن تكون بين 90 و180 يوماً.",
+    "indefinite_has_end": "العقد غير المحدد لا يمكن أن يكون له تاريخ نهاية.",
+    "probation_exceeds_contract": "فترة التجربة لا يمكن أن تكون أطول من العقد."
   },
   "toast": {
     "checkedIn": "تم تسجيل الحضور بنجاح",
