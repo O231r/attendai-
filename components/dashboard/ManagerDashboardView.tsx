@@ -15,6 +15,7 @@ import { WhoIsHere } from './WhoIsHere';
 import { AlertsPanel, type AlertsData } from './AlertsPanel';
 import { UnlinkedAccountsBanner } from './UnlinkedAccountsBanner';
 import { useDemo } from '@/lib/demo/context';
+import { Avatar } from '@/components/shared/Avatar';
 import { selectDemoCompanyTodayData } from '@/lib/data/demo';
 import type { CompanyTodayData } from '@/lib/data/demo';
 
@@ -81,7 +82,15 @@ export function ManagerDashboardView({
         <h1 className="text-2xl font-extrabold text-slate-900">
           {t('title')}
         </h1>
-        <p className="mt-0.5 text-sm text-slate-500">
+        <p className="mt-0.5 flex items-center gap-2 text-sm text-slate-500">
+          <Avatar
+            src={data.company.logo_url ?? null}
+            name={data.company.name}
+            id={data.company.id}
+            size="xs"
+            shape="square"
+            className="bg-white"
+          />
           {t('welcomeBack')} — {data.company.name}
         </p>
       </div>

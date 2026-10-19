@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDate } from '@/lib/dates';
+import { Avatar } from '@/components/shared/Avatar';
 import type { Employee } from '@/lib/supabase/types';
 
 const ROLE_VARIANT: Record<string, 'info' | 'success' | 'default'> = {
@@ -99,9 +100,12 @@ export function EmployeesView({
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-cyan-100 text-sm font-extrabold text-brand-700">
-                    {(e.full_name ?? '?').slice(0, 1)}
-                  </span>
+                  <Avatar
+                    src={e.avatar_url ?? null}
+                    name={e.full_name ?? ''}
+                    id={e.id}
+                    size="md"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-slate-800">
                       {e.full_name ?? '—'}

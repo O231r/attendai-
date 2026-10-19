@@ -42,6 +42,7 @@ export default async function ProfilePage({
     if (!profile) throw new Error('profile_missing');
     return (
       <ProfileView
+        mode="live"
         profile={profile}
         contracts={contracts}
         payslips={payslips}

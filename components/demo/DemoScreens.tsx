@@ -99,6 +99,7 @@ export function DemoMyProfile() {
   const state = useDemoState();
   return (
     <ProfileView
+      mode="demo"
       profile={state.profile}
       contracts={selectDemoMyContracts(state)}
       payslips={selectDemoMyPayslips(state)}

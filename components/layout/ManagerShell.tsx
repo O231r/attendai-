@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/auth/session-context';
+import { useCurrentPerson } from '@/lib/auth/current-person';
+import { Avatar } from '@/components/shared/Avatar';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { DemoBanner } from '@/components/layout/DemoBanner';
 
@@ -41,6 +43,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
   const pathname = usePathname();
   const { signOut, profile } = useSession();
+  const { profile: person } = useCurrentPerson();
 
   return (
     <div className="flex min-h-dvh">
@@ -50,9 +53,14 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
           href="/dashboard"
           className="flex items-center gap-2.5 px-6 py-6"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white font-extrabold">
-            A
-          </span>
+          <Avatar
+            src={person?.avatar_url ?? null}
+            name={person?.full_name ?? ''}
+            id={person?.id}
+            size="sm"
+            shape="square"
+            className="bg-gradient-to-br from-brand-600 to-cyan-500"
+          />
           <div>
             <p className="text-lg font-extrabold tracking-tight text-slate-900">
               {t('app.name')}
@@ -118,9 +126,14 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               href="/dashboard"
               className="flex items-center gap-2"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white font-extrabold">
-                A
-              </span>
+              <Avatar
+                src={person?.avatar_url ?? null}
+                name={person?.full_name ?? ''}
+                id={person?.id}
+                size="sm"
+                shape="square"
+                className="h-8 w-8 bg-gradient-to-br from-brand-600 to-cyan-500"
+              />
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
                 {t('app.name')}
               </span>

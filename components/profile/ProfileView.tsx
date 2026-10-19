@@ -6,6 +6,7 @@
 import { useTranslations } from 'next-intl';
 import {
   CalendarDays,
+  Camera,
   FileText,
   Landmark,
   UserRound,
@@ -14,6 +15,7 @@ import {
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import {
   formatCurrency,
   formatDate,
@@ -21,11 +23,13 @@ import {
 import type { Contract, Employee, Payslip } from '@/lib/supabase/types';
 
 export function ProfileView({
+  mode,
   profile,
   contracts,
   payslips,
   locale,
 }: {
+  mode: 'demo' | 'live';
   profile: Employee;
   contracts: Contract[];
   payslips: Payslip[];
@@ -40,6 +44,21 @@ export function ProfileView({
       <h1 className="text-2xl font-extrabold text-slate-900">
         {t('title')}
       </h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Camera className="h-4 w-4 text-brand-500" />
+            {t('photo')}
+          </CardTitle>
+        </CardHeader>
+        <AvatarEditor
+          mode={mode}
+          kind="avatar"
+          src={profile.avatar_url ?? null}
+          name={profile.full_name ?? profile.email ?? ''}
+        />
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">

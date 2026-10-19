@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { UsersRound } from 'lucide-react';
 import { formatTime } from '@/lib/dates';
+import { Avatar } from '@/components/shared/Avatar';
 import type { AttendanceLog, Employee } from '@/lib/supabase/types';
 
 interface WhoRow {
@@ -52,9 +53,12 @@ export function WhoIsHere({
             className="flex items-center justify-between gap-3 px-5 py-3"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-cyan-100 text-sm font-extrabold text-brand-700">
-                {(employee?.full_name ?? '?').slice(0, 1)}
-              </span>
+              <Avatar
+                src={employee?.avatar_url ?? null}
+                name={employee?.full_name ?? ''}
+                id={employee?.id ?? log.id}
+                size="sm"
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-800">
                   {employee?.full_name ?? t('noName')}

@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/auth/session-context';
+import { useCurrentPerson } from '@/lib/auth/current-person';
+import { Avatar } from '@/components/shared/Avatar';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { DemoBanner } from '@/components/layout/DemoBanner';
 
@@ -35,15 +37,21 @@ export function EmployeeShell({
   const t = useTranslations();
   const pathname = usePathname();
   const { signOut } = useSession();
+  const { profile: person } = useCurrentPerson();
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
           <Link href="/home" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white font-extrabold">
-              A
-            </span>
+            <Avatar
+              src={person?.avatar_url ?? null}
+              name={person?.full_name ?? ''}
+              id={person?.id}
+              size="sm"
+              shape="square"
+              className="bg-gradient-to-br from-brand-600 to-cyan-500"
+            />
             <span className="text-lg font-extrabold tracking-tight text-slate-900">
               {t('app.name')}
             </span>

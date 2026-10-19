@@ -29,6 +29,22 @@ entirely on local seed data in your browser — no
 Supabase, no env vars, no network calls. Use it to
 explore every screen.
 
+### Demo Mode controls
+
+The amber banner at the top of every screen carries the
+controls, so you never have to go back to the login page:
+
+| Control | What it does |
+| --- | --- |
+| **Employee/Manager view** | Switches role instantly, keeping the data you already created |
+| **Reset** | Restores the original seed — use it after clicking through the data into a mess |
+| **✕** | Leaves Demo Mode |
+
+Photos work here too: upload a profile picture on
+**Profile**, and a company logo on **Settings → Company
+profile**. Images are downscaled in the browser and kept in
+the browser, so no file is uploaded anywhere.
+
 ## Quick start — Live Mode (Supabase)
 
 ### 1. Create a Supabase project
@@ -40,19 +56,23 @@ Settings → API.
 ### 2. Apply the database migrations
 
 In Supabase SQL Editor, run these files **in order**
-(copy-paste each file's full contents). All three are
+(copy-paste each file's full contents). All four are
 safe to re-run:
 
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_functions.sql`
 3. `supabase/migrations/003_rls.sql`
+4. `supabase/migrations/004_storage.sql` — creates the
+   `avatars` and `company-logos` buckets for profile
+   pictures and the company logo.
 
 (Optional reference data: `supabase/seed.sql`.)
 
 > If you already ran an older copy of `001_schema.sql`,
-> re-run it — it now ends with two idempotent
+> re-run it — it now ends with three idempotent
 > `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements
-> that add `created_at` to `branches` and `shifts`.
+> that add `created_at` to `branches` and `shifts`, and
+> `logo_url` to `companies`.
 
 You can verify all of this locally before pasting:
 `npm test` runs the migrations against a real Postgres

@@ -126,6 +126,42 @@ left open by the spec and are recorded here.
     incomplete profiles (Omar Al-Zahrani) so the
     "Unlinked accounts" banner (FR-6.5) is visible
     in the demo.
+19. **`companies.logo_url`** — a new nullable `text`
+    column, added by `001_schema.sql` and mirrored as an
+    idempotent `ALTER TABLE`. The spec (§4.1) gives
+    `employees.avatar_url` but no company logo, and
+    FR-7.2 asks for both. Nullable with no default:
+    every existing row stays valid and the app falls
+    back to initials.
+20. **Images are downscaled in the browser** (canvas →
+    256px avatar / 512px logo JPEG data URL) before
+    anything is stored or uploaded. A phone photo is
+    3–5 MB, which would exceed the ~5 MB localStorage
+    quota in Demo Mode and mean a pointless upload in
+    Live Mode. One code path serves both modes.
+21. **Storage is public-read, write-scoped by RLS**
+    (`004_storage.sql`): an employee may write only
+    `<their-user-id>/avatar.*`; only a manager may write
+    `<their-company-id>/logo.*`. Buckets are public
+    because avatars appear in `<img>`/next/image on
+    many screens; the CDN serves reads, so policies only
+    need to guard writes.
+22. **`companies.logo_url` stores a storage *path*, not
+    a full URL**, so the storage domain can change
+    without rewriting rows. `app/actions/media.ts`
+    expands the path into a public URL on read.
+23. **`check:sql` now also audits the migration
+    inventory** — every `NNN_*.sql` on disk must be both
+    executed by `tests/sql-migrations.test.ts` and named
+    in README.md, and numbering must have no gaps. The
+    failure this prevents is real: a fifth migration
+    written but never run looks identical to "no bugs".
+24. **Demo Mode got first-class controls** — role
+    switch, data reset, and exit live in the banner on
+    every screen. The demo is a tool for reviewing the
+    product, so iterating through the login page to
+    change role, or having no way back to a clean seed
+    after a destructive test, both cost review time.
 
 ## Known Phase 1 limitations (by design)
 

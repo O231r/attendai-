@@ -12,6 +12,7 @@ create table if not exists companies (
   name text not null,
   name_ar text,
   cr_number text,
+  logo_url text,                               -- ATTENDAI extension (not in spec §4.1)
   timezone text not null default 'Asia/Riyadh',
   weekend_days int[] not null default '{5,6}',      -- Fri, Sat
   settings jsonb not null default '{}'::jsonb,
@@ -195,6 +196,7 @@ create table if not exists audit_log (
 -- explicit ALTERs below. Both are idempotent.
 alter table branches add column if not exists created_at timestamptz not null default now();
 alter table shifts   add column if not exists created_at timestamptz not null default now();
+alter table companies add column if not exists logo_url text;
 
 -- Indexes for the hot paths (dashboard, today's lists)
 create index if not exists idx_attendance_logs_company_date

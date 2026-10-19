@@ -7,10 +7,13 @@ import {
   demoEndBreak,
   demoPayBill,
   demoRequestLeave,
+  demoSetAvatar,
+  demoSetCompanyLogo,
   demoStartBreak,
   enterDemo,
   exitDemo,
   getDemoState,
+  resetDemo,
 } from '@/lib/demo/store';
 
 const UUID_RE =
@@ -131,6 +134,59 @@ describe('Demo Mode store (Section 6)', () => {
     demoPayBill(bill.id);
     state = getDemoState()!;
     expect(state.bills.find((b) => b.id === bill.id)?.status).toBe('paid');
+  });
+
+  it('sets and clears the demo user avatar (FR-7.2)', () => {
+    enterDemo('employee');
+    const px =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    demoSetAvatar(px);
+
+    const after = getDemoState()!;
+    expect(after.profile.avatar_url).toBe(px);
+    // The list row for the same person must match, otherwise the
+    // manager's "who is where" shows a blank avatar.
+    const listed = after.employees.find((e) => e.id === after.profile.id);
+    expect(listed?.avatar_url).toBe(px);
+
+    demoSetAvatar(null);
+    expect(getDemoState()!.profile.avatar_url).toBeNull();
+  });
+
+  it('sets and clears the company logo', () => {
+    enterDemo('manager');
+    const px =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    demoSetCompanyLogo(px);
+    expect(getDemoState()!.company.logo_url).toBe(px);
+
+    demoSetCompanyLogo(null);
+    expect(getDemoState()!.company.logo_url).toBeNull();
+  });
+
+  it('resets the demo back to a pristine seed', () => {
+    enterDemo('employee');
+    demoCheckIn({
+      lat: 24.7136,
+      lng: 46.6753,
+      accuracy_m: 10,
+      distance_m: 5,
+      method: 'gps',
+    });
+    demoSetAvatar('data:image/png;base64,AAA');
+    expect(getDemoState()!.profile.avatar_url).toBeTruthy();
+
+    const fresh = resetDemo();
+    expect(fresh.profile.avatar_url).toBeNull();
+    expect(fresh.role).toBe('employee');
+    // The check-in made during the demo is gone.
+    expect(
+      fresh.attendance.some(
+        (a) =>
+          a.employee_id === fresh.profile.id &&
+          a.work_date === todayInZone()
+      )
+    ).toBe(false);
   });
 
   it('leave request adds a pending request (FR-5.1)', () => {

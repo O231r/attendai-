@@ -521,6 +521,7 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     name: 'Sample Trading Co.',
     name_ar: 'شركة العيّنة التجارية',
     cr_number: '1010-XXXX',
+    logo_url: null,
     timezone: 'Asia/Riyadh',
     weekend_days: [5, 6],
     settings: { gps_accuracy_threshold_m: 50 },

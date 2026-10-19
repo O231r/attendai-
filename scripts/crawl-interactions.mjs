@@ -296,12 +296,138 @@ async function managerFlow(browser) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------------------
+// Demo Mode controls (banner) + profile media
+// ---------------------------------------------------------------------------
+
+async function demoControlsFlow(browser) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await enterDemo(page, 'en', 'employee');
+
+  await check('demo: banner switches to manager view', async () => {
+    await page
+      .getByRole('button', { name: /manager view/i })
+      .first()
+      .click();
+    await page.waitForTimeout(1500);
+    await waitForText(page, /present now|الحاضرون الآن/i);
+  });
+
+  await check('demo: banner switches back to employee view', async () => {
+    await page
+      .getByRole('button', { name: /employee view/i })
+      .first()
+      .click();
+    await page.waitForTimeout(1500);
+    await waitForText(page, /check in|تسجيل الحضور/i);
+  });
+
+  await check('demo: reset restores the seed', async () => {
+    // Break the seed first so a no-op reset cannot pass.
+    await page.goto(`${BASE}/en/home`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /^check in$/i }).first().click();
+    await page.waitForTimeout(1200);
+    await waitForText(page, /on break|break|استراحة/i);
+
+    await page
+      .getByRole('button', { name: /^reset$/i })
+      .first()
+      .click();
+    await page.waitForTimeout(2000);
+    await page
+      .getByRole('button', { name: /^check in$/i })
+      .first()
+      .waitFor({ timeout: 10000 });
+  });
+
+  await check('employee: uploads a profile photo', async () => {
+    await page.goto(`${BASE}/en/me/profile`, { waitUntil: 'networkidle' });
+
+    const before = await page.locator('img[data-avatar]').count();
+    await page
+      .locator('input[type="file"][accept="image/*"]')
+      .first()
+      .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG_1PX });
+
+    await waitForText(page, /profile photo updated|تم تحديث الصورة/i, 15000);
+    const after = await page.locator('img[data-avatar]').count();
+    if (after <= before) {
+      throw new Error(`photo did not render (${before} -> ${after})`);
+    }
+    await noErrorToast(page, 'upload avatar');
+  });
+
+  await check('employee: removes the profile photo', async () => {
+    await page
+      .getByRole('button', { name: /remove photo/i })
+      .first()
+      .click();
+    await waitForText(page, /profile photo removed|تم إزالة الصورة/i, 15000);
+    const images = await page.locator('img[data-avatar]').count();
+    if (images > 0) throw new Error('photo still rendered after removal');
+  });
+
+  await page.close();
+  await ctx.close();
+}
+
+async function logoFlow(browser) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await enterDemo(page, 'en', 'manager');
+
+  await check('manager: uploads a company logo', async () => {
+    await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
+    const before = await page.locator('img[data-avatar]').count();
+    await page
+      .locator('input[type="file"][accept="image/*"]')
+      .first()
+      .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG_1PX });
+
+    await waitForText(page, /company logo updated|تم تحديث شعار/i, 15000);
+    const after = await page.locator('img[data-avatar]').count();
+    if (after <= before) {
+      throw new Error(`logo did not render (${before} -> ${after})`);
+    }
+    await noErrorToast(page, 'upload logo');
+  });
+
+  await check('manager: the logo shows on the dashboard', async () => {
+    await page.goto(`${BASE}/en/dashboard`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(600);
+    const logos = await page.locator('img[data-avatar]').count();
+    if (logos === 0) throw new Error('logo missing from the dashboard header');
+  });
+
+  await check('manager: removes the company logo', async () => {
+    await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /remove logo/i })
+      .first()
+      .click();
+    await waitForText(page, /company logo removed|تم إزالة شعار/i, 15000);
+  });
+
+  await page.close();
+  await ctx.close();
+}
+
+/** A 1×1 transparent PNG — small enough to inline in this script. */
+const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64'
+);
+
 async function main() {
   const browser = await chromium.launch();
   console.log('EMPLOYEE');
   await employeeFlow(browser);
   console.log('\nMANAGER');
   await managerFlow(browser);
+  console.log('\nDEMO CONTROLS & MEDIA');
+  await demoControlsFlow(browser);
+  await logoFlow(browser);
   await browser.close();
 
   const failed = results.filter((r) => !r.ok);

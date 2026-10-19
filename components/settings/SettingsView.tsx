@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { MapPicker } from '@/components/setup/MapPicker';
+import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { addBranch } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import { demoAddBranch } from '@/lib/demo/store';
@@ -85,6 +86,17 @@ export function SettingsView({
             {t('companyProfile')}
           </CardTitle>
         </CardHeader>
+
+        <div className="mb-5">
+          <AvatarEditor
+            mode={mode}
+            kind="logo"
+            src={company.logo_url ?? null}
+            name={company.name}
+            companyId={company.id}
+          />
+        </div>
+
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold text-slate-400">

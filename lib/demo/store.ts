@@ -374,6 +374,35 @@ export function demoAddEmployee(employee: {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Profile media (Demo Mode keeps images in the store as data URLs)
+// ---------------------------------------------------------------------------
+
+/** Sets the demo user's own profile picture. */
+export function demoSetAvatar(dataUrl: string | null): DemoState {
+  return updateDemo((state) => {
+    state.profile = { ...state.profile, avatar_url: dataUrl };
+    state.employees = state.employees.map((e) =>
+      e.id === state.profile.id ? { ...e, avatar_url: dataUrl } : e
+    );
+    return state;
+  });
+}
+
+/** Sets the company logo. Owner/manager only (UI enforces). */
+export function demoSetCompanyLogo(dataUrl: string | null): DemoState {
+  return updateDemo((state) => {
+    state.company = { ...state.company, logo_url: dataUrl };
+    return state;
+  });
+}
+
+/** Restores the pristine seed — handy when a demo has been clicked to death. */
+export function resetDemo(): DemoState {
+  const current = getDemoState();
+  return enterDemo(current?.role ?? 'employee');
+}
+
 export function demoAddBranch(branch: {
   name: string;
   lat: number;

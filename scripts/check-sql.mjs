@@ -1,11 +1,52 @@
 // Verifies that every table.column referenced in the functions/RLS
 // migrations actually exists in 001_schema.sql. Guards against the
 // class of bug where a query references a column the table lacks.
-import { readFileSync } from 'node:fs';
+//
+// Also checks the migration inventory: every file on disk is both
+// executed by the SQL tests and listed in the README, so a new
+// migration cannot be written and then silently never run.
+import { readdirSync, readFileSync } from 'node:fs';
 
-const schema = readFileSync('supabase/migrations/001_schema.sql', 'utf8');
-const fns = readFileSync('supabase/migrations/002_functions.sql', 'utf8');
-const rls = readFileSync('supabase/migrations/003_rls.sql', 'utf8');
+const dir = 'supabase/migrations';
+const files = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
+
+const schema = readFileSync(`${dir}/001_schema.sql`, 'utf8');
+const fns = readFileSync(`${dir}/002_functions.sql`, 'utf8');
+const rls = readFileSync(`${dir}/003_rls.sql`, 'utf8');
+
+// --- Inventory --------------------------------------------------------
+const inventoryProblems = [];
+const sqlTest = readFileSync('tests/sql-migrations.test.ts', 'utf8');
+const readme = readFileSync('README.md', 'utf8');
+
+for (const f of files) {
+  if (!sqlTest.includes(`${dir}/${f}`)) {
+    inventoryProblems.push(`${f} is never executed by tests/sql-migrations.test.ts`);
+  }
+  if (!readme.includes(f)) {
+    inventoryProblems.push(`${f} is not listed in README.md`);
+  }
+}
+
+// A file naming a later migration implies an earlier one exists.
+const seenNums = new Set(files.map((f) => Number(f.slice(0, 3))));
+for (const n of seenNums) {
+  for (let i = 1; i < n; i++) {
+    if (!seenNums.has(i)) {
+      inventoryProblems.push(`migration ${String(i).padStart(3, '0')} is missing before ${String(n).padStart(3, '0')}`);
+    }
+  }
+}
+
+if (inventoryProblems.length) {
+  console.log('\nMIGRATION INVENTORY PROBLEMS:');
+  console.log(inventoryProblems.join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log('migrations:', files.join(', '));
+}
 
 // Parse table -> column set from CREATE TABLE blocks
 const tables = new Map();

@@ -21,6 +21,7 @@ export interface Database {
           name: string;
           name_ar: string | null;
           cr_number: string | null;
+          logo_url: string | null;
           timezone: string;
           weekend_days: number[] | null;
           settings: Json;
@@ -31,6 +32,7 @@ export interface Database {
           name: string;
           name_ar?: string | null;
           cr_number?: string | null;
+          logo_url?: string | null;
           timezone?: string;
           weekend_days?: number[] | null;
           settings?: Json;
@@ -41,6 +43,7 @@ export interface Database {
           name?: string;
           name_ar?: string | null;
           cr_number?: string | null;
+          logo_url?: string | null;
           timezone?: string;
           weekend_days?: number[] | null;
           settings?: Json;

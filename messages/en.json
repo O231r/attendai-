@@ -91,7 +91,12 @@
   "demo": {
     "banner": "Demo Mode — every change is local and will be lost. No server is contacted.",
     "exit": "Exit demo",
-    "cleared": "Demo data cleared."
+    "cleared": "Demo data cleared.",
+    "reset": "Reset",
+    "resetHint": "Restore the original demo data",
+    "switchRole": "Switch between employee and manager",
+    "toManager": "Manager view",
+    "toEmployee": "Employee view"
   },
   "common": {
     "loading": "Loading…",
@@ -303,7 +308,12 @@
     "branches": "Branches",
     "phase2": "Full settings arrive in Phase 2.",
     "addBranch": "Add branch",
-    "branchAdded": "Branch added."
+    "branchAdded": "Branch added.",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "logoHint": "Shown in the app header. Square or wide artwork both work.",
+    "logoUpdated": "Company logo updated",
+    "logoRemoved": "Company logo removed"
   },
   "shifts": {
     "title": "Shifts",
@@ -328,7 +338,13 @@
     "salary": "Base salary",
     "department": "Department",
     "position": "Position",
-    "daysLeft": "days left"
+    "daysLeft": "days left",
+    "photo": "Profile photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoHint": "JPG or PNG. It is resized to 256×256 automatically.",
+    "photoUpdated": "Profile photo updated",
+    "photoRemoved": "Profile photo removed"
   },
   "notifications": {
     "title": "Notifications",
@@ -351,6 +367,10 @@
     "insufficient_balance": "Not enough annual leave balance.",
     "not_manager": "Only managers can approve leave.",
     "leave_not_pending": "This request was already decided.",
+    "unsupported_file_type": "Please choose an image file.",
+    "file_too_large": "That image is too large. Try a smaller one.",
+    "decode_failed": "That image could not be read.",
+    "canvas_unavailable": "Your browser could not process the image.",
     "unexpected": "Something went wrong. Please try again."
   },
   "toast": {

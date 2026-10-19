@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { CalendarDays, MoonStar, Sun } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Avatar } from '@/components/shared/Avatar';
 import { CheckInCard } from './CheckInCard';
 import { BreakCard } from './BreakCard';
 import { ShiftCountdown } from './ShiftCountdown';
@@ -74,7 +75,15 @@ export function EmployeeHomeView({
       {/* Greeting header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-500">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-500">
+            <Avatar
+              src={data.company.logo_url ?? null}
+              name={data.company.name}
+              id={data.company.id}
+              size="xs"
+              shape="square"
+              className="bg-white"
+            />
             {data.company.name}
           </p>
           <h1 className="text-2xl font-extrabold text-slate-900">

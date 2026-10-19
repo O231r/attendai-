@@ -22,6 +22,10 @@ const functions = readFileSync(
   'utf8'
 );
 const rls = readFileSync('supabase/migrations/003_rls.sql', 'utf8');
+const storage = readFileSync(
+  'supabase/migrations/004_storage.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -110,12 +114,39 @@ beforeAll(async () => {
         current_setting('request.jwt.claim.sub', true), ''
       )::uuid;
     $$;
+
+    -- Supabase Storage, stubbed with the same shape/policies the
+    -- real service exposes, so 004_storage.sql is exercised.
+    create schema storage;
+    create table storage.buckets (
+      id text primary key,
+      name text,
+      public boolean default false
+    );
+    create table storage.objects (
+      id uuid primary key default gen_random_uuid(),
+      bucket_id text,
+      name text
+    );
+    create or replace function storage.foldername(n text)
+    returns text[]
+    language sql immutable
+    as $$ select string_to_array(n, '/') $$;
+
+    -- Supabase pre-grants these to the service roles; mirror that
+    -- so the storage policies are judged on their own merits and
+    -- not on a missing GRANT the real platform always has.
+    grant usage on schema storage to authenticated, anon;
+    grant select, insert, update, delete
+      on storage.objects, storage.buckets
+      to authenticated, anon;
   `);
 
   // --- The real migrations -------------------------------------------
   await exec(schema);
   await exec(functions);
   await exec(rls);
+  await exec(storage);
 }, 120_000);
 
 afterAll(async () => {
@@ -703,5 +734,91 @@ describe('privilege guards (tenant isolation)', () => {
       )
     );
     expect(rows.map((r) => r.employee_id)).toContain(EMP2_ID);
+  });
+});
+
+describe('media storage (FR-7.2)', () => {
+  // The owner's company is created by the signup trigger, so its
+  // id is whatever that trigger produced — not the literal above.
+  let ownerCompany = COMPANY_ID;
+
+  beforeAll(async () => {
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    ownerCompany = rows[0].company_id;
+  });
+
+  it('creates both buckets as public read', async () => {
+    const rows = await sql<{ id: string; public: boolean }>(
+      `select id, public from storage.buckets order by id`
+    );
+    expect(rows).toEqual([
+      { id: 'avatars', public: true },
+      { id: 'company-logos', public: true },
+    ]);
+  });
+
+  it('an employee may write ONLY their own avatar folder', async () => {
+    const own = `${EMP_ID}/avatar.jpg`;
+    await asUser(EMP_ID, () =>
+      sql(`insert into storage.objects (bucket_id, name) values ('avatars', '${own}')`)
+    );
+
+    await expect(
+      asUser(EMP_ID, () =>
+        sql(
+          `insert into storage.objects (bucket_id, name)
+           values ('avatars', '${EMP2_ID}/avatar.jpg')`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('an employee cannot write the company logo', async () => {
+    await expect(
+      asUser(EMP_ID, () =>
+        sql(
+          `insert into storage.objects (bucket_id, name)
+           values ('company-logos', '${ownerCompany}/logo.jpg')`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('a manager may write their own company logo', async () => {
+    await asUser(OWNER_ID, () =>
+      sql(
+        `insert into storage.objects (bucket_id, name)
+         values ('company-logos', '${ownerCompany}/logo.jpg')`
+      )
+    );
+    const rows = await sql<{ n: number }>(
+      `select count(*)::int as n from storage.objects
+       where bucket_id = 'company-logos'`
+    );
+    expect(rows[0].n).toBe(1);
+  });
+
+  it('a manager cannot write another company logo', async () => {
+    await expect(
+      asUser(OWNER_ID, () =>
+        sql(
+          `insert into storage.objects (bucket_id, name)
+           values ('company-logos', '99999999-9999-4999-8999-999999999999/logo.jpg')`
+        )
+      )
+    ).rejects.toThrow();
+  });
+
+  it('nobody uploads into an unknown bucket', async () => {
+    await expect(
+      asUser(OWNER_ID, () =>
+        sql(
+          `insert into storage.objects (bucket_id, name)
+           values ('secrets', '${EMP_ID}/x.jpg')`
+        )
+      )
+    ).rejects.toThrow();
   });
 });
