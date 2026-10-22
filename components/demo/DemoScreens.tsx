@@ -36,6 +36,8 @@ import { ProfileView } from '@/components/profile/ProfileView';
 import { EmployeesView } from '@/components/employees/EmployeesView';
 import { ContractsView } from '@/components/contracts/ContractsView';
 import { FinanceView } from '@/components/finance/FinanceView';
+import { PayrollView } from '@/components/payroll/PayrollView';
+import { ReportsView } from '@/components/reports/ReportsView';
 import { SettingsView } from '@/components/settings/SettingsView';
 
 /** Throws if used outside a mounted demo — guards misuse. */
@@ -151,6 +153,42 @@ export function DemoCompanyContracts() {
       serverContracts={selectDemoCompanyContracts(state)}
       locale={locale}
       serverEmployees={state.employees}
+    />
+  );
+}
+
+export function DemoPayroll() {
+  const locale = useLocale();
+  const state = useDemoState();
+  return (
+    <PayrollView
+      mode="demo"
+      employees={state.employees}
+      logs={state.attendance}
+      leaves={state.leaves}
+      payslips={state.payslips}
+      weekendDays={state.company.weekend_days ?? [5, 6]}
+      companyName={state.company.name}
+      companyNameAr={state.company.name_ar}
+      locale={locale}
+    />
+  );
+}
+
+export function DemoReports() {
+  const locale = useLocale();
+  const state = useDemoState();
+  return (
+    <ReportsView
+      mode="demo"
+      employees={state.employees}
+      logs={state.attendance}
+      leaves={state.leaves}
+      contracts={state.contracts}
+      payslips={state.payslips}
+      weekendDays={state.company.weekend_days ?? [5, 6]}
+      companyName={state.company.name}
+      locale={locale}
     />
   );
 }

@@ -305,7 +305,7 @@ export async function getCompanyLeaves(
       .select('*')
       .eq('company_id', companyId)
       .order('created_at', { ascending: false })
-      .limit(100)
+      .limit(2_000)
   );
 }
 
@@ -336,6 +336,51 @@ export async function getCompanyContracts(
       .eq('company_id', companyId)
       .order('start_date', { ascending: false })
       .limit(100)
+  );
+}
+
+/**
+ * A whole year of attendance, for payroll and the reports.
+ *
+ * Payroll and reports let the manager change the month on screen, so
+ * fetching around one month would make every change a round trip.
+ * An SMB year is well inside the row limit; the cap is there so a
+ * pathological account cannot pull the whole table into a render.
+ */
+export async function getCompanyAttendanceRange(
+  companyId: string,
+  from: string,
+  to: string
+): Promise<AttendanceLog[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('attendance_logs')
+      .select('*')
+      .eq('company_id', companyId)
+      .gte('work_date', from)
+      .lte('work_date', to)
+      .order('work_date', { ascending: true })
+      .limit(20_000)
+  );
+}
+
+/** Payslips in a period range, for the payroll screen and reports. */
+export async function getCompanyPayslips(
+  companyId: string,
+  from: string,
+  to: string
+): Promise<Payslip[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('payslips')
+      .select('*')
+      .eq('company_id', companyId)
+      .gte('period_month', from)
+      .lte('period_month', to)
+      .order('period_month', { ascending: false })
+      .limit(5_000)
   );
 }
 

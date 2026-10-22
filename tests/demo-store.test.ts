@@ -4,14 +4,18 @@ import {
   demoAddBill,
   demoAddContract,
   demoAddEmployee,
+  demoApprovePayroll,
   demoCheckIn,
   demoDecideLeave,
   demoEndBreak,
+  demoGeneratePayroll,
   demoPayBill,
+  demoPayPayroll,
   demoRequestLeave,
   demoSetAvatar,
   demoSetCompanyLogo,
   demoSetEmployeeAvatar,
+  demoSetPayslipStatus,
   demoUpdateContract,
   demoUpdateEmployee,
   demoStartBreak,
@@ -328,5 +332,174 @@ describe('Demo Mode store (Section 6)', () => {
     expect(req).toBeDefined();
     expect(req?.status).toBe('pending');
     expect(req?.id).toMatch(UUID_RE);
+  });
+});
+
+describe('Demo payroll store (FR-9.1)', () => {
+  const PERIOD = '2026-03-01';
+
+  function row(employeeId: string, net: number) {
+    return {
+      employee_id: employeeId,
+      base: 6000,
+      allowances: 2000,
+      overtime: 0,
+      deductions: 0,
+      gosi_employee: 731.25,
+      net,
+    };
+  }
+
+  it('creates a draft per employee for the month', () => {
+    enterDemo('manager');
+    const state = getDemoState()!;
+    const [a, b] = state.employees;
+
+    demoGeneratePayroll(PERIOD, [row(a.id, 7268.75), row(b.id, 7268.75)]);
+
+    const drafts = getDemoState()!.payslips.filter(
+      (p) => p.period_month === PERIOD
+    );
+    expect(drafts).toHaveLength(2);
+    expect(drafts.every((p) => p.status === 'draft')).toBe(true);
+    expect(drafts.every((p) => p.company_id === state.company.id)).toBe(true);
+    expect(drafts.every((p) => UUID_RE.test(p.id))).toBe(true);
+  });
+
+  it('regenerates drafts but never rewrites a paid payslip', () => {
+    enterDemo('manager');
+    const state = getDemoState()!;
+    // The seed already has one paid payslip for last month.
+    const paid = state.payslips.find((p) => p.status === 'paid')!;
+    expect(paid).toBeDefined();
+
+    demoGeneratePayroll(paid.period_month, [
+      row(paid.employee_id, 1),
+      row(state.employees[0].id, 2),
+    ]);
+
+    const after = getDemoState()!.payslips.filter(
+      (p) => p.period_month === paid.period_month
+    );
+    const kept = after.find((p) => p.id === paid.id)!;
+    expect(kept.status).toBe('paid');
+    expect(Number(kept.net)).toBe(Number(paid.net));
+  });
+
+  it('updates an existing draft rather than duplicating it', () => {
+    enterDemo('manager');
+    const employeeId = getDemoState()!.employees[0].id;
+    demoGeneratePayroll(PERIOD, [row(employeeId, 100)]);
+    const first = getDemoState()!.payslips.find(
+      (p) => p.period_month === PERIOD
+    )!;
+
+    demoGeneratePayroll(PERIOD, [row(employeeId, 200)]);
+    const rows = getDemoState()!.payslips.filter(
+      (p) => p.period_month === PERIOD
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe(first.id);
+    expect(rows[0].net).toBe(200);
+  });
+
+  it('removes drafts that are no longer in the run', () => {
+    enterDemo('manager');
+    const [a, b] = getDemoState()!.employees;
+    demoGeneratePayroll(PERIOD, [row(a.id, 1), row(b.id, 2)]);
+    demoGeneratePayroll(PERIOD, [row(a.id, 1)]);
+
+    const rows = getDemoState()!.payslips.filter(
+      (p) => p.period_month === PERIOD
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].employee_id).toBe(a.id);
+  });
+
+  it('moves forward only: draft ? approved ? paid', () => {
+    enterDemo('manager');
+    const employeeId = getDemoState()!.employees[0].id;
+    demoGeneratePayroll(PERIOD, [row(employeeId, 100)]);
+    const id = getDemoState()!.payslips.find(
+      (p) => p.period_month === PERIOD
+    )!.id;
+
+    expect(() => demoSetPayslipStatus(id, 'paid')).toThrow(
+      'invalid_transition'
+    );
+    demoSetPayslipStatus(id, 'approved');
+    expect(
+      getDemoState()!.payslips.find((p) => p.id === id)!.status
+    ).toBe('approved');
+
+    demoSetPayslipStatus(id, 'paid');
+    const paid = getDemoState()!.payslips.find((p) => p.id === id)!;
+    expect(paid.status).toBe('paid');
+    expect(paid.paid_at).toBeTruthy();
+
+    expect(() => demoSetPayslipStatus(id, 'approved')).toThrow(
+      'invalid_transition'
+    );
+  });
+
+  it('approves drafts in bulk but not paid rows', () => {
+    enterDemo('manager');
+    const state = getDemoState()!;
+    const paid = state.payslips.find((p) => p.status === 'paid')!;
+    demoGeneratePayroll(PERIOD, [
+      row(state.employees[0].id, 1),
+      row(state.employees[1].id, 2),
+    ]);
+
+    demoApprovePayroll(PERIOD);
+    const rows = getDemoState()!.payslips.filter(
+      (p) => p.period_month === PERIOD
+    );
+    expect(rows.every((p) => p.status === 'approved')).toBe(true);
+    // The unrelated paid row is untouched.
+    expect(
+      getDemoState()!.payslips.find((p) => p.id === paid.id)!.status
+    ).toBe('paid');
+  });
+
+  it('pays approved rows in bulk and leaves drafts alone', () => {
+    enterDemo('manager');
+    const [a, b] = getDemoState()!.employees;
+    demoGeneratePayroll(PERIOD, [row(a.id, 1), row(b.id, 2)]);
+    const approved = getDemoState()!.payslips.find(
+      (p) => p.employee_id === a.id && p.period_month === PERIOD
+    )!;
+    demoSetPayslipStatus(approved.id, 'approved');
+
+    demoPayPayroll(PERIOD);
+
+    const rows = getDemoState()!.payslips.filter(
+      (p) => p.period_month === PERIOD
+    );
+    const byEmployee = new Map(rows.map((p) => [p.employee_id, p]));
+    expect(byEmployee.get(a.id)!.status).toBe('paid');
+    expect(byEmployee.get(a.id)!.paid_at).toBeTruthy();
+    expect(byEmployee.get(b.id)!.status).toBe('draft');
+  });
+});
+
+describe('Demo seed history (payroll review)', () => {
+  it('seeds a month of attendance so payroll is not all absence', () => {
+    enterDemo('manager');
+    const state = getDemoState()!;
+    const d = new Date(`${todayInZone()}T00:00:00Z`);
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    const lastMonth = d.toISOString().slice(0, 7);
+
+    const logs = state.attendance.filter((l) =>
+      l.work_date.startsWith(lastMonth)
+    );
+    expect(logs.length).toBeGreaterThan(20);
+    expect(new Set(logs.map((l) => l.employee_id)).size).toBeGreaterThan(1);
+    // A believable month: mostly present, a few late, a few absences
+    // (which simply have no log row).
+    expect(logs.some((l) => l.status === 'late')).toBe(true);
+    expect(logs.every((l) => l.check_in_at !== null)).toBe(true);
   });
 });

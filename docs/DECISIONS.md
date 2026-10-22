@@ -284,13 +284,65 @@ left open by the spec and are recorded here.
     90 — the largest threshold crossed is the least
     useful number on the row.
 
+## Phase 4 decisions (payroll & reports)
+
+41. **Payroll arithmetic lives in `lib/payroll/calculate.ts`
+    as pure functions.** The screen renders numbers it did
+    not compute, and the CSV exports numbers somebody else
+    can check. Overtime is 1.5× the hourly wage (Labor Law
+    art. 107); the employee GOSI share is 9.75% on basic +
+    housing, capped at a 45,000 contributory wage; non-Saudis
+    pay no employee share. Every constant is named rather
+    than inlined, because an inspector will ask.
+42. **A month is 30 days for daily rates, 240 hours for
+    hourly rates.** This is the Saudi payroll convention and
+    keeps partial months consistent with full ones.
+43. **Absence is counted only up to today.** A day that has
+    not happened cannot be an absence. Without the clamp, a
+    preview on the 3rd would deduct for the rest of the month
+    and make every draft look catastrophic.
+44. **A scheduled day is present, paid leave, unpaid leave,
+    *or* absent — never two.** The buckets are exclusive, so
+    unpaid leave is not also deducted as absence. That was a
+    real double-deduction waiting to happen.
+45. **Approved and paid payslips are immutable.** The
+    generator may refresh a draft when attendance changes,
+    but the database state machine (`draft → approved →
+    paid`, `007_payroll.sql`) refuses to rewrite a signed-off
+    amount. The UI shows a draft whose numbers moved as
+    "out of date" instead of silently replacing it.
+46. **`save_payroll_draft` is one SQL function, not a
+    sequence of client queries.** Payroll is money; a partial
+    write (inserts committed, deletes failed) is worse than a
+    failed one. It also refuses an employee from another
+    company and a period that is not the first of a month.
+47. **Payslip PDF is produced by the browser's print
+    dialog**, from a bilingual A4 layout. Arabic needs
+    contextual shaping and a covering font; the browser
+    already does both, while a server-side PDF library would
+    need HarfBuzz and a bundled font to match it. "Save as
+    PDF" is a real PDF and FR-9.2's requirement is met.
+48. **Excel export is UTF-8 CSV with a BOM and a formula
+    guard.** A BOM is what stops Excel mangling Arabic.
+    Cells starting with `=`, `+`, `@`, tab or CR are
+    prefixed with an apostrophe so a worker's name cannot
+    become an executed formula; negative amounts stay
+    numeric.
+49. **Reports are built client-side from a year of data.**
+    The report picker and date range are client state, so
+    every change would otherwise be a server round trip.
+    The builders return raw ISO dates and numbers; the view
+    formats for the screen, the CSV stays machine-readable.
+
 ## Known Phase 1 limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
   QR fallback (FR-2.3), and Realtime (FR-6.1) are all
   built and tested.
+- Phase 4 is complete: payroll (FR-9.1), bilingual
+  payslips (FR-9.2), CSV export (FR-9.4) and reports
+  (FR-5.10).
 - Weekly drag-and-drop planner (FR-4.1) → Phase 3.
 - Labor-law engine (`lib/labor-law/`) → Phase 3.
-- Payroll, PDF/Excel reports → Phase 4.
 - WhatsApp, Humain, notifications center → Phase 5.
 - PWA manifest/service worker → Phase 6.

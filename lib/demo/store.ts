@@ -494,6 +494,116 @@ export function demoUpdateContract(
   });
 }
 
+/**
+ * Saves a generated draft for one month.
+ *
+ * Approved and paid rows are never touched: a re-run may refresh a
+ * draft because attendance changed, but an amount that has been
+ * signed off must survive a recompute. Drafts for employees who are
+ * no longer in the run are removed so the month's total does not
+ * include someone twice.
+ */
+export function demoGeneratePayroll(
+  periodMonth: string,
+  rows: Array<{
+    employee_id: string;
+    base: number;
+    allowances: number;
+    overtime: number;
+    deductions: number;
+    gosi_employee: number;
+    net: number;
+  }>
+): DemoState {
+  return updateDemo((state) => {
+    const kept = state.payslips.filter(
+      (p) =>
+        p.period_month !== periodMonth ||
+        p.status === 'approved' ||
+        p.status === 'paid'
+    );
+    const locked = new Set(
+      kept
+        .filter((p) => p.period_month === periodMonth)
+        .map((p) => p.employee_id)
+    );
+    const existingDrafts = new Map(
+      state.payslips
+        .filter((p) => p.period_month === periodMonth && p.status === 'draft')
+        .map((p) => [p.employee_id, p])
+    );
+
+    const next = rows
+      .filter((r) => !locked.has(r.employee_id))
+      .map((r) => {
+        const draft = existingDrafts.get(r.employee_id);
+        return {
+          id: draft?.id ?? demoId(),
+          company_id: state.company.id,
+          employee_id: r.employee_id,
+          period_month: periodMonth,
+          base: r.base,
+          allowances: r.allowances,
+          overtime: r.overtime,
+          deductions: r.deductions,
+          gosi_employee: r.gosi_employee,
+          net: r.net,
+          status: 'draft' as const,
+          paid_at: null,
+        };
+      });
+
+    state.payslips = [...kept, ...next];
+    return state;
+  });
+}
+
+/** Approve or pay one payslip, only in the forward direction. */
+export function demoSetPayslipStatus(
+  id: string,
+  status: 'approved' | 'paid'
+): DemoState {
+  return updateDemo((state) => {
+    state.payslips = state.payslips.map((p) => {
+      if (p.id !== id) return p;
+      if (status === 'approved' && p.status !== 'draft') {
+        throw new Error('invalid_transition');
+      }
+      if (status === 'paid' && p.status !== 'approved') {
+        throw new Error('invalid_transition');
+      }
+      return {
+        ...p,
+        status,
+        paid_at: status === 'paid' ? new Date().toISOString() : p.paid_at,
+      };
+    });
+    return state;
+  });
+}
+
+export function demoApprovePayroll(periodMonth: string): DemoState {
+  return updateDemo((state) => {
+    state.payslips = state.payslips.map((p) =>
+      p.period_month === periodMonth && p.status === 'draft'
+        ? { ...p, status: 'approved' as const }
+        : p
+    );
+    return state;
+  });
+}
+
+export function demoPayPayroll(periodMonth: string): DemoState {
+  return updateDemo((state) => {
+    state.payslips = state.payslips.map((p) =>
+      p.period_month === periodMonth && p.status === 'approved'
+        ? { ...p, status: 'paid' as const, paid_at: new Date().toISOString() }
+        : p
+    );
+    return state;
+  });
+}
+
 /** Removes an employee from the company. The owner cannot go. */
 export function demoRemoveEmployee(id: string): DemoState {
   return updateDemo((state) => {

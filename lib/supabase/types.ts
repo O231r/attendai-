@@ -580,6 +580,28 @@ export interface Database {
         };
         Returns: Database['public']['Tables']['leave_requests']['Row'];
       };
+      save_payroll_draft: {
+        Args: {
+          p_period: string;
+          p_rows: Json;
+        };
+        Returns: number;
+      };
+      set_payslip_status: {
+        Args: {
+          p_id: string;
+          p_status: string;
+        };
+        Returns: undefined;
+      };
+      approve_payroll: {
+        Args: { p_period: string };
+        Returns: number;
+      };
+      pay_payroll: {
+        Args: { p_period: string };
+        Returns: number;
+      };
       current_company_id: {
         Args: Record<string, never>;
         Returns: string | null;

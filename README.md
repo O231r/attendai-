@@ -67,6 +67,29 @@ Photos work here too: upload a profile picture on
 profile**. Images are downscaled in the browser and kept in
 the browser, so no file is uploaded anywhere.
 
+### Run payroll in the demo
+
+**Manager Demo → Payroll** opens on last month:
+
+1. Review the amounts — each one is computed live from
+   that month's attendance, leave and overtime. Nothing is
+   saved yet.
+2. **Generate draft** stores the run.
+3. **Approve drafts**, then **Mark approved as paid**.
+4. Press **Payslip** on any row for the bilingual
+   Arabic + English payslip, then **Print / Save PDF**.
+   The browser's print dialog produces a real PDF.
+5. **Export to Excel** downloads a UTF-8 CSV that Excel
+   opens with Arabic intact.
+
+Press **Generate draft** again after changing something:
+drafts update, but approved and paid amounts never move.
+That is enforced by `007_payroll.sql`, not just the UI.
+
+**Reports** has seven tables (daily and monthly
+attendance, lateness, leave, overtime, contract expiry,
+payroll). Each prints to PDF and exports to CSV.
+
 ## Quick start — Live Mode (Supabase)
 
 ### 1. Create a Supabase project
@@ -78,7 +101,7 @@ Settings → API.
 ### 2. Apply the database migrations
 
 In Supabase SQL Editor, run these files **in order**
-(copy-paste each file's full contents). All six are
+(copy-paste each file's full contents). All seven are
 safe to re-run:
 
 1. `supabase/migrations/001_schema.sql`
@@ -95,6 +118,10 @@ safe to re-run:
    publication so the dashboard updates itself (FR-6.1).
    Without it the socket connects, the UI says
    "live", and nothing ever arrives.
+7. `supabase/migrations/007_payroll.sql` — the payroll
+   state machine (`draft → approved → paid`). Approved
+   and paid amounts can never be rewritten by a
+   re-run (FR-9.1).
 
 (Optional reference data: `supabase/seed.sql`.)
 
@@ -195,6 +222,17 @@ recommended flow for Supabase + Vercel.
   that the **device owner** passed their phone's
   biometric (Face ID / fingerprint). That is the
   intended design — see ATTENDAI_SPEC.md Section 5.2.
+- **Payroll is a review before a write.** Every amount is
+  computed live from the month's attendance and leave;
+  nothing is stored until you press *Generate draft*.
+  Approved and paid payslips can never be rewritten by a
+  re-run (`007_payroll.sql`).
+- **Payslip PDF is bilingual** (Arabic + English) and is
+  produced through the browser's print dialog — *Print /
+  Save PDF* on any payslip. Arabic shaping is handled by
+  the browser, which is what makes the output correct.
+- **Excel export is UTF-8 CSV** with a BOM, so Excel reads
+  Arabic correctly. Export is on both Payroll and Reports.
 - **Labor-law disclaimer:** defaults reflect the Saudi
   Labor Law as commonly applied; verify against
   current regulations (Section 7).
@@ -207,7 +245,7 @@ app/api/             health, invite, attendance/check-in|check-out, breaks/start
 components/          ui (shadcn-style), layout (shells), home, dashboard, …
 i18n/                routing.ts (defineRouting) + request.ts (getRequestConfig)
 lib/                 auth, data (live + demo), demo (store + seed), supabase (clients + types)
-supabase/migrations/ 001 schema, 002 functions/RPCs, 003 RLS
+supabase/migrations/ 001 schema … 007 payroll (001–003 core, 004 media, 005 biometrics, 006 realtime, 007 payroll)
 messages/            en.json, ar.json
 tests/               Vitest unit tests
 e2e/                 Playwright specs
@@ -227,7 +265,7 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 | `/{locale}/me/shifts` | employee | Own shift list |
 | `/{locale}/me/profile` | employee | Profile, contract, payslips |
 | `/{locale}/dashboard` | manager/owner | Tiles, who's here, alerts, pending leave decisions |
-| `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (`payroll`/`reports` show Phase-4 placeholders) |
+| `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (payroll run, reports, contracts, finance, settings) |
 
 ## Database rules worth knowing
 

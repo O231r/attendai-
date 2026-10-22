@@ -326,6 +326,62 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     // Khalid: assigned but never checked in → absent (derived in views)
   ];
 
+  // Structured history for payroll and the reports.
+  //
+  // The hand-written rows above describe *today*; payroll needs a
+  // whole month of days. Generated rather than typed so the demo
+  // shows a believable attendance rate, and deterministic so two
+  // visits on the same day produce the same figures. Weekends are
+  // Fri/Sat, matching the seeded company.
+  //
+  // The window starts on the 1st of last month, not "40 days back":
+  // payroll defaults to the previous month, and a partial window
+  // would show the first days of it as unexplained absences.
+  const historyStart = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+  historyStart.setUTCMonth(historyStart.getUTCMonth() - 1);
+  const historyStartIso = historyStart.toISOString().slice(0, 10);
+
+  for (const [index, employee] of employees.entries()) {
+    if (employee.status !== 'active') continue;
+
+    for (let offset = -1; ; offset -= 1) {
+      const date = dateInputFromNow(offset);
+      if (date < historyStartIso) break;
+
+      const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+      if (day === 5 || day === 6) continue;
+
+      // One absence per employee roughly every two weeks.
+      const absent = ((offset + index * 3) % 13 + 13) % 13 === 0;
+      if (absent) continue;
+
+      const late = ((offset + index) % 9 + 9) % 9 === 0;
+      const overtime = ((offset + index) % 7 + 7) % 7 === 0;
+
+      attendance.push({
+        id: demoId(),
+        company_id: companyId,
+        employee_id: employee.id,
+        work_date: date,
+        check_in_at: new Date(
+          `${date}T${late ? '08:25' : '08:00'}:00`
+        ).toISOString(),
+        check_out_at: new Date(`${date}T17:00:00`).toISOString(),
+        method: 'gps',
+        lat: 24.7136,
+        lng: 46.6753,
+        accuracy_m: 12,
+        distance_m: 15,
+        status: late ? 'late' : 'present',
+        late_minutes: late ? 25 : 0,
+        // A weekly longer day gives the overtime report something
+        // to show.
+        worked_minutes: overtime ? 540 : 480,
+        notes: null,
+      });
+    }
+  }
+
   const breaks: BreakRow[] = [
     {
       id: demoId(),

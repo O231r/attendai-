@@ -455,6 +455,93 @@ async function managerFlow(browser) {
     await waitForText(page, /contract updated|تم تحديث العقد/i, 15000);
   });
 
+  await check('manager: generates a payroll draft', async () => {
+    await page.goto(`${BASE}/en/payroll`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /(re)?generate draft/i })
+      .first()
+      .click();
+    await waitForText(page, /draft saved|تم حفظ المسودة/i, 15000);
+    await noErrorToast(page, 'generate payroll');
+  });
+
+  await check('manager: approves and pays the run', async () => {
+    await page
+      .getByRole('button', { name: /approve drafts/i })
+      .first()
+      .click();
+    await waitForText(page, /approved\.|تم الاعتماد/i, 15000);
+    await noErrorToast(page, 'approve payroll');
+
+    await page
+      .getByRole('button', { name: /mark approved as paid/i })
+      .first()
+      .click();
+    await waitForText(page, /marked as paid|تم التعليم كمدفوع/i, 15000);
+    await noErrorToast(page, 'pay payroll');
+  });
+
+  await check('manager: opens a bilingual payslip', async () => {
+    await page
+      .getByRole('button', { name: /^payslip$/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: /payslip/i });
+    await dialog.waitFor({ timeout: 8000 });
+    // Both languages must be on the document, not just the UI locale.
+    await waitForText(page, /قسيمة الراتب/, 8000);
+    await waitForText(page, /Net pay|صافي الراتب/i, 8000);
+    await page.getByRole('button', { name: /^close$/i }).first().click();
+    await dialog.waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+  });
+
+  await check('manager: exports payroll to CSV', async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 10000 }),
+      page
+        .getByRole('button', { name: /export to excel/i })
+        .first()
+        .click(),
+    ]);
+    if (!download.suggestedFilename().endsWith('.csv')) {
+      throw new Error(
+        `expected a .csv download, got ${download.suggestedFilename()}`
+      );
+    }
+  });
+
+  await check('manager: switches every report', async () => {
+    await page.goto(`${BASE}/en/reports`, { waitUntil: 'networkidle' });
+    for (const name of [
+      /daily attendance/i,
+      /monthly attendance/i,
+      /lateness/i,
+      /leave summary/i,
+      /overtime/i,
+      /contract expiry/i,
+      /payroll summary/i,
+    ]) {
+      await page.getByRole('button', { name }).first().click();
+      await page.waitForTimeout(300);
+      await noErrorToast(page, `report ${name}`);
+    }
+    const rows = await page.locator('#report-print tbody tr').count();
+    if (rows === 0) throw new Error('payroll report rendered no rows');
+  });
+
+  await check('manager: exports a report to CSV', async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 10000 }),
+      page
+        .getByRole('button', { name: /export to excel/i })
+        .first()
+        .click(),
+    ]);
+    if (!download.suggestedFilename().endsWith('.csv')) {
+      throw new Error('report export did not produce a CSV file');
+    }
+  });
+
   await check('manager: navigates every sidebar item', async () => {
     for (const [name, expect] of [
       ['Dashboard', /Present now|الحاضرون الآن/i],

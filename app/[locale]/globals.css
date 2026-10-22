@@ -58,3 +58,34 @@
     min-height: 44px;
   }
 }
+
+/* Print: payslips and reports (FR-9.2, FR-5.10).
+   Only the marked area survives; the app shell, sidebar and
+   buttons are hidden. The browser's "Save as PDF" then produces a
+   clean A4 document with correct Arabic shaping. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #payslip-print,
+  #payslip-print *,
+  #report-print,
+  #report-print * {
+    visibility: visible;
+  }
+  #payslip-print,
+  #report-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+  }
+  .print-hide {
+    display: none !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+}

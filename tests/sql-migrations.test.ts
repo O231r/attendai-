@@ -34,6 +34,10 @@ const realtime = readFileSync(
   'supabase/migrations/006_realtime.sql',
   'utf8'
 );
+const payrollSql = readFileSync(
+  'supabase/migrations/007_payroll.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -168,6 +172,7 @@ beforeAll(async () => {
   await exec(storage);
   await exec(biometrics);
   await exec(realtime);
+  await exec(payrollSql);
 }, 120_000);
 
 afterAll(async () => {
@@ -219,6 +224,10 @@ describe('migrations apply cleanly', () => {
       'decide_leave',
       'guard_employee_update',
       'guard_leave_insert',
+      'save_payroll_draft',
+      'set_payslip_status',
+      'approve_payroll',
+      'pay_payroll',
     ]) {
       expect(names).toContain(f);
     }
@@ -227,7 +236,7 @@ describe('migrations apply cleanly', () => {
   it('can be applied twice without error (idempotent)', async () => {
     // Omar pastes these by hand and will re-paste after a fix;
     // a second run must not blow up on "already exists".
-    for (const sql of [schema, functions, rls, storage, biometrics, realtime]) {
+    for (const sql of [schema, functions, rls, storage, biometrics, realtime, payrollSql]) {
       await expect(exec(sql)).resolves.toBeUndefined();
     }
   });
@@ -1219,5 +1228,222 @@ describe('biometrics (FR-2.3)', () => {
     await expect(
       sql(`select consume_webauthn_challenge('${EMP_ID}', 'verify')`)
     ).rejects.toThrow();
+  });
+});
+describe('payroll (FR-9.1, FR-9.2)', () => {
+  const PERIOD = '2026-01-01';
+
+  beforeAll(async () => {
+    // The owner row created by the signup trigger has no company_id
+    // in this fixture only by accident of ordering; read it back.
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    expect(rows[0].company_id).toBeTruthy();
+
+    await exec(`
+      delete from payslips;
+    `);
+
+    // guard_employee_update() checks is_manager(), which reads the
+    // session GUC — act as the owner for a salary edit.
+    await exec(
+      `select set_config('request.jwt.claim.sub', '${OWNER_ID}', false)`
+    );
+    await exec(`
+      update employees
+        set base_salary = 6000,
+            housing_allowance = 1500,
+            transport_allowance = 500
+      where id in ('${EMP_ID}', '${EMP2_ID}');
+    `);
+    await exec(`select set_config('request.jwt.claim.sub', '', false)`);
+  });
+
+  const row = (employeeId: string, net: number) => ({
+    employee_id: employeeId,
+    base: 6000,
+    allowances: 2000,
+    overtime: 0,
+    deductions: 0,
+    gosi_employee: 731.25,
+    net,
+  });
+
+  it('saves a draft for each employee', async () => {
+    const count = await asUser(OWNER_ID, async () => {
+      const result = await sql<{ save_payroll_draft: number }>(
+        `select save_payroll_draft(
+           '${PERIOD}',
+           '${JSON.stringify([row(EMP_ID, 7268.75), row(EMP2_ID, 7268.75)])}'::jsonb
+         )`
+      );
+      return result[0].save_payroll_draft;
+    });
+    expect(count).toBe(2);
+
+    const rows = await sql<{ status: string; net: string; company_id: string }>(
+      `select status, net, company_id from payslips
+       where period_month = '${PERIOD}' order by employee_id`
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.status === 'draft')).toBe(true);
+    const owner = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    expect(rows.every((r) => r.company_id === owner[0].company_id)).toBe(true);
+  });
+
+  it('refuses a period that is not the first of the month', async () => {
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `select save_payroll_draft('2026-01-15', '${JSON.stringify([
+              row(EMP_ID, 1),
+            ])}'::jsonb)`
+          ),
+        'period_not_month_start'
+      )
+    );
+  });
+
+  it('refuses an employee from another company', async () => {
+    // Create a second tenant through the signup trigger.
+    await exec(`
+      insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+      values (
+        '77777777-1111-4111-8111-111111111111', 'other@test.sa',
+        '{"full_name":"Other","company_name":"Other Co","role":"owner"}'::jsonb,
+        now()
+      );
+    `);
+    const other = await sql<{ id: string }>(
+      `select id from employees where email = 'other@test.sa'`
+    );
+
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `select save_payroll_draft('${PERIOD}', '${JSON.stringify([
+              row(other[0].id, 1),
+            ])}'::jsonb)`
+          ),
+        'employee_not_in_company'
+      )
+    );
+  });
+
+  it('updates a draft but never rewrites an approved amount', async () => {
+    // Approve one row, leave the other as a draft.
+    await asUser(OWNER_ID, () => sql(`select approve_payroll('${PERIOD}')`));
+
+    // Re-run with a different net for both.
+    await asUser(OWNER_ID, () =>
+      sql(
+        `select save_payroll_draft('${PERIOD}', '${JSON.stringify([
+          row(EMP_ID, 9999),
+          row(EMP2_ID, 8888),
+        ])}'::jsonb)`
+      )
+    );
+
+    const rows = await sql<{ employee_id: string; status: string; net: string }>(
+      `select employee_id, status, net from payslips
+       where period_month = '${PERIOD}' order by employee_id`
+    );
+    // Both were approved, so neither amount may move.
+    expect(rows.every((r) => r.status === 'approved')).toBe(true);
+    expect(rows.every((r) => Number(r.net) === 7268.75)).toBe(true);
+  });
+
+  it('pays approved rows and leaves drafts alone', async () => {
+    // Put one row back to draft by deleting and re-saving it.
+    await exec(`delete from payslips where employee_id = '${EMP2_ID}'`);
+    await asUser(OWNER_ID, () =>
+      sql(
+        `select save_payroll_draft('${PERIOD}', '${JSON.stringify([
+          row(EMP_ID, 7268.75),
+          row(EMP2_ID, 7268.75),
+        ])}'::jsonb)`
+      )
+    );
+
+    const paid = await asUser(OWNER_ID, async () => {
+      const result = await sql<{ pay_payroll: number }>(
+        `select pay_payroll('${PERIOD}')`
+      );
+      return result[0].pay_payroll;
+    });
+    expect(paid).toBe(1);
+
+    const rows = await sql<{ employee_id: string; status: string; paid_at: string | null }>(
+      `select employee_id, status, paid_at from payslips
+       where period_month = '${PERIOD}' order by employee_id`
+    );
+    const byEmployee = new Map(rows.map((r) => [r.employee_id, r]));
+    expect(byEmployee.get(EMP_ID)!.status).toBe('paid');
+    expect(byEmployee.get(EMP_ID)!.paid_at).toBeTruthy();
+    expect(byEmployee.get(EMP2_ID)!.status).toBe('draft');
+    expect(byEmployee.get(EMP2_ID)!.paid_at).toBeNull();
+  });
+
+  it('refuses to jump a draft straight to paid', async () => {
+    const draftRows = await sql<{ id: string }>(
+      `select id from payslips where employee_id = '${EMP2_ID}'`
+    );
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `select set_payslip_status('${draftRows[0].id}', 'paid')`
+          ),
+        'invalid_transition'
+      )
+    );
+  });
+
+  it('refuses to move a paid payslip backwards', async () => {
+    const paidRows = await sql<{ id: string }>(
+      `select id from payslips where employee_id = '${EMP_ID}'`
+    );
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `select set_payslip_status('${paidRows[0].id}', 'approved')`
+          ),
+        'invalid_transition'
+      )
+    );
+  });
+
+  it('deletes drafts that are no longer in the run', async () => {
+    await asUser(OWNER_ID, () =>
+      sql(
+        `select save_payroll_draft('${PERIOD}', '${JSON.stringify([
+          row(EMP_ID, 7268.75),
+        ])}'::jsonb)`
+      )
+    );
+    const rows = await sql<{ employee_id: string; status: string }>(
+      `select employee_id, status from payslips where period_month = '${PERIOD}'`
+    );
+    // EMP_ID is paid (kept as history); EMP2_ID was a draft and is gone.
+    expect(rows.map((r) => r.employee_id)).toEqual([EMP_ID]);
+    expect(rows[0].status).toBe('paid');
+  });
+
+  it('refuses a non-manager', async () => {
+    await asUser(EMP_ID, () =>
+      expectError(
+        () =>
+          sql(
+            `select save_payroll_draft('${PERIOD}', '[]'::jsonb)`
+          ),
+        'forbidden'
+      )
+    );
   });
 });
