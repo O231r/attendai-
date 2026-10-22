@@ -147,6 +147,10 @@ export function PayrollView({
         deductions: d.deductions,
         gosi_employee: d.gosiEmployee,
         net: d.net,
+        present_days: d.presentDays,
+        absent_days: d.absentDays,
+        unpaid_leave_days: d.unpaidLeaveDays,
+        overtime_hours: d.overtimeHours,
       }));
 
       if (mode === 'demo') {

@@ -106,6 +106,8 @@ export function DemoMyProfile() {
       contracts={selectDemoMyContracts(state)}
       payslips={selectDemoMyPayslips(state)}
       locale={locale}
+      companyName={state.company.name}
+      companyNameAr={state.company.name_ar}
     />
   );
 }

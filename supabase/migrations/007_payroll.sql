@@ -13,6 +13,16 @@
 
 begin;
 
+-- The payslip is a snapshot, not a view. Once an employee is paid,
+-- the day counts that produced the amount must not change when the
+-- attendance table is edited later. Storing them also lets the
+-- employee's own copy explain its arithmetic.
+alter table payslips
+  add column if not exists present_days int not null default 0,
+  add column if not exists absent_days int not null default 0,
+  add column if not exists unpaid_leave_days int not null default 0,
+  add column if not exists overtime_hours numeric(6,2) not null default 0;
+
 ---------------------------------------------------------------------------
 -- save_payroll_draft(period, rows)
 --
@@ -50,7 +60,11 @@ begin
     coalesce((r->>'overtime')::numeric, 0) as overtime,
     coalesce((r->>'deductions')::numeric, 0) as deductions,
     coalesce((r->>'gosi_employee')::numeric, 0) as gosi_employee,
-    coalesce((r->>'net')::numeric, 0) as net
+    coalesce((r->>'net')::numeric, 0) as net,
+    coalesce((r->>'present_days')::int, 0) as present_days,
+    coalesce((r->>'absent_days')::int, 0) as absent_days,
+    coalesce((r->>'unpaid_leave_days')::int, 0) as unpaid_leave_days,
+    coalesce((r->>'overtime_hours')::numeric, 0) as overtime_hours
   from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) r;
 
   -- A manager may only write payslips for their own employees. The
@@ -68,11 +82,14 @@ begin
 
   insert into payslips (
     company_id, employee_id, period_month,
-    base, allowances, overtime, deductions, gosi_employee, net, status
+    base, allowances, overtime, deductions, gosi_employee, net,
+    present_days, absent_days, unpaid_leave_days, overtime_hours,
+    status
   )
   select
     v_company, r.employee_id, p_period,
     r.base, r.allowances, r.overtime, r.deductions, r.gosi_employee, r.net,
+    r.present_days, r.absent_days, r.unpaid_leave_days, r.overtime_hours,
     'draft'
   from _payroll_rows r
   on conflict (employee_id, period_month) do update
@@ -81,7 +98,11 @@ begin
         overtime = excluded.overtime,
         deductions = excluded.deductions,
         gosi_employee = excluded.gosi_employee,
-        net = excluded.net
+        net = excluded.net,
+        present_days = excluded.present_days,
+        absent_days = excluded.absent_days,
+        unpaid_leave_days = excluded.unpaid_leave_days,
+        overtime_hours = excluded.overtime_hours
     where payslips.status = 'draft'
       and payslips.company_id = v_company;
 

@@ -533,7 +533,8 @@
     "photoHint": "JPG or PNG. It is resized to 256×256 automatically.",
     "photoUpdated": "Profile photo updated",
     "photoRemoved": "Profile photo removed",
-    "close": "Close"
+    "close": "Close",
+    "payslipPdf": "Payslip PDF"
   },
   "notifications": {
     "title": "Notifications",

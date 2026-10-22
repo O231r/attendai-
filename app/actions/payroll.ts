@@ -22,6 +22,10 @@ const DraftRow = z.object({
   deductions: z.number().finite().min(0),
   gosi_employee: z.number().finite().min(0),
   net: z.number().finite(),
+  present_days: z.number().int().min(0).max(31),
+  absent_days: z.number().int().min(0).max(31),
+  unpaid_leave_days: z.number().int().min(0).max(31),
+  overtime_hours: z.number().finite().min(0).max(744),
 });
 
 function refresh(): void {

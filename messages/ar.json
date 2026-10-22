@@ -533,7 +533,8 @@
     "photoHint": "JPG أو PNG. يتم تصغيرها تلقائياً إلى 256×256.",
     "photoUpdated": "تم تحديث الصورة الشخصية",
     "photoRemoved": "تم إزالة الصورة الشخصية",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "payslipPdf": "����� ������ PDF"
   },
   "notifications": {
     "title": "الإشعارات",

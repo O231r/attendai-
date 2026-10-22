@@ -411,6 +411,10 @@ export interface Database {
           deductions: number | null;
           gosi_employee: number | null;
           net: number | null;
+          present_days: number;
+          absent_days: number;
+          unpaid_leave_days: number;
+          overtime_hours: number;
           status: 'draft' | 'approved' | 'paid' | null;
           paid_at: string | null;
         };
@@ -425,6 +429,10 @@ export interface Database {
           deductions?: number | null;
           gosi_employee?: number | null;
           net?: number | null;
+          present_days?: number;
+          absent_days?: number;
+          unpaid_leave_days?: number;
+          overtime_hours?: number;
           status?: 'draft' | 'approved' | 'paid' | null;
           paid_at?: string | null;
         };
@@ -439,6 +447,10 @@ export interface Database {
           deductions?: number | null;
           gosi_employee?: number | null;
           net?: number | null;
+          present_days?: number;
+          absent_days?: number;
+          unpaid_leave_days?: number;
+          overtime_hours?: number;
           status?: 'draft' | 'approved' | 'paid' | null;
           paid_at?: string | null;
         };

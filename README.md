@@ -79,6 +79,8 @@ the browser, so no file is uploaded anywhere.
 4. Press **Payslip** on any row for the bilingual
    Arabic + English payslip, then **Print / Save PDF**.
    The browser's print dialog produces a real PDF.
+   Employees get the same document from **Profile →
+   Payslip PDF**.
 5. **Export to Excel** downloads a UTF-8 CSV that Excel
    opens with Arabic intact.
 

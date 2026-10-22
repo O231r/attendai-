@@ -2,6 +2,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
+  getCompany,
   getMyContracts,
   getMyPayslips,
   getMyProfile,
@@ -34,12 +35,15 @@ export default async function ProfilePage({
   }
 
   try {
-    const [profile, contracts, payslips] = await Promise.all([
-      getMyProfile(),
+    const profile = await getMyProfile();
+    if (!profile) throw new Error('profile_missing');
+
+    const [company, contracts, payslips] = await Promise.all([
+      profile.company_id ? getCompany(profile.company_id) : null,
       getMyContracts(),
       getMyPayslips(),
     ]);
-    if (!profile) throw new Error('profile_missing');
+
     return (
       <ProfileView
         mode="live"
@@ -47,6 +51,8 @@ export default async function ProfilePage({
         contracts={contracts}
         payslips={payslips}
         locale={activeLocale}
+        companyName={company?.name ?? ''}
+        companyNameAr={company?.name_ar ?? null}
       />
     );
   } catch (e) {

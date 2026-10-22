@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   mergePayroll,
   payrollCounts,
+  rowFromPayslip,
   rowTotals,
 } from '@/lib/payroll/rows';
 import type { PayslipDraft } from '@/lib/payroll/calculate';
@@ -42,6 +43,10 @@ function saved(over: Partial<Payslip> = {}): Payslip {
     deductions: 0,
     gosi_employee: 731.25,
     net: 7268.75,
+    present_days: 21,
+    absent_days: 0,
+    unpaid_leave_days: 0,
+    overtime_hours: 0,
     status: 'draft',
     paid_at: null,
     ...over,
@@ -109,6 +114,22 @@ describe('merging computed drafts with stored payslips', () => {
     expect(rows[0].status).toBe('none');
   });
 
+  it('keeps the stored day counts on a signed-off payslip', () => {
+    const stored = saved({
+      status: 'paid',
+      present_days: 20,
+      absent_days: 1,
+      overtime_hours: 3.5,
+    });
+    const [row] = mergePayroll(
+      [draft({ presentDays: 22, absentDays: 0, overtimeHours: 0 })],
+      [stored]
+    );
+    expect(row.presentDays).toBe(20);
+    expect(row.absentDays).toBe(1);
+    expect(row.overtimeHours).toBe(3.5);
+  });
+
   it('names a saved-only row from the employee list when given one', () => {
     const stored = saved({
       id: 'old-slip',
@@ -132,6 +153,27 @@ describe('merging computed drafts with stored payslips', () => {
       []
     );
     expect(rows.map((r) => r.employeeName)).toEqual(['Ahmed', 'Zaid']);
+  });
+});
+
+describe('rowFromPayslip', () => {
+  it('carries the stored snapshot into the dialog row', () => {
+    const row = rowFromPayslip(
+      saved({
+        status: 'paid',
+        present_days: 19,
+        absent_days: 2,
+        overtime_hours: 3,
+        paid_at: '2026-11-01T00:00:00Z',
+      }),
+      'Ahmed Saleh'
+    );
+    expect(row.status).toBe('paid');
+    expect(row.presentDays).toBe(19);
+    expect(row.absentDays).toBe(2);
+    expect(row.overtimeHours).toBe(3);
+    expect(row.net).toBe(7268.75);
+    expect(row.paidAt).toBe('2026-11-01T00:00:00Z');
   });
 });
 

@@ -1268,6 +1268,10 @@ describe('payroll (FR-9.1, FR-9.2)', () => {
     deductions: 0,
     gosi_employee: 731.25,
     net,
+    present_days: 20,
+    absent_days: 1,
+    unpaid_leave_days: 0,
+    overtime_hours: 4.5,
   });
 
   it('saves a draft for each employee', async () => {
@@ -1282,12 +1286,24 @@ describe('payroll (FR-9.1, FR-9.2)', () => {
     });
     expect(count).toBe(2);
 
-    const rows = await sql<{ status: string; net: string; company_id: string }>(
-      `select status, net, company_id from payslips
+    const rows = await sql<{
+      status: string;
+      net: string;
+      company_id: string;
+      present_days: number;
+      absent_days: number;
+      overtime_hours: string;
+    }>(
+      `select status, net, company_id, present_days, absent_days, overtime_hours
+       from payslips
        where period_month = '${PERIOD}' order by employee_id`
     );
     expect(rows).toHaveLength(2);
     expect(rows.every((r) => r.status === 'draft')).toBe(true);
+    // The day counts are part of the snapshot, not recomputed later.
+    expect(rows[0].present_days).toBe(20);
+    expect(rows[0].absent_days).toBe(1);
+    expect(Number(rows[0].overtime_hours)).toBe(4.5);
     const owner = await sql<{ company_id: string }>(
       `select company_id from employees where id = '${OWNER_ID}'`
     );

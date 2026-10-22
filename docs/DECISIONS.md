@@ -333,6 +333,13 @@ left open by the spec and are recorded here.
     every change would otherwise be a server round trip.
     The builders return raw ISO dates and numbers; the view
     formats for the screen, the CSV stays machine-readable.
+50. **A payslip is a snapshot, not a view.** The day counts
+    (present, absent, unpaid leave, overtime hours) are
+    stored with the money. Recomputing them later would let
+    a paid payslip change its own explanation when history
+    is edited, and would make the employee's copy disagree
+    with the manager's. Employees also print their own
+    payslip from **Profile**.
 
 ## Known Phase 1 limitations (by design)
 

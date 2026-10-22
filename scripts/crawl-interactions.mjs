@@ -153,6 +153,25 @@ async function employeeFlow(browser) {
     }
   });
 
+  await check('employee: opens their own payslip', async () => {
+    // Navigate explicitly: the tab loop above waits for the word
+    // "Profile", which the sidebar itself contains, so it can finish
+    // before the profile screen has rendered.
+    await page.goto(`${BASE}/en/me/profile`, { waitUntil: 'networkidle' });
+    await waitForText(page, /payslip/i, 10000);
+    const button = page
+      .getByRole('button', { name: /payslip pdf/i })
+      .first();
+    if ((await button.count()) === 0) {
+      throw new Error('payslip button missing on the employee profile');
+    }
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: /payslip/i });
+    await dialog.waitFor({ timeout: 8000 });
+    await waitForText(page, /قسيمة الراتب/, 8000);
+    await page.getByRole('button', { name: /^close$/i }).first().click();
+  });
+
   await check('employee: language switch to Arabic', async () => {
     await page.getByLabel('Language').click();
     await page.getByRole('button', { name: 'العربية', exact: true }).click();

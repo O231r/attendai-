@@ -513,6 +513,10 @@ export function demoGeneratePayroll(
     deductions: number;
     gosi_employee: number;
     net: number;
+    present_days: number;
+    absent_days: number;
+    unpaid_leave_days: number;
+    overtime_hours: number;
   }>
 ): DemoState {
   return updateDemo((state) => {
@@ -548,6 +552,10 @@ export function demoGeneratePayroll(
           deductions: r.deductions,
           gosi_employee: r.gosi_employee,
           net: r.net,
+          present_days: r.present_days,
+          absent_days: r.absent_days,
+          unpaid_leave_days: r.unpaid_leave_days,
+          overtime_hours: r.overtime_hours,
           status: 'draft' as const,
           paid_at: null,
         };

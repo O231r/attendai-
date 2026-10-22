@@ -347,6 +347,10 @@ describe('Demo payroll store (FR-9.1)', () => {
       deductions: 0,
       gosi_employee: 731.25,
       net,
+      present_days: 21,
+      absent_days: 0,
+      unpaid_leave_days: 0,
+      overtime_hours: 0,
     };
   }
 

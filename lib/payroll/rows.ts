@@ -82,6 +82,15 @@ export function mergePayroll(
       deductions: Number(existing.deductions ?? draft.deductions),
       gosiEmployee: Number(existing.gosi_employee ?? draft.gosiEmployee),
       net: Number(existing.net ?? draft.net),
+      // The day counts are part of the snapshot for the same reason
+      // the money is: a paid payslip must still explain itself if
+      // the attendance table changes afterwards.
+      overtimeHours: Number(existing.overtime_hours ?? draft.overtimeHours),
+      absentDays: existing.absent_days ?? draft.absentDays,
+      unpaidLeaveDays:
+        existing.unpaid_leave_days ?? draft.unpaidLeaveDays,
+      paidLeaveDays: draft.paidLeaveDays,
+      presentDays: existing.present_days ?? draft.presentDays,
       status: existing.status ?? 'draft',
       payslipId: existing.id,
       paidAt: existing.paid_at,
@@ -109,11 +118,11 @@ export function mergePayroll(
       deductions: Number(p.deductions ?? 0),
       gosiEmployee: Number(p.gosi_employee ?? 0),
       net: Number(p.net ?? 0),
-      overtimeHours: 0,
-      absentDays: 0,
-      unpaidLeaveDays: 0,
+      overtimeHours: Number(p.overtime_hours ?? 0),
+      absentDays: p.absent_days ?? 0,
+      unpaidLeaveDays: p.unpaid_leave_days ?? 0,
       paidLeaveDays: 0,
-      presentDays: 0,
+      presentDays: p.present_days ?? 0,
       warnings: [] as PayrollWarning[],
       status: p.status ?? 'draft',
       payslipId: p.id,
@@ -152,6 +161,39 @@ export function rowTotals(rows: PayrollRow[]): {
       net: 0,
     }
   );
+}
+
+/**
+ * Turn a stored payslip into a display row, for pages that only have
+ * the payslip (the employee's own profile) and not a computed draft.
+ * The day counts come from the stored snapshot, never from a
+ * recomputation, so an old payslip still explains itself.
+ */
+export function rowFromPayslip(
+  payslip: Payslip,
+  employeeName: string
+): PayrollRow {
+  return {
+    employeeId: payslip.employee_id,
+    employeeName,
+    periodMonth: payslip.period_month,
+    base: Number(payslip.base ?? 0),
+    allowances: Number(payslip.allowances ?? 0),
+    overtime: Number(payslip.overtime ?? 0),
+    deductions: Number(payslip.deductions ?? 0),
+    gosiEmployee: Number(payslip.gosi_employee ?? 0),
+    net: Number(payslip.net ?? 0),
+    overtimeHours: Number(payslip.overtime_hours ?? 0),
+    absentDays: payslip.absent_days ?? 0,
+    unpaidLeaveDays: payslip.unpaid_leave_days ?? 0,
+    paidLeaveDays: 0,
+    presentDays: payslip.present_days ?? 0,
+    warnings: [],
+    status: payslip.status ?? 'draft',
+    payslipId: payslip.id,
+    paidAt: payslip.paid_at,
+    stale: false,
+  };
 }
 
 /** Counts by status, for the review header. */

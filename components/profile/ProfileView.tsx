@@ -3,19 +3,24 @@
 /**
  * Employee profile (FR-7.2).
  */
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   CalendarDays,
   Camera,
   FileText,
   Landmark,
+  Printer,
   UserRound,
   Wallet,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
+import { PayslipDialog } from '@/components/payroll/PayslipDialog';
+import { rowFromPayslip } from '@/lib/payroll/rows';
 import {
   formatCurrency,
   formatDate,
@@ -28,16 +33,22 @@ export function ProfileView({
   contracts,
   payslips,
   locale,
+  companyName = '',
+  companyNameAr = null,
 }: {
   mode: 'demo' | 'live';
   profile: Employee;
   contracts: Contract[];
   payslips: Payslip[];
   locale: string;
+  companyName?: string;
+  companyNameAr?: string | null;
 }) {
   const t = useTranslations('profile');
   const tc = useTranslations('contracts');
   const tf = useTranslations('finance');
+  const tp = useTranslations('payroll');
+  const [openPayslip, setOpenPayslip] = useState<Payslip | null>(null);
 
   return (
     <div className="space-y-5">
@@ -210,8 +221,16 @@ export function ProfileView({
                     {formatCurrency(p.net ?? 0, locale)}
                   </span>
                   <Badge variant={p.status === 'paid' ? 'success' : 'default'}>
-                    {p.status}
+                    {tp(`statuses.${p.status ?? 'draft'}`)}
                   </Badge>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setOpenPayslip(p)}
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    {t('payslipPdf')}
+                  </Button>
                 </div>
               </li>
             ))}
@@ -223,6 +242,20 @@ export function ProfileView({
         {tf('sar')} · {t('salary')}:{' '}
         {formatCurrency(profile.base_salary ?? 0, locale)}
       </p>
+
+      <PayslipDialog
+        open={openPayslip !== null}
+        onClose={() => setOpenPayslip(null)}
+        row={
+          openPayslip
+            ? rowFromPayslip(openPayslip, profile.full_name ?? '—')
+            : null
+        }
+        locale={locale}
+        companyName={companyName}
+        companyNameAr={companyNameAr}
+        employee={profile}
+      />
     </div>
   );
 }
