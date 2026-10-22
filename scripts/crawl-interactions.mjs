@@ -210,6 +210,23 @@ async function managerFlow(browser) {
     await noErrorToast(page, 'leave reject');
   });
 
+  await check('manager: leave names and status filter', async () => {
+    await page.goto(`${BASE}/en/leaves`, { waitUntil: 'networkidle' });
+    const body = await page.locator('body').innerText();
+    if (/\b[0-9a-f]{8}…/.test(body)) {
+      throw new Error('leave list still shows truncated employee UUIDs');
+    }
+    const status = page.getByLabel(/^status$/i);
+    await status.selectOption('approved');
+    await page.waitForTimeout(400);
+    if ((await page.locator('main li').count()) === 0) {
+      throw new Error('approved leave filter rendered no rows');
+    }
+    await status.selectOption('pending');
+    await page.waitForTimeout(400);
+    await noErrorToast(page, 'leave status filter');
+  });
+
   await check('manager: add a bill', async () => {
     await page.goto(`${BASE}/en/finance`, { waitUntil: 'networkidle' });
     await page
@@ -262,6 +279,55 @@ async function managerFlow(browser) {
         await tab.click();
         await page.waitForTimeout(400);
       }
+    }
+  });
+
+  await check('manager: employee department and sort filters', async () => {
+    await page.goto(`${BASE}/en/employees`, { waitUntil: 'networkidle' });
+    const profileButtons = page.getByRole('button', { name: /view profile/i });
+    const before = await profileButtons.count();
+    const department = page.getByLabel(/^department$/i);
+    const options = await department
+      .locator('option')
+      .evaluateAll((opts) => opts.map((o) => o.value));
+    if (options.length > 1) {
+      await department.selectOption(options[1]);
+      await page.waitForTimeout(400);
+      const after = await profileButtons.count();
+      if (after >= before) {
+        throw new Error(
+          `department filter did not narrow the list (${before} -> ${after})`
+        );
+      }
+      await department.selectOption('all');
+    }
+
+    const firstRow = page.locator('main li').first();
+    const firstBefore = await firstRow.innerText();
+    await page.getByLabel(/^sort by$/i).selectOption('nameDesc');
+    await page.waitForTimeout(400);
+    const firstAfter = await page.locator('main li').first().innerText();
+    if (firstBefore === firstAfter) {
+      throw new Error('name sort did not change the first row');
+    }
+  });
+
+  await check('manager: filters today’s attendance', async () => {
+    await page.goto(`${BASE}/en/attendance`, { waitUntil: 'networkidle' });
+    const rows = page.locator('main ul.divide-y > li');
+    const before = await rows.count();
+    if (before === 0) return;
+    const search = page.getByPlaceholder(/search employees/i);
+    await search.fill('zzzz-no-such-person');
+    await page.waitForTimeout(400);
+    if ((await rows.count()) !== 0) {
+      throw new Error('attendance search did not clear the list');
+    }
+    await search.fill('');
+    await page.getByLabel(/^status$/i).selectOption('present');
+    await page.waitForTimeout(400);
+    if ((await rows.count()) === 0) {
+      throw new Error('present filter rendered no rows');
     }
   });
 
@@ -474,6 +540,42 @@ async function managerFlow(browser) {
     await waitForText(page, /contract updated|تم تحديث العقد/i, 15000);
   });
 
+  await check('manager: filters and sorts payroll', async () => {
+    await page.goto(`${BASE}/en/payroll`, { waitUntil: 'networkidle' });
+    const rows = page.locator('tbody tr');
+    const before = await rows.count();
+    if (before < 2) throw new Error(`payroll rendered ${before} rows`);
+
+    const search = page.getByPlaceholder(/search employees/i);
+    await search.fill('zzzz-no-such-person');
+    await page.waitForTimeout(400);
+    if ((await rows.count()) !== 0) {
+      throw new Error('payroll search did not clear the table');
+    }
+    await search.fill('');
+
+    await page.getByLabel(/^status$/i).selectOption('paid');
+    await page.waitForTimeout(400);
+    const paidRows = await rows.count();
+    await page.getByLabel(/^status$/i).selectOption('none');
+    await page.waitForTimeout(400);
+    const notGeneratedRows = await rows.count();
+    if (paidRows === before && notGeneratedRows === before) {
+      throw new Error('status filter did not change the payroll table');
+    }
+    await page.getByLabel(/^status$/i).selectOption('all');
+
+    await page.getByLabel(/^sort by$/i).selectOption('netDesc');
+    await page.waitForTimeout(400);
+    const nets = await page
+      .locator('tbody tr td:nth-child(7)')
+      .allInnerTexts();
+    const values = nets.map((text) => Number(text.replace(/[^\d.]/g, '')));
+    if (values.length > 1 && values[0] < values[1]) {
+      throw new Error('net sort is not descending');
+    }
+  });
+
   await check('manager: generates a payroll draft', async () => {
     await page.goto(`${BASE}/en/payroll`, { waitUntil: 'networkidle' });
     await page
@@ -546,6 +648,35 @@ async function managerFlow(browser) {
     }
     const rows = await page.locator('#report-print tbody tr').count();
     if (rows === 0) throw new Error('payroll report rendered no rows');
+  });
+
+  await check('manager: filters and sorts a report', async () => {
+    await page.goto(`${BASE}/en/reports`, { waitUntil: 'networkidle' });
+    const rows = page.locator('#report-print tbody tr');
+    const before = await rows.count();
+    const employee = page.getByLabel(/^employee$/i);
+    const options = await employee
+      .locator('option')
+      .evaluateAll((opts) => opts.map((o) => o.value));
+    if (options.length < 2) throw new Error('no employee options in reports');
+    await employee.selectOption(options[1]);
+    await page.waitForTimeout(400);
+    const after = await rows.count();
+    if (after >= before) {
+      throw new Error(`employee filter did not narrow the report (${before} -> ${after})`);
+    }
+
+    await employee.selectOption('all');
+    const header = page.getByRole('button', { name: /^present$/i }).first();
+    await header.click();
+    await page.waitForTimeout(300);
+    const ascending = await rows.first().innerText();
+    await header.click();
+    await page.waitForTimeout(300);
+    const descending = await rows.first().innerText();
+    if (ascending === descending) {
+      throw new Error('column sort did not change the first row');
+    }
   });
 
   await check('manager: exports a report to CSV', async () => {

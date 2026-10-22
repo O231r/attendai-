@@ -10,12 +10,18 @@
  */
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { FileText, Pencil, Plus } from 'lucide-react';
+import { FileText, Pencil, Plus, SearchX } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Avatar } from '@/components/shared/Avatar';
+import {
+  FilterBar,
+  FilterField,
+  SearchField,
+} from '@/components/shared/FilterControls';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
 import { useDemo } from '@/lib/demo/context';
 import { derivedStatus, probationEndDate } from '@/lib/contracts/rules';
@@ -42,9 +48,15 @@ export function ContractsView({
   serverEmployees?: Employee[];
 }) {
   const t = useTranslations('contracts');
+  const tc = useTranslations('common');
   const { demo } = useDemo();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'expiring' | 'expired' | 'terminated'
+  >('all');
+  const [sort, setSort] = useState<'name' | 'endSoon' | 'endLate'>('name');
 
   const contracts = mode === 'demo' && demo ? demo.contracts : serverContracts;
   const employees = mode === 'demo' && demo ? demo.employees : serverEmployees;
@@ -53,26 +65,104 @@ export function ContractsView({
   const today = todayInZone();
   const editing = contracts.find((c) => c.id === editingId) ?? null;
 
+  const search = query.trim().toLowerCase();
+  const visible = contracts
+    .map((contract) => ({
+      contract,
+      employee: empById.get(contract.employee_id),
+      status: derivedStatus(contract, today),
+    }))
+    .filter(({ contract, employee, status }) => {
+      if (statusFilter !== 'all' && status !== statusFilter) return false;
+      if (!search) return true;
+      return [
+        employee?.full_name,
+        employee?.department,
+        t(contract.type),
+      ].some((value) => (value ?? '').toLowerCase().includes(search));
+    })
+    .sort((a, b) => {
+      if (sort === 'endSoon') {
+        return (a.contract.end_date ?? '9999-12-31').localeCompare(
+          b.contract.end_date ?? '9999-12-31'
+        );
+      }
+      if (sort === 'endLate') {
+        return (b.contract.end_date ?? '0000-01-01').localeCompare(
+          a.contract.end_date ?? '0000-01-01'
+        );
+      }
+      return (a.employee?.full_name ?? '').localeCompare(
+        b.employee?.full_name ?? ''
+      );
+    });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold text-slate-900">
           {t('title')}
         </h1>
-        <Button onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" />
-          {t('addContract')}
-        </Button>
+        <div className="flex items-center gap-3">
+          <p className="text-xs font-bold text-slate-400">
+            {tc('showing', { shown: visible.length, total: contracts.length })}
+          </p>
+          <Button onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" />
+            {t('addContract')}
+          </Button>
+        </div>
       </div>
+
+      <FilterBar>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={tc('searchEmployees')}
+        />
+        <FilterField label={t('status')}>
+          <Select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(
+                e.target.value as
+                  | 'all'
+                  | 'active'
+                  | 'expiring'
+                  | 'expired'
+                  | 'terminated'
+              )
+            }
+          >
+            <option value="all">{tc('allStatuses')}</option>
+            <option value="active">{t('statuses.active')}</option>
+            <option value="expiring">{t('statuses.expiring')}</option>
+            <option value="expired">{t('statuses.expired')}</option>
+            <option value="terminated">{t('statuses.terminated')}</option>
+          </Select>
+        </FilterField>
+        <FilterField label={tc('sortBy')}>
+          <Select
+            value={sort}
+            onChange={(e) =>
+              setSort(e.target.value as 'name' | 'endSoon' | 'endLate')
+            }
+          >
+            <option value="name">{tc('sortNameAsc')}</option>
+            <option value="endSoon">{tc('sortEndSoonest')}</option>
+            <option value="endLate">{tc('sortEndLatest')}</option>
+          </Select>
+        </FilterField>
+      </FilterBar>
 
       {contracts.length === 0 ? (
         <EmptyState icon={FileText} title={t('noContracts')} />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={SearchX} title={tc('noMatches')} />
       ) : (
         <Card className="p-0">
           <ul className="divide-y divide-slate-100">
-            {contracts.map((c) => {
-              const employee = empById.get(c.employee_id);
-              const status = derivedStatus(c, today);
+            {visible.map(({ contract: c, employee, status }) => {
               const probationEnd = probationEndDate(c);
               const probationLeft =
                 probationEnd === null

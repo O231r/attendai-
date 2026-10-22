@@ -124,7 +124,28 @@
     "day": "يوم",
     "minutes": "دقيقة",
     "hour": "ساعة",
-    "view": "عرض"
+    "view": "عرض",
+    "allEmployees": "كل الموظفين",
+    "allStatuses": "كل الحالات",
+    "allTypes": "كل الأنواع",
+    "allMethods": "كل الطرق",
+    "allDepartments": "كل الأقسام",
+    "allRoles": "كل الأدوار",
+    "searchEmployees": "ابحث عن موظف…",
+    "sortBy": "الترتيب حسب",
+    "sortNameAsc": "الاسم (أ–ي)",
+    "sortNameDesc": "الاسم (ي–أ)",
+    "sortNewest": "الأحدث أولاً",
+    "sortOldest": "الأقدم أولاً",
+    "sortAmountHigh": "الأعلى مبلغاً",
+    "sortAmountLow": "الأقل مبلغاً",
+    "sortDueSoonest": "الأقرب استحقاقاً",
+    "sortEndSoonest": "الأقرب انتهاءً",
+    "sortEndLatest": "الأبعد انتهاءً",
+    "sortHint": "اضغط على عنوان العمود للترتيب",
+    "clearFilters": "مسح عوامل التصفية",
+    "showing": "{shown} من {total}",
+    "noMatches": "لا توجد نتائج مطابقة لعوامل التصفية."
   },
   "home": {
     "greetingMorning": "صباح الخير",
@@ -205,6 +226,7 @@
   },
   "leaves": {
     "title": "الإجازات",
+    "status": "الحالة",
     "requestLeave": "طلب إجازة",
     "type": "نوع الإجازة",
     "startDate": "تاريخ البدء",
@@ -375,6 +397,7 @@
     "outOfDate": "تغيّر الحضور — أعد الإنشاء",
     "actions": "إجراءات",
     "statuses": {
+      "none": "لم يُنشأ",
       "draft": "مسودة",
       "approved": "معتمد",
       "paid": "مدفوع"
@@ -406,7 +429,8 @@
     "monthlyCashOut": "الصرف الشهري",
     "added": "تمت إضافة الفاتورة.",
     "paidToast": "تم تعليم الفاتورة كمدفوعة.",
-    "sar": "ر.س"
+    "sar": "ر.س",
+    "searchBills": "ابحث في العنوان أو الفئة…"
   },
   "reports": {
     "title": "التقارير",

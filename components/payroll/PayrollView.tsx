@@ -22,13 +22,20 @@ import {
   Download,
   FileText,
   RefreshCw,
+  SearchX,
   Users,
   Wallet,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import {
+  FilterBar,
+  FilterField,
+  SearchField,
+} from '@/components/shared/FilterControls';
 import { PayslipDialog } from '@/components/payroll/PayslipDialog';
 import { useDemo } from '@/lib/demo/context';
 import { useRouter } from '@/lib/navigation';
@@ -99,6 +106,7 @@ export function PayrollView({
 }) {
   const t = useTranslations('payroll');
   const te = useTranslations('errors');
+  const tc = useTranslations('common');
   const { refreshDemo } = useDemo();
   const router = useRouter();
   const localeCode = useLocale();
@@ -108,6 +116,13 @@ export function PayrollView({
   const [month, setMonth] = useState(() => defaultMonth(today));
   const [busy, setBusy] = useState<string | null>(null);
   const [payslipRow, setPayslipRow] = useState<PayrollRow | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | PayrollRow['status']
+  >('all');
+  const [sort, setSort] = useState<
+    'name' | 'nameDesc' | 'netDesc' | 'netAsc' | 'baseDesc' | 'deductionsDesc'
+  >('name');
 
   const periodMonth = periodMonthFromInput(month);
   const computed = computePayroll(employees, logs, leaves, {
@@ -122,8 +137,47 @@ export function PayrollView({
     monthPayslips,
     (id) => employeeById.get(id)?.full_name
   );
-  const totals = rowTotals(rows);
+
+  // Filters only change the review table (and its totals), never the
+  // run itself: Generate, Approve all and Pay all stay company-wide.
+  const search = query.trim().toLowerCase();
+  const filteredRows = rows
+    .filter((row) => {
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      if (!search) return true;
+      const employee = employeeById.get(row.employeeId);
+      return [
+        row.employeeName,
+        employee?.national_id_iqama,
+        employee?.position,
+        employee?.department,
+        employee?.email,
+      ].some((value) => (value ?? '').toLowerCase().includes(search));
+    })
+    .sort((a, b) => {
+      switch (sort) {
+        case 'nameDesc':
+          return b.employeeName.localeCompare(a.employeeName);
+        case 'netDesc':
+          return b.net - a.net;
+        case 'netAsc':
+          return a.net - b.net;
+        case 'baseDesc':
+          return b.base - a.base;
+        case 'deductionsDesc':
+          return b.deductions - a.deductions;
+        default:
+          return a.employeeName.localeCompare(b.employeeName);
+      }
+    });
+  const totals = rowTotals(filteredRows);
   const counts = payrollCounts(rows);
+  const filtersActive = search !== '' || statusFilter !== 'all';
+
+  function clearFilters(): void {
+    setQuery('');
+    setStatusFilter('all');
+  }
 
   function failure(err: unknown): void {
     const code = (err as Error).message ?? 'unexpected';
@@ -243,7 +297,7 @@ export function PayrollView({
       t('statusLabel'),
       t('nationalId'),
     ];
-    const body = rows.map((r) => {
+    const body = filteredRows.map((r) => {
       const employee = employeeById.get(r.employeeId);
       return [
         r.employeeName,
@@ -253,7 +307,7 @@ export function PayrollView({
         r.deductions,
         r.gosiEmployee,
         r.net,
-        t(`statuses.${r.status === 'none' ? 'draft' : r.status}`),
+        t(`statuses.${r.status}`),
         employee?.national_id_iqama ?? '',
       ];
     });
@@ -308,7 +362,7 @@ export function PayrollView({
           </span>
           <div>
             <p className="text-xl font-extrabold tabular-nums text-slate-900">
-              {formatNumber(rows.length, locale)}
+              {formatNumber(filteredRows.length, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">
               {t('employeesInRun')}
@@ -373,7 +427,7 @@ export function PayrollView({
         <Button
           variant="ghost"
           onClick={exportCsv}
-          disabled={rows.length === 0}
+          disabled={filteredRows.length === 0}
         >
           <Download className="h-4 w-4" />
           {t('exportExcel')}
@@ -387,8 +441,78 @@ export function PayrollView({
         </p>
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyState icon={Wallet} title={t('noEmployees')} />
+      <FilterBar>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={tc('searchEmployees')}
+        />
+        <FilterField label={t('statusLabel')}>
+          <Select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(
+                e.target.value as 'all' | PayrollRow['status']
+              )
+            }
+          >
+            <option value="all">{tc('allStatuses')}</option>
+            <option value="none">{t('statuses.none')}</option>
+            <option value="draft">{t('statuses.draft')}</option>
+            <option value="approved">{t('statuses.approved')}</option>
+            <option value="paid">{t('statuses.paid')}</option>
+          </Select>
+        </FilterField>
+        <FilterField label={tc('sortBy')}>
+          <Select
+            value={sort}
+            onChange={(e) =>
+              setSort(
+                e.target.value as
+                  | 'name'
+                  | 'nameDesc'
+                  | 'netDesc'
+                  | 'netAsc'
+                  | 'baseDesc'
+                  | 'deductionsDesc'
+              )
+            }
+          >
+            <option value="name">{tc('sortNameAsc')}</option>
+            <option value="nameDesc">{tc('sortNameDesc')}</option>
+            <option value="netDesc">{`${t('net')} ↓`}</option>
+            <option value="netAsc">{`${t('net')} ↑`}</option>
+            <option value="baseDesc">{`${t('base')} ↓`}</option>
+            <option value="deductionsDesc">{`${t('deductions')} ↓`}</option>
+          </Select>
+        </FilterField>
+        {filtersActive ? (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            {tc('clearFilters')}
+          </Button>
+        ) : null}
+        <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+          {tc('showing', {
+            shown: filteredRows.length,
+            total: rows.length,
+          })}
+        </p>
+      </FilterBar>
+
+      {filteredRows.length === 0 ? (
+        filtersActive ? (
+          <EmptyState
+            icon={SearchX}
+            title={tc('noMatches')}
+            action={
+              <Button variant="secondary" size="sm" onClick={clearFilters}>
+                {tc('clearFilters')}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={Wallet} title={t('noEmployees')} />
+        )
       ) : (
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
@@ -421,7 +545,7 @@ export function PayrollView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((row) => {
+                {filteredRows.map((row) => {
                   const warned = row.warnings.length > 0;
                   return (
                     <tr key={row.employeeId} className="hover:bg-slate-50/60">
@@ -469,9 +593,7 @@ export function PayrollView({
                       </td>
                       <td className="px-3 py-3 text-center">
                         <Badge variant={STATUS_VARIANT[row.status]}>
-                          {t(
-                            `statuses.${row.status === 'none' ? 'draft' : row.status}`
-                          )}
+                          {t(`statuses.${row.status}`)}
                         </Badge>
                         {row.stale ? (
                           <p className="mt-1 text-[10px] font-bold text-amber-600">

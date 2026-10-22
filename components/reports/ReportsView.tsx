@@ -12,6 +12,9 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   CalendarDays,
   Clock,
   Download,
@@ -24,7 +27,13 @@ import {
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import {
+  FilterBar,
+  FilterField,
+} from '@/components/shared/FilterControls';
 import {
   buildReport,
   type ReportColumnFormat,
@@ -72,6 +81,28 @@ function monthInput(todayIso: string, offset: number): string {
   return d.toISOString().slice(0, 7);
 }
 
+type ReportSort = { index: number; dir: 'asc' | 'desc' };
+
+const NUMERIC_FORMATS: ReportColumnFormat[] = [
+  'number',
+  'money',
+  'hours',
+  'minutes',
+];
+
+function compareCells(
+  format: ReportColumnFormat,
+  a: string | number,
+  b: string | number
+): number {
+  if (NUMERIC_FORMATS.includes(format)) {
+    return Number(a) - Number(b);
+  }
+  // Dates and times arrive as ISO strings, so a string compare is
+  // chronological. Statuses and names compare lexically.
+  return String(a).localeCompare(String(b));
+}
+
 export function ReportsView({
   mode,
   employees,
@@ -94,14 +125,32 @@ export function ReportsView({
   locale: string;
 }) {
   const t = useTranslations('reports');
+  const tc = useTranslations('common');
   const today = todayInZone();
 
   const [kind, setKind] = useState<ReportKind>('monthly');
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
   const [month, setMonth] = useState(() => monthInput(today, -1));
+  const [employeeFilter, setEmployeeFilter] = useState('all');
+  const [sort, setSort] = useState<ReportSort | null>(null);
 
   void mode;
+
+  function pickKind(next: ReportKind): void {
+    setKind(next);
+    setSort(null);
+  }
+
+  function toggleSort(index: number): void {
+    setSort((current) => {
+      if (!current || current.index !== index) {
+        return { index, dir: 'asc' };
+      }
+      if (current.dir === 'asc') return { index, dir: 'desc' };
+      return null;
+    });
+  }
 
   const payrollMonth = periodMonthFromInput(month);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
@@ -115,7 +164,7 @@ export function ReportsView({
     (id) => employeeById.get(id)?.full_name
   );
 
-  const table = buildReport(kind, {
+  const baseTable = buildReport(kind, {
     employees,
     logs,
     leaves,
@@ -126,6 +175,41 @@ export function ReportsView({
     todayIso: today,
     weekendDays,
   });
+
+  const employeeOptions = [...employees].sort((a, b) =>
+    (a.full_name ?? '').localeCompare(b.full_name ?? '')
+  );
+  const selectedEmployee =
+    employeeFilter === 'all' ? null : employeeById.get(employeeFilter);
+
+  // Every report's first column is the employee name, so one filter
+  // works across all seven report kinds.
+  const filteredRows = selectedEmployee
+    ? baseTable.rows.filter(
+        (row) => String(row[0]) === (selectedEmployee.full_name ?? '')
+      )
+    : baseTable.rows;
+
+  const sortedRows = sort
+    ? [...filteredRows].sort((a, b) => {
+        const valueA = a[sort.index];
+        const valueB = b[sort.index];
+        const aEmpty = valueA === '' || valueA === null || valueA === undefined;
+        const bEmpty = valueB === '' || valueB === null || valueB === undefined;
+        // Blank cells stay at the bottom in both directions.
+        if (aEmpty || bEmpty) {
+          return aEmpty === bEmpty ? 0 : aEmpty ? 1 : -1;
+        }
+        const order = compareCells(
+          baseTable.columns[sort.index].format,
+          valueA,
+          valueB
+        );
+        return sort.dir === 'asc' ? order : -order;
+      })
+    : filteredRows;
+
+  const table = { columns: baseTable.columns, rows: sortedRows };
 
   function display(format: ReportColumnFormat, value: string | number): string {
     if (value === '' || value === null || value === undefined) return '—';
@@ -204,7 +288,7 @@ export function ReportsView({
           <button
             key={k}
             type="button"
-            onClick={() => setKind(k)}
+            onClick={() => pickKind(k)}
             aria-pressed={kind === k}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
               kind === k
@@ -218,66 +302,87 @@ export function ReportsView({
         ))}
       </div>
 
-      {/* Range */}
-      <div className="flex flex-wrap items-end gap-3 print:hidden">
+      <FilterBar>
         {kind === 'daily' ? (
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-              {t('date')}
-            </span>
-            <input
+          <FilterField label={t('date')}>
+            <Input
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
               dir="ltr"
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="h-11 py-0"
             />
-          </label>
+          </FilterField>
         ) : kind === 'payroll' ? (
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-              {t('month')}
-            </span>
-            <input
+          <FilterField label={t('month')}>
+            <Input
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
               dir="ltr"
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="h-11 py-0"
             />
-          </label>
+          </FilterField>
         ) : kind === 'contracts' ? null : (
           <>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                {t('from')}
-              </span>
-              <input
+            <FilterField label={t('from')}>
+              <Input
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
                 dir="ltr"
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 focus:border-brand-500 focus:outline-none"
+                className="h-11 py-0"
               />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                {t('to')}
-              </span>
-              <input
+            </FilterField>
+            <FilterField label={t('to')}>
+              <Input
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 dir="ltr"
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 focus:border-brand-500 focus:outline-none"
+                className="h-11 py-0"
               />
-            </label>
+            </FilterField>
           </>
         )}
-        <Badge variant="default" className="mb-1">
-          {t('rowCount', { count: table.rows.length })}
-        </Badge>
-      </div>
+        <FilterField label={t('columns.employee')} className="min-w-44">
+          <Select
+            value={employeeFilter}
+            onChange={(e) => {
+              setEmployeeFilter(e.target.value);
+              setSort(null);
+            }}
+            className="min-w-44"
+          >
+            <option value="all">{tc('allEmployees')}</option>
+            {employeeOptions.map((employee) => (
+              <option key={employee.id} value={employee.id}>
+                {employee.full_name ?? employee.id.slice(0, 8)}
+              </option>
+            ))}
+          </Select>
+        </FilterField>
+        {employeeFilter !== 'all' ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setEmployeeFilter('all');
+              setSort(null);
+            }}
+          >
+            {tc('clearFilters')}
+          </Button>
+        ) : null}
+        <div className="ms-auto flex items-center gap-3 pb-2">
+          <span className="hidden text-[11px] font-semibold text-slate-400 sm:inline">
+            {tc('sortHint')}
+          </span>
+          <Badge variant="default">
+            {t('rowCount', { count: table.rows.length })}
+          </Badge>
+        </div>
+      </FilterBar>
 
       <div id="report-print">
         <div className="mb-3 hidden print:block">
@@ -289,29 +394,67 @@ export function ReportsView({
               : kind === 'daily'
                 ? formatDate(to, locale)
                 : `${formatDate(from, locale)} — ${formatDate(to, locale)}`}
+            {selectedEmployee
+              ? ` · ${selectedEmployee.full_name ?? ''}`
+              : ''}
           </p>
         </div>
 
         {table.rows.length === 0 ? (
-          <EmptyState icon={FileText} title={t('noRows')} />
+          <EmptyState
+            icon={FileText}
+            title={
+              selectedEmployee ? tc('noMatches') : t('noRows')
+            }
+          />
         ) : (
           <Card className="overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
-                    {table.columns.map((column) => (
-                      <th
-                        key={column.key}
-                        className={`px-4 py-3 font-bold ${
-                          column.format === 'text'
-                            ? 'text-start'
-                            : 'text-end'
-                        }`}
-                      >
-                        {t(`columns.${column.key}`)}
-                      </th>
-                    ))}
+                    {table.columns.map((column, index) => {
+                      const sortDir =
+                        sort?.index === index ? sort.dir : null;
+                      const active = sortDir !== null;
+                      const SortIcon =
+                        sortDir === 'asc'
+                          ? ArrowUp
+                          : sortDir === 'desc'
+                            ? ArrowDown
+                            : ArrowUpDown;
+                      return (
+                        <th
+                          key={column.key}
+                          aria-sort={
+                            sortDir === 'asc'
+                              ? 'ascending'
+                              : sortDir === 'desc'
+                                ? 'descending'
+                                : 'none'
+                          }
+                          className={`px-4 py-3 font-bold ${
+                            column.format === 'text'
+                              ? 'text-start'
+                              : 'text-end'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(index)}
+                            title={tc('sortHint')}
+                            className="inline-flex items-center gap-1 hover:text-slate-800"
+                          >
+                            {t(`columns.${column.key}`)}
+                            <SortIcon
+                              className={`h-3 w-3 print:hidden ${
+                                active ? 'text-brand-600' : 'text-slate-400'
+                              }`}
+                            />
+                          </button>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

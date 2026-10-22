@@ -341,6 +341,19 @@ left open by the spec and are recorded here.
     with the manager's. Employees also print their own
     payslip from **Profile**.
 
+51. **List filters are client-side and never change a write.**
+    Employees, attendance, leave, contracts, finance, payroll
+    and reports filter and sort the rows already loaded. Payroll
+    totals and its CSV follow the filtered view, but Generate,
+    Approve all and Pay all stay company-wide so a filter cannot
+    silently approve a subset. The controls live in one shared
+    `components/shared/FilterControls.tsx`, so every screen
+    behaves the same way in both Demo and Live Mode.
+52. **An ungenerated payroll row is not a draft.** The payroll
+    table used to label status `none` as "Draft", which implied
+    a saved record existed. It now reads "Not generated"; only a
+    real `payslips` row is a draft.
+
 ## Known Phase 1 limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +

@@ -7,11 +7,11 @@ engine, WhatsApp alerts, and an in-app AI assistant
 
 ## Status
 
-**Phase 1 (Foundation) is complete.** Gates green:
-typecheck, ESLint, 97 unit tests (including 58 run
+**Phases 1, 2 and 4 are complete.** Gates green:
+typecheck, ESLint, 263 unit tests (including 79 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key check, production build (48 routes),
-36 screen/locale crawls and 31 interaction crawls in
+36 screen/locale crawls and 48 interaction crawls in
 Demo Mode.
 
 The Live Mode path (real sign-up → employee row →
@@ -73,7 +73,10 @@ the browser, so no file is uploaded anywhere.
 
 1. Review the amounts — each one is computed live from
    that month's attendance, leave and overtime. Nothing is
-   saved yet.
+   saved yet. Use the search, status and sort controls above
+   the table to focus on one employee or one status: the
+   totals and CSV follow the filter, while Generate /
+   Approve all / Pay all still cover the whole run.
 2. **Generate draft** stores the run.
 3. **Approve drafts**, then **Mark approved as paid**.
 4. Press **Payslip** on any row for the bilingual
@@ -90,7 +93,9 @@ That is enforced by `007_payroll.sql`, not just the UI.
 
 **Reports** has seven tables (daily and monthly
 attendance, lateness, leave, overtime, contract expiry,
-payroll). Each prints to PDF and exports to CSV.
+payroll). Pick an employee from the filter and click any
+column header to sort; the table, the printed PDF and the
+CSV export all follow the same filtered order.
 
 ## Quick start — Live Mode (Supabase)
 
@@ -182,7 +187,7 @@ npm run start        # production server
 npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (66, incl. real-Postgres migration tests)
+npm test             # Vitest unit tests (263, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema
@@ -234,7 +239,13 @@ recommended flow for Supabase + Vercel.
   Save PDF* on any payslip. Arabic shaping is handled by
   the browser, which is what makes the output correct.
 - **Excel export is UTF-8 CSV** with a BOM, so Excel reads
-  Arabic correctly. Export is on both Payroll and Reports.
+  Arabic correctly. Export is on both Payroll and Reports,
+  and exports the rows currently shown by the filters.
+- **List filters are client-side.** Employees, attendance,
+  leave, contracts, finance, payroll and reports filter and
+  sort the already-loaded rows, so narrowing a list needs no
+  server round trip. Payroll approvals still apply to the
+  whole run, never just the visible rows.
 - **Labor-law disclaimer:** defaults reflect the Saudi
   Labor Law as commonly applied; verify against
   current regulations (Section 7).

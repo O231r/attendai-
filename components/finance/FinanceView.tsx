@@ -15,6 +15,7 @@ import {
   Landmark,
   Plus,
   Receipt,
+  SearchX,
   Wallet,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +23,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import {
+  FilterBar,
+  FilterField,
+  SearchField,
+} from '@/components/shared/FilterControls';
 import { addBill, payBill } from '@/app/actions/bills';
 import { useDemo } from '@/lib/demo/context';
 import { demoAddBill, demoPayBill } from '@/lib/demo/store';
@@ -48,6 +55,7 @@ export function FinanceView({
   locale: string;
 }) {
   const t = useTranslations('finance');
+  const tc = useTranslations('common');
   const router = useRouter();
   const localeCode = useLocale();
   const { refreshDemo } = useDemo();
@@ -58,6 +66,13 @@ export function FinanceView({
   const [dueDate, setDueDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [busyPayId, setBusyPayId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'unpaid' | 'paid' | 'overdue'
+  >('all');
+  const [sort, setSort] = useState<'dueSoon' | 'amountHigh' | 'amountLow'>(
+    'dueSoon'
+  );
 
   void localeCode;
 
@@ -74,6 +89,24 @@ export function FinanceView({
   const monthlyTotal = bills
     .filter((b) => (b.due_date ?? '').startsWith(monthStart))
     .reduce((sum, b) => sum + Number(b.amount), 0);
+
+  const search = query.trim().toLowerCase();
+  const visibleBills = bills
+    .filter((bill) => {
+      const status = bill.status ?? 'unpaid';
+      if (statusFilter !== 'all' && status !== statusFilter) return false;
+      if (!search) return true;
+      return [bill.title, bill.category].some((value) =>
+        (value ?? '').toLowerCase().includes(search)
+      );
+    })
+    .sort((a, b) => {
+      if (sort === 'amountHigh') return Number(b.amount) - Number(a.amount);
+      if (sort === 'amountLow') return Number(a.amount) - Number(b.amount);
+      return (a.due_date ?? '9999-12-31').localeCompare(
+        b.due_date ?? '9999-12-31'
+      );
+    });
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
@@ -249,13 +282,60 @@ export function FinanceView({
         </form>
       </Card>
 
+      {bills.length > 0 ? (
+        <FilterBar>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder={t('searchBills')}
+          />
+          <FilterField label={t('status')}>
+            <Select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as 'all' | 'unpaid' | 'paid' | 'overdue'
+                )
+              }
+            >
+              <option value="all">{tc('allStatuses')}</option>
+              <option value="unpaid">{t('unpaid')}</option>
+              <option value="paid">{t('paid')}</option>
+              <option value="overdue">{t('overdue')}</option>
+            </Select>
+          </FilterField>
+          <FilterField label={tc('sortBy')}>
+            <Select
+              value={sort}
+              onChange={(e) =>
+                setSort(
+                  e.target.value as 'dueSoon' | 'amountHigh' | 'amountLow'
+                )
+              }
+            >
+              <option value="dueSoon">{tc('sortDueSoonest')}</option>
+              <option value="amountHigh">{tc('sortAmountHigh')}</option>
+              <option value="amountLow">{tc('sortAmountLow')}</option>
+            </Select>
+          </FilterField>
+          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+            {tc('showing', {
+              shown: visibleBills.length,
+              total: bills.length,
+            })}
+          </p>
+        </FilterBar>
+      ) : null}
+
       {/* Bills list */}
       {bills.length === 0 ? (
         <EmptyState icon={Receipt} title={t('noBills')} />
+      ) : visibleBills.length === 0 ? (
+        <EmptyState icon={SearchX} title={tc('noMatches')} />
       ) : (
         <Card className="p-0">
           <ul className="divide-y divide-slate-100">
-            {bills.map((bill) => (
+            {visibleBills.map((bill) => (
               <li
                 key={bill.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"

@@ -137,10 +137,12 @@ export function DemoCompanyAttendance() {
 
 export function DemoCompanyLeaves() {
   const locale = useLocale();
+  const state = useDemoState();
   return (
     <ManagerLeavesView
       mode="demo"
-      leaves={selectDemoCompanyLeaves(useDemoState())}
+      leaves={selectDemoCompanyLeaves(state)}
+      employees={state.employees}
       locale={locale}
     />
   );

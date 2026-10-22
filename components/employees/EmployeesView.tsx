@@ -10,13 +10,17 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { MoreHorizontal, Search, UserPlus, UsersRound } from 'lucide-react';
+import { MoreHorizontal, SearchX, UserPlus, UsersRound } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Avatar } from '@/components/shared/Avatar';
+import {
+  FilterField,
+  SearchField,
+} from '@/components/shared/FilterControls';
 import { EmployeeFormDialog } from '@/components/employees/EmployeeFormDialog';
 import { EmployeeProfileDialog } from '@/components/employees/EmployeeProfileDialog';
 import { useDemo } from '@/lib/demo/context';
@@ -40,11 +44,17 @@ export function EmployeesView({
   viewerRole: Role;
 }) {
   const t = useTranslations('employees');
+  const tc = useTranslations('common');
   const { demo } = useDemo();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'active' | 'inactive' | 'terminated'
   >('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | Role>('all');
+  const [sort, setSort] = useState<
+    'name' | 'nameDesc' | 'hireNewest' | 'hireOldest'
+  >('name');
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -59,20 +69,62 @@ export function EmployeesView({
     [list]
   );
 
+  const departments = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          list
+            .map((e) => e.department)
+            .filter((d): d is string => Boolean(d))
+        )
+      ).sort((a, b) => a.localeCompare(b)),
+    [list]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return list.filter((e) => {
-      const matchesQuery =
-        !q ||
-        (e.full_name ?? '').toLowerCase().includes(q) ||
-        (e.full_name_ar ?? '').includes(query.trim()) ||
-        (e.email ?? '').toLowerCase().includes(q) ||
-        (e.department ?? '').toLowerCase().includes(q);
-      const matchesStatus =
-        statusFilter === 'all' || e.status === statusFilter;
-      return matchesQuery && matchesStatus;
-    });
-  }, [list, query, statusFilter]);
+    return list
+      .filter((e) => {
+        const matchesQuery =
+          !q ||
+          (e.full_name ?? '').toLowerCase().includes(q) ||
+          (e.full_name_ar ?? '').includes(query.trim()) ||
+          (e.email ?? '').toLowerCase().includes(q) ||
+          (e.department ?? '').toLowerCase().includes(q);
+        const matchesStatus =
+          statusFilter === 'all' || e.status === statusFilter;
+        const matchesDepartment =
+          departmentFilter === 'all' || e.department === departmentFilter;
+        const matchesRole =
+          roleFilter === 'all' || e.role === roleFilter;
+        return (
+          matchesQuery && matchesStatus && matchesDepartment && matchesRole
+        );
+      })
+      .sort((a, b) => {
+        if (sort === 'nameDesc') {
+          return (b.full_name ?? '').localeCompare(a.full_name ?? '');
+        }
+        if (sort === 'hireNewest' || sort === 'hireOldest') {
+          const aDate = a.hire_date ?? '';
+          const bDate = b.hire_date ?? '';
+          if (!aDate || !bDate) {
+            return aDate ? -1 : bDate ? 1 : 0;
+          }
+          return sort === 'hireNewest'
+            ? bDate.localeCompare(aDate)
+            : aDate.localeCompare(bDate);
+        }
+        return (a.full_name ?? '').localeCompare(b.full_name ?? '');
+      });
+  }, [
+    list,
+    query,
+    statusFilter,
+    departmentFilter,
+    roleFilter,
+    sort,
+  ]);
 
   const openEmployee = list.find((e) => e.id === openId) ?? null;
 
@@ -95,37 +147,92 @@ export function EmployeesView({
         </div>
       </div>
 
-      <Card className="flex flex-wrap items-center gap-3 p-4">
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchField
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
             placeholder={t('searchPlaceholder')}
-            className="ps-10"
           />
+          <div className="flex flex-wrap gap-1">
+            {(['all', 'active', 'inactive', 'terminated'] as const).map(
+              (s) => (
+                <button
+                  key={s}
+                  onClick={() => setStatusFilter(s)}
+                  aria-pressed={statusFilter === s}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    statusFilter === s
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  }`}
+                >
+                  {s === 'all' ? tc('allStatuses') : t(s)}
+                </button>
+              )
+            )}
+          </div>
         </div>
-        <div className="flex gap-1">
-          {(['all', 'active', 'inactive', 'terminated'] as const).map(
-            (s) => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  statusFilter === s
-                    ? 'bg-brand-600 text-white'
-                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                }`}
-              >
-                {s === 'all' ? t('status') : t(s)}
-              </button>
-            )
-          )}
+        <div className="flex flex-wrap items-end gap-3">
+          <FilterField label={t('department')}>
+            <Select
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+            >
+              <option value="all">{tc('allDepartments')}</option>
+              {departments.map((department) => (
+                <option key={department} value={department}>
+                  {department}
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+          <FilterField label={t('role')}>
+            <Select
+              value={roleFilter}
+              onChange={(e) =>
+                setRoleFilter(e.target.value as 'all' | Role)
+              }
+            >
+              <option value="all">{tc('allRoles')}</option>
+              <option value="owner">{t('roles.owner')}</option>
+              <option value="manager">{t('roles.manager')}</option>
+              <option value="employee">{t('roles.employee')}</option>
+            </Select>
+          </FilterField>
+          <FilterField label={tc('sortBy')}>
+            <Select
+              value={sort}
+              onChange={(e) =>
+                setSort(
+                  e.target.value as
+                    | 'name'
+                    | 'nameDesc'
+                    | 'hireNewest'
+                    | 'hireOldest'
+                )
+              }
+            >
+              <option value="name">{tc('sortNameAsc')}</option>
+              <option value="nameDesc">{tc('sortNameDesc')}</option>
+              <option value="hireNewest">{tc('sortNewest')}</option>
+              <option value="hireOldest">{tc('sortOldest')}</option>
+            </Select>
+          </FilterField>
+          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+            {tc('showing', {
+              shown: filtered.length,
+              total: list.length,
+            })}
+          </p>
         </div>
       </Card>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={UsersRound} title={t('noEmployees')} />
+        <EmptyState
+          icon={list.length === 0 ? UsersRound : SearchX}
+          title={list.length === 0 ? t('noEmployees') : tc('noMatches')}
+        />
       ) : (
         <Card className="p-0">
           <ul className="divide-y divide-slate-100">

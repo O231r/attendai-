@@ -1,7 +1,11 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getCompanyLeaves, getMyProfile } from '@/lib/data/live.server';
+import {
+  getCompanyEmployees,
+  getCompanyLeaves,
+  getMyProfile,
+} from '@/lib/data/live.server';
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyLeaves } from '@/components/demo/DemoScreens';
 import { ManagerLeavesView } from '@/components/leaves/ManagerLeavesView';
@@ -31,11 +35,15 @@ export default async function ManagerLeavesPage({
   try {
     const profile = await getMyProfile();
     if (!profile?.company_id) throw new Error('profile_missing');
-    const leaves = await getCompanyLeaves(profile.company_id);
+    const [leaves, employees] = await Promise.all([
+      getCompanyLeaves(profile.company_id),
+      getCompanyEmployees(profile.company_id),
+    ]);
     return (
       <ManagerLeavesView
         mode="live"
         leaves={leaves}
+        employees={employees}
         locale={activeLocale}
       />
     );

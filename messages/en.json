@@ -124,7 +124,28 @@
     "day": "day",
     "minutes": "min",
     "hour": "h",
-    "view": "View"
+    "view": "View",
+    "allEmployees": "All employees",
+    "allStatuses": "All statuses",
+    "allTypes": "All types",
+    "allMethods": "All methods",
+    "allDepartments": "All departments",
+    "allRoles": "All roles",
+    "searchEmployees": "Search employees…",
+    "sortBy": "Sort by",
+    "sortNameAsc": "Name (A–Z)",
+    "sortNameDesc": "Name (Z–A)",
+    "sortNewest": "Newest first",
+    "sortOldest": "Oldest first",
+    "sortAmountHigh": "Highest amount",
+    "sortAmountLow": "Lowest amount",
+    "sortDueSoonest": "Due soonest",
+    "sortEndSoonest": "Ending soonest",
+    "sortEndLatest": "Ending latest",
+    "sortHint": "Click a column header to sort",
+    "clearFilters": "Clear filters",
+    "showing": "{shown} of {total}",
+    "noMatches": "No matches for these filters."
   },
   "home": {
     "greetingMorning": "Good morning",
@@ -205,6 +226,7 @@
   },
   "leaves": {
     "title": "Leaves",
+    "status": "Status",
     "requestLeave": "Request leave",
     "type": "Leave type",
     "startDate": "Start date",
@@ -375,6 +397,7 @@
     "outOfDate": "Attendance changed — regenerate",
     "actions": "Actions",
     "statuses": {
+      "none": "Not generated",
       "draft": "Draft",
       "approved": "Approved",
       "paid": "Paid"
@@ -406,7 +429,8 @@
     "monthlyCashOut": "Monthly cash-out",
     "added": "Bill added.",
     "paidToast": "Bill marked as paid.",
-    "sar": "SAR"
+    "sar": "SAR",
+    "searchBills": "Search title or category…"
   },
   "reports": {
     "title": "Reports",
