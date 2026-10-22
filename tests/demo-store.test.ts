@@ -22,8 +22,10 @@ import {
   enterDemo,
   exitDemo,
   getDemoState,
+  isStaleDemoState,
   resetDemo,
 } from '@/lib/demo/store';
+import { DEMO_SEED_VERSION } from '@/lib/demo/seed';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -505,5 +507,19 @@ describe('Demo seed history (payroll review)', () => {
     // (which simply have no log row).
     expect(logs.some((l) => l.status === 'late')).toBe(true);
     expect(logs.every((l) => l.check_in_at !== null)).toBe(true);
+  });
+});
+
+describe('Demo seed version', () => {
+  it('writes the current seed version', () => {
+    enterDemo('manager');
+    expect(getDemoState()!.seed_version).toBe(DEMO_SEED_VERSION);
+  });
+
+  it('treats older demo data as stale so it can be rebuilt', () => {
+    expect(isStaleDemoState({ seed_version: DEMO_SEED_VERSION - 1 })).toBe(true);
+    expect(isStaleDemoState(null)).toBe(true);
+    enterDemo('employee');
+    expect(isStaleDemoState(getDemoState())).toBe(false);
   });
 });

@@ -30,6 +30,12 @@ export function demoId(): string {
 export type DemoRole = 'employee' | 'manager' | 'owner';
 
 export interface DemoState {
+  /**
+   * Bumped whenever the seeded shape or content changes. A browser
+   * still holding an older seed is rebuilt instead of rendering a
+   * demo that looks broken (e.g. a payroll month with no history).
+   */
+  seed_version: number;
   role: DemoRole;
   session: { user: { id: string; email: string } };
   profile: Employee;
@@ -48,6 +54,9 @@ export interface DemoState {
 }
 
 const AR = 'ar';
+
+/** Bump when a seed change makes older demo data misleading. */
+export const DEMO_SEED_VERSION = 2;
 
 function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -589,6 +598,7 @@ export function buildDemoSeed(role: DemoRole): DemoState {
   };
 
   return {
+    seed_version: DEMO_SEED_VERSION,
     role,
     session: {
       user: {

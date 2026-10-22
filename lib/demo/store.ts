@@ -1,5 +1,5 @@
 import type { DemoRole, DemoState } from './seed';
-import { buildDemoSeed, demoId } from './seed';
+import { buildDemoSeed, demoId, DEMO_SEED_VERSION } from './seed';
 import { todayInZone } from '@/lib/dates';
 import type { Contract, Employee } from '@/lib/supabase/types';
 
@@ -43,12 +43,33 @@ function storage(): Storage | null {
  * Returning a fresh object each call also guarantees a new
  * reference for React.
  */
+/** True when stored demo data predates the current seed. */
+export function isStaleDemoState(
+  state: Pick<DemoState, 'seed_version'> | null | undefined
+): boolean {
+  return !state || state.seed_version !== DEMO_SEED_VERSION;
+}
+
 export function getDemoState(): DemoState | null {
   const s = storage();
   if (s) {
     try {
       const raw = s.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as DemoState;
+      if (raw) {
+        const parsed = JSON.parse(raw) as DemoState;
+        if (isStaleDemoState(parsed)) {
+          // The browser is holding demo data from before a seed
+          // change. Rebuild it rather than show a demo that looks
+          // broken — payroll, for instance, needs a month of
+          // attendance that an older seed never generated.
+          const role: DemoRole =
+            parsed.profile?.role === 'employee' ? 'employee' : 'manager';
+          const fresh = buildDemoSeed(role);
+          persist(fresh);
+          return fresh;
+        }
+        return parsed;
+      }
     } catch {
       // fall through to the in-memory copy
     }
