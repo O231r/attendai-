@@ -37,6 +37,12 @@ export interface DemoState {
    */
   seed_version: number;
   role: DemoRole;
+  /**
+   * The employee the local user last viewed as. Switching to the
+   * manager workspace and back returns to the same person instead
+   * of rebuilding the seed.
+   */
+  local_employee_id?: string | null;
   session: { user: { id: string; email: string } };
   profile: Employee;
   company: Company;
@@ -600,6 +606,7 @@ export function buildDemoSeed(role: DemoRole): DemoState {
   return {
     seed_version: DEMO_SEED_VERSION,
     role,
+    local_employee_id: role === 'employee' ? youId : null,
     session: {
       user: {
         id: youId,

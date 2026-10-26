@@ -1,5 +1,6 @@
 import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId, DEMO_SEED_VERSION } from './seed';
+import { parseDemoBackup, serializeDemoBackup } from './backup';
 import { todayInZone } from '@/lib/dates';
 import type { Contract, Employee } from '@/lib/supabase/types';
 
@@ -16,8 +17,11 @@ import type { Contract, Employee } from '@/lib/supabase/types';
  */
 
 const STORAGE_KEY = 'attendai.demo.v1';
+const SAVED_AT_KEY = 'attendai.demo.savedAt';
 const COOKIE_NAME = 'attendai_demo';
-const COOKIE_MAX_AGE = 60 * 60 * 24; // 1 day
+// Local Mode is the product, not a 24-hour demo: keep the cookie for
+// a year so the server keeps rendering the local workspace.
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 let memory: DemoState | null = null;
 
@@ -79,7 +83,29 @@ export function getDemoState(): DemoState | null {
 
 function persist(state: DemoState): void {
   memory = state;
-  storage()?.setItem(STORAGE_KEY, JSON.stringify(state));
+  const s = storage();
+  if (!s) return;
+  s.setItem(STORAGE_KEY, JSON.stringify(state));
+  s.setItem(SAVED_AT_KEY, new Date().toISOString());
+}
+
+/** When the browser last wrote the local database. */
+export function getDemoSavedAt(): string | null {
+  try {
+    return storage()?.getItem(SAVED_AT_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Approximate size of the saved state, for the Settings card. */
+export function getDemoStorageBytes(): number {
+  try {
+    const raw = storage()?.getItem(STORAGE_KEY);
+    return raw ? new TextEncoder().encode(raw).length : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function setDemoCookie(role: DemoRole): void {
@@ -100,22 +126,107 @@ export function getDemoCookie(): DemoRole | null {
   return match ? (match[1] as DemoRole) : null;
 }
 
-export function enterDemo(role: DemoRole): DemoState {
+/**
+ * Opens Local Mode. Existing data is resumed, not rebuilt — that is
+ * the whole point of a local database. `reset` is the explicit
+ * "restore the sample company" action.
+ *
+ * Switching workspace keeps every table intact and only changes
+ * which employee is "you".
+ */
+export function enterDemo(
+  role: DemoRole,
+  options: { reset?: boolean } = {}
+): DemoState {
+  const existing = getDemoState();
+  if (!options.reset && existing && !isStaleDemoState(existing)) {
+    return switchDemoRole(existing, role);
+  }
   const state = buildDemoSeed(role);
   persist(state);
   setDemoCookie(role);
   return state;
 }
 
-/** Full teardown — used on real login and on explicit "Exit demo". */
+function switchDemoRole(state: DemoState, role: DemoRole): DemoState {
+  const next = structuredClone(state);
+
+  if (role === 'employee') {
+    const remembered = next.local_employee_id;
+    const profile =
+      next.employees.find(
+        (e) => e.id === remembered && e.status === 'active'
+      ) ??
+      next.employees.find(
+        (e) => e.role === 'employee' && e.status === 'active'
+      ) ??
+      next.employees.find((e) => e.role === 'employee');
+    if (!profile) throw new Error('local_employee_missing');
+    next.profile = profile;
+    next.local_employee_id = profile.id;
+  } else {
+    if (next.profile.role === 'employee') {
+      next.local_employee_id = next.profile.id;
+    }
+    const profile =
+      next.employees.find((e) => e.role === 'owner') ??
+      next.employees.find((e) => e.role === 'manager') ??
+      next.employees.find((e) => e.status === 'active');
+    if (!profile) throw new Error('local_manager_missing');
+    next.profile = profile;
+  }
+
+  next.role = role;
+  next.session = {
+    user: {
+      id: next.profile.id,
+      email: next.profile.email ?? 'local@example.attendai',
+    },
+  };
+  persist(next);
+  setDemoCookie(role);
+  return next;
+}
+
+/** Full teardown — used by a real login after Local Mode. */
 export function exitDemo(): void {
   memory = null;
   try {
     storage()?.removeItem(STORAGE_KEY);
+    storage()?.removeItem(SAVED_AT_KEY);
   } catch {
     // ignore
   }
   clearDemoCookie();
+}
+
+/**
+ * Leaves the local workspace but keeps the browser database.
+ * Used by "Exit local mode" and by Log out: leaving is not
+ * deleting. Only Reset (or a real cloud login) replaces data.
+ */
+export function leaveDemo(): void {
+  memory = null;
+  clearDemoCookie();
+}
+
+/** Serialize everything for a downloadable backup. */
+export function exportDemoState(): string {
+  const state = getDemoState();
+  if (!state) throw new Error('DEMO_NOT_ACTIVE');
+  return serializeDemoBackup(state);
+}
+
+/**
+ * Validates before writing, so a bad file leaves the current local
+ * database untouched. The caller reloads so the server reads the
+ * restored role cookie.
+ */
+export function importDemoState(raw: string): DemoState {
+  const state = parseDemoBackup(raw);
+  persist(state);
+  setDemoCookie(state.role);
+  return state;
 }
 
 /** Alias used by the auth flow: logging in for real always clears demo. */
@@ -684,10 +795,10 @@ export function demoSetCompanyLogo(dataUrl: string | null): DemoState {
   });
 }
 
-/** Restores the pristine seed — handy when a demo has been clicked to death. */
+/** Replaces local data with the pristine sample company. */
 export function resetDemo(): DemoState {
   const current = getDemoState();
-  return enterDemo(current?.role ?? 'employee');
+  return enterDemo(current?.role ?? 'employee', { reset: true });
 }
 
 export function demoAddBranch(branch: {

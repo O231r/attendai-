@@ -8,19 +8,23 @@ engine, WhatsApp alerts, and an in-app AI assistant
 ## Status
 
 **Phases 1, 2 and 4 are complete.** Gates green:
-typecheck, ESLint, 263 unit tests (including 79 run
+typecheck, ESLint, 269 unit tests (including 79 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key check, production build (48 routes),
-36 screen/locale crawls and 48 interaction crawls in
-Demo Mode.
+36 screen/locale crawls and 50 interaction crawls in
+Local Mode.
 
-The Live Mode path (real sign-up → employee row →
-dashboard) needs the Supabase project first — see
-"Quick start — Live Mode" below.
+**Local Mode is the default and needs no database setup.**
+It stores the whole company — employees, attendance,
+leave, contracts, payroll, bills and photos — in this
+browser, on this computer. The Live Mode path (real
+sign-up → employee row → dashboard) is optional and
+requires a Supabase project; see "Quick start — Live
+Mode" below.
 
-### Managing people (Demo Mode works today)
+### Managing people (Local Mode works today)
 
-In **Manager Demo → Employees**:
+In **Manager workspace → Employees**:
 
 - **Add employee** — name, Arabic name, email, phone,
   department, position.
@@ -38,38 +42,62 @@ raise their own leave balance. These are enforced by a
 database trigger, not just the UI — see
 `supabase/migrations/002_functions.sql`.
 
-## Quick start — Demo Mode (zero setup)
+## Quick start — Local Mode (zero setup)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 → click **Employee Demo**
-or **Manager Demo** on the login page. Demo Mode runs
-entirely on local seed data in your browser — no
-Supabase, no env vars, no network calls. Use it to
-explore every screen.
+Open http://localhost:3000 → choose **Employee
+workspace** or **Manager workspace** on the login page.
+Local Mode runs entirely in the browser — no Supabase,
+no env vars, no network calls.
 
-### Demo Mode controls
+### Your local database
 
-The amber banner at the top of every screen carries the
+Every change is saved automatically in this browser.
+Refreshing the page, restarting the app or restarting
+the PC keeps it. The data lives under the
+`attendai.demo.v1` key in this browser's local storage.
+
+- **Back up:** **Settings → Local data → Download
+  backup** saves the whole company as a `.json` file.
+  Do this before clearing browser data or moving to
+  another browser.
+- **Restore:** **Settings → Local data → Restore
+  backup** reads that file back. Invalid files and
+  backups from an older data version are rejected
+  without touching the current data.
+- **Start over:** **Settings → Local data → Reset
+  sample data** replaces everything with the original
+  example company.
+
+Local Mode is per browser and per computer. It is not
+shared between browsers, devices or people, and the
+backup file is not encrypted — treat it like a database
+export. **Exit** and **Log out** only close the
+workspace; they never delete the saved data.
+
+### Local Mode controls
+
+The green banner at the top of every screen carries the
 controls, so you never have to go back to the login page:
 
 | Control | What it does |
 | --- | --- |
-| **Employee/Manager view** | Switches role instantly, keeping the data you already created |
-| **Reset** | Restores the original seed — use it after clicking through the data into a mess |
-| **✕** | Leaves Demo Mode |
+| **Employee/Manager view** | Switches workspace instantly; every table and photo stays intact |
+| **Reset** | Replaces local data with the original sample company |
+| **✕** | Leaves Local Mode (does not delete the saved data) |
 
 Photos work here too: upload a profile picture on
 **Profile**, and a company logo on **Settings → Company
-profile**. Images are downscaled in the browser and kept in
-the browser, so no file is uploaded anywhere.
+profile**. Images are downscaled in the browser and kept
+in the browser, so no file is uploaded anywhere.
 
-### Run payroll in the demo
+### Run payroll in Local Mode
 
-**Manager Demo → Payroll** opens on last month:
+**Manager workspace → Payroll** opens on last month:
 
 1. Review the amounts — each one is computed live from
    that month's attendance, leave and overtime. Nothing is
@@ -97,7 +125,11 @@ payroll). Pick an employee from the filter and click any
 column header to sort; the table, the printed PDF and the
 CSV export all follow the same filtered order.
 
-## Quick start — Live Mode (Supabase)
+## Quick start — Live Mode (Supabase, optional)
+
+Local Mode needs none of this. Use it only if you want
+multiple users, shared data and real authentication in
+the cloud.
 
 ### 1. Create a Supabase project
 
@@ -187,7 +219,7 @@ npm run start        # production server
 npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (263, incl. real-Postgres migration tests)
+npm test             # Vitest unit tests (269, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema
@@ -209,12 +241,15 @@ recommended flow for Supabase + Vercel.
 
 ## Architecture notes
 
-- **Demo Mode** (Section 6): the `attendai_demo` cookie
-  routes demo screens, which then render on the client
-  from a `localStorage` store (`DemoScreen` gate). Demo
-  data never touches the network and is cleared on real
-  login.
-- **RLS everywhere**: roles are enforced in the
+- **Local Mode** (the default): the `attendai_demo` cookie
+  only tells the server which screens to serve. Those
+  screens render on the client from a `localStorage`
+  database (`DemoScreen` gate), so no company data ever
+  touches the network. Opening a workspace resumes the
+  saved data; switching between employee and manager keeps
+  every table intact. Settings → Local data exports or
+  restores the whole database as JSON.
+- **RLS everywhere (Live Mode)**: roles are enforced in the
   database (`current_company_id()`, `is_manager()`),
   not just in the UI. Check-in/breaks/leave
   decisions run through security-definer RPCs
@@ -270,7 +305,7 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 | URL | Who | Screen |
 | --- | --- | --- |
 | `/ar`, `/en` | any | Redirects by role (employee → `/home`, manager → `/dashboard`) |
-| `/{locale}/login` | any | Login + Demo Mode buttons |
+| `/{locale}/login` | any | Login + Local Mode workspaces |
 | `/{locale}/setup` | owner | First-owner wizard (company → branch map → invites) |
 | `/{locale}/home` | employee | Check-in/out, break, shift countdown |
 | `/{locale}/me/attendance` | employee | Own attendance history |
@@ -281,6 +316,10 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 | `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (payroll run, reports, contracts, finance, settings) |
 
 ## Database rules worth knowing
+
+These apply to **Live Mode**. Local Mode re-implements the
+same checks in the browser store so the screens behave
+identically without a server.
 
 - **All business logic is in the database.** Geofence
   distance (Haversine), GPS accuracy threshold, one
@@ -303,7 +342,18 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 
 ## Manual steps summary (for Omar)
 
-1. Run the 3 SQL files in Supabase SQL Editor (copy-paste).
+**Local Mode (no cloud):**
+
+1. `npm install && npm run dev`
+2. Open http://localhost:3000 and choose **Manager
+   workspace** or **Employee workspace**.
+3. Work normally; every change saves in this browser.
+4. **Settings → Local data → Download backup** whenever
+   you want a portable copy.
+
+**Live Mode (optional, needs Supabase):**
+
+1. Run the SQL files in Supabase SQL Editor (copy-paste).
 2. Disable email confirmation in Supabase Auth settings.
 3. Create `.env.local` with your Supabase URL + keys.
 4. `npm install && npm run dev`.

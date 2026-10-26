@@ -3,6 +3,7 @@
 //
 // Usage: node scripts/crawl-interactions.mjs
 import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const BASE = 'http://localhost:3000';
 const results = [];
@@ -58,7 +59,9 @@ async function noErrorToast(page, label) {
 async function enterDemo(page, locale, role) {
   await page.goto(`${BASE}/${locale}/login`, { waitUntil: 'networkidle' });
   const name =
-    role === 'manager' ? /نسخة المدير|Manager Demo/ : /نسخة الموظف|Employee Demo/;
+    role === 'manager'
+      ? /Manager workspace|Manager Demo|مساحة المدير/
+      : /Employee workspace|Employee Demo|مساحة الموظف/;
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(800);
 }
@@ -709,6 +712,59 @@ async function managerFlow(browser) {
     }
   });
 
+  await check('manager: backs up and restores local data', async () => {
+    await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
+    await waitForText(page, /Local data|البيانات المحلية/i);
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 10000 }),
+      page
+        .getByRole('button', { name: /Download backup|تنزيل نسخة احتياطية/i })
+        .click(),
+    ]);
+    const file = await download.path();
+    if (!file) throw new Error('backup download had no path');
+
+    const backup = JSON.parse(readFileSync(file, 'utf8'));
+    if (backup.app !== 'attendai' || backup.kind !== 'local-backup') {
+      throw new Error('backup envelope is missing');
+    }
+    if (
+      !Array.isArray(backup.state?.employees) ||
+      !Array.isArray(backup.state?.payslips)
+    ) {
+      throw new Error('backup state is missing tables');
+    }
+    const expected = backup.state.company.name;
+
+    // Break the saved copy, then restore the downloaded file. If the
+    // import is a no-op the marker survives and this check fails.
+    await page.evaluate(() => {
+      const key = 'attendai.demo.v1';
+      const state = JSON.parse(globalThis.localStorage.getItem(key) ?? '{}');
+      state.company = { ...state.company, name: 'BROKEN' };
+      globalThis.localStorage.setItem(key, JSON.stringify(state));
+    });
+
+    await page
+      .getByLabel(/^Restore backup$/i)
+      .setInputFiles(file);
+    await page.waitForTimeout(2500);
+
+    const current = await page.evaluate(() =>
+      JSON.parse(globalThis.localStorage.getItem('attendai.demo.v1') ?? 'null')
+    );
+    if (!current || current.company.name === 'BROKEN') {
+      throw new Error('restore did not replace the local database');
+    }
+    if (current.company.name !== expected) {
+      throw new Error('restored company does not match the backup');
+    }
+    if (current.employees.length !== backup.state.employees.length) {
+      throw new Error('restored employee count does not match the backup');
+    }
+  });
+
   await check('manager: logout returns to login', async () => {
     await page.getByRole('button', { name: 'Log out' }).first().click();
     await page.waitForTimeout(1800);
@@ -731,6 +787,14 @@ async function demoControlsFlow(browser) {
   await enterDemo(page, 'en', 'employee');
 
   await check('demo: banner switches to manager view', async () => {
+    // Check in first: switching workspace must not wipe the log.
+    await page.goto(`${BASE}/en/home`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /^check in$/i }).first().click();
+    await page
+      .getByRole('button', { name: /^check out$/i })
+      .first()
+      .waitFor({ timeout: 8000 });
+
     await page
       .getByRole('button', { name: /manager view/i })
       .first()
@@ -745,16 +809,15 @@ async function demoControlsFlow(browser) {
       .first()
       .click();
     await page.waitForTimeout(1500);
-    await waitForText(page, /check in|تسجيل الحضور/i);
+    // The check-in made before the switch still exists.
+    await page
+      .getByRole('button', { name: /^check out$/i })
+      .first()
+      .waitFor({ timeout: 10000 });
   });
 
   await check('demo: reset restores the seed', async () => {
-    // Break the seed first so a no-op reset cannot pass.
-    await page.goto(`${BASE}/en/home`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /^check in$/i }).first().click();
-    await page.waitForTimeout(1200);
-    await waitForText(page, /on break|break|استراحة/i);
-
+    // The employee is checked in; reset must remove that log.
     await page
       .getByRole('button', { name: /^reset$/i })
       .first()
@@ -762,6 +825,31 @@ async function demoControlsFlow(browser) {
     await page.waitForTimeout(2000);
     await page
       .getByRole('button', { name: /^check in$/i })
+      .first()
+      .waitFor({ timeout: 10000 });
+  });
+
+  await check('demo: exit keeps the local database', async () => {
+    await page.getByRole('button', { name: /^check in$/i }).first().click();
+    await page
+      .getByRole('button', { name: /^check out$/i })
+      .first()
+      .waitFor({ timeout: 8000 });
+
+    await page
+      .getByRole('button', { name: /exit local mode/i })
+      .first()
+      .click();
+    await page.waitForTimeout(1500);
+    await page.goto(`${BASE}/en/login`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /Employee workspace/i })
+      .click();
+    await page.waitForTimeout(1200);
+
+    // Exiting is not deleting: the check-in made before exit is still there.
+    await page
+      .getByRole('button', { name: /^check out$/i })
       .first()
       .waitFor({ timeout: 10000 });
   });

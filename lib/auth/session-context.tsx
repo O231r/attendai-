@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { clearDemoState, exitDemo } from '@/lib/demo/store';
+import { clearDemoState, getDemoCookie, getDemoState, leaveDemo } from '@/lib/demo/store';
 import { useRouter } from '@/lib/navigation';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { Employee } from '@/lib/supabase/types';
@@ -163,16 +163,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [configured]
   );
 
-  // Signs out of Supabase AND leaves Demo Mode. Returning early when
-  // Supabase is unconfigured used to make the Log out button a no-op
-  // in Demo Mode, stranding the user on the page.
+  // Signs out of Supabase AND leaves Local Mode. Leaving the local
+  // workspace must NOT delete the browser database: only Reset (or a
+  // real cloud login) replaces it. A real Cloud sign-out still clears
+  // any leftover local store.
   const signOut = useCallback(async () => {
+    const wasLocal = getDemoCookie() !== null || getDemoState() !== null;
     if (configured) {
       const supabase = createClient();
       await supabase.auth.signOut();
     }
-    exitDemo();
-    clearDemoState();
+    if (wasLocal) {
+      leaveDemo();
+    } else {
+      clearDemoState();
+    }
     setSession(null);
     setProfile(null);
     router.replace('/login');

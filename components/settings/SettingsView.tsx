@@ -5,11 +5,20 @@
  * map picker (FR-5.13 subset; full settings are
  * Phase 2).
  */
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from '@/lib/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Building2, MapPin, Plus } from 'lucide-react';
+import {
+  Building2,
+  Database,
+  Download,
+  HardDrive,
+  MapPin,
+  Plus,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,8 +28,24 @@ import { MapPicker } from '@/components/setup/MapPicker';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { addBranch } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
-import { demoAddBranch } from '@/lib/demo/store';
+import {
+  demoAddBranch,
+  exportDemoState,
+  getDemoSavedAt,
+  getDemoStorageBytes,
+  importDemoState,
+  resetDemo,
+} from '@/lib/demo/store';
+import { downloadJson, safeFilename } from '@/lib/export/download';
+import { formatDate, formatTime, todayInZone } from '@/lib/dates';
 import type { Branch, Company } from '@/lib/supabase/types';
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return '0 KB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function SettingsView({
   mode,
@@ -33,14 +58,64 @@ export function SettingsView({
 }) {
   const t = useTranslations('settings');
   const tc = useTranslations('setup');
+  const locale = useLocale();
   const router = useRouter();
-  const { refreshDemo } = useDemo();
+  const { demo, refreshDemo } = useDemo();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [branchName, setBranchName] = useState('');
   const [lat, setLat] = useState(24.7136);
   const [lng, setLng] = useState(46.6753);
   const [radius, setRadius] = useState(150);
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+
+  const lastSaved = demo ? getDemoSavedAt() : null;
+  const bytes = demo ? getDemoStorageBytes() : 0;
+
+  function handleBackup() {
+    try {
+      downloadJson(
+        `${safeFilename(['attendai-backup', todayInZone()])}.json`,
+        exportDemoState()
+      );
+      toast.success(t('backupSaved'));
+    } catch {
+      toast.error(t('backupFailed'));
+    }
+  }
+
+  async function handleRestore(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setRestoring(true);
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('too_large');
+      importDemoState(await file.text());
+      refreshDemo();
+      toast.success(t('restoreDone'));
+      // The restored role drives the server layout, so a full reload
+      // is required. The short pause lets the toast be seen.
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+      const code = (err as Error).message;
+      toast.error(
+        code === 'backup_version' ? t('backupVersion') : t('backupInvalid')
+      );
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  function handleReset() {
+    if (!window.confirm(t('resetConfirm'))) return;
+    resetDemo();
+    refreshDemo();
+    toast.success(t('resetDone'));
+    window.setTimeout(() => window.location.reload(), 600);
+  }
 
   async function handleAddBranch(e: FormEvent) {
     e.preventDefault();
@@ -132,6 +207,75 @@ export function SettingsView({
           </div>
         </dl>
       </Card>
+
+      {mode === 'demo' ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-brand-500" />
+              {t('localData')}
+            </CardTitle>
+          </CardHeader>
+
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-emerald-900">
+                  {t('localSaved')}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
+                  {t('localDataHint')}
+                </p>
+                <p className="mt-2 text-[11px] font-semibold text-emerald-700">
+                  {t('lastSaved')}:{' '}
+                  {lastSaved
+                    ? `${formatDate(lastSaved, locale)} · ${formatTime(
+                        lastSaved,
+                        locale
+                      )}`
+                    : t('neverSaved')}
+                  {' · '}
+                  {t('storageUsed')}: {formatBytes(bytes)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" onClick={handleBackup}>
+                <Download className="h-4 w-4" />
+                {t('backup')}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => fileRef.current?.click()}
+                disabled={restoring}
+              >
+                <Upload className="h-4 w-4" />
+                {restoring ? '…' : t('restore')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleReset}
+              >
+                <RotateCcw className="h-4 w-4" />
+                {t('resetSample')}
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                aria-label={t('restore')}
+                className="sr-only"
+                onChange={handleRestore}
+              />
+            </div>
+            <p className="text-xs text-slate-400">{t('restoreHint')}</p>
+          </div>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

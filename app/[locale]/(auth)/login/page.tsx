@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   CloudOff,
+  HardDrive,
   KeyRound,
   Mail,
   UserRound,
@@ -123,9 +124,14 @@ export default function LoginPage() {
   }
 
   function startDemo(role: 'employee' | 'manager') {
-    enterDemo(role);
+    try {
+      enterDemo(role);
+    } catch {
+      toast.error(t('localFailed'));
+      return;
+    }
     // Full reload so Server Components re-render from the
-    // demo data layer (the `attendai_demo` cookie).
+    // local data layer (the `attendai_demo` cookie).
     window.location.href = `/${locale}/${role === 'employee' ? 'home' : 'dashboard'}`;
   }
 
@@ -135,109 +141,126 @@ export default function LoginPage() {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-lg shadow-brand-500/30">
           <Vault className="h-6 w-6" />
         </span>
-        <CardTitle className="text-2xl">{t('welcome')}</CardTitle>
-        <CardDescription>{t('welcomeHint')}</CardDescription>
+        <CardTitle className="text-2xl">
+          {configured ? t('welcome') : t('localTitle')}
+        </CardTitle>
+        <CardDescription>
+          {configured ? t('welcomeHint') : t('localHint')}
+        </CardDescription>
       </CardHeader>
 
-      <form onSubmit={handleLogin} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">{t('email')}</Label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              dir="ltr"
-              required
-              className="ps-10"
-              placeholder="you@company.sa"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+      {configured ? (
+        <>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">{t('email')}</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  dir="ltr"
+                  required
+                  className="ps-10"
+                  placeholder="you@company.sa"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">{t('password')}</Label>
+              <div className="relative">
+                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  dir="ltr"
+                  required
+                  minLength={6}
+                  className="ps-10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {error ? (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+                {error}
+              </p>
+            ) : null}
+
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>
+              {busy ? '…' : t('loginButton')}
+            </Button>
+          </form>
+
+          <div className="mt-4 flex items-center justify-between text-sm">
+            <span className="text-slate-500">{t('noAccount')}</span>
+            <Link
+              href="/signup"
+              className="font-bold text-brand-600 hover:text-brand-700"
+            >
+              {t('signup')}
+            </Link>
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">{t('password')}</Label>
-          <div className="relative">
-            <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              dir="ltr"
-              required
-              minLength={6}
-              className="ps-10"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+          <div className="mt-1 flex items-center justify-between text-sm">
+            <span className="text-slate-500">{t('haveAccount')}</span>
+            <Link
+              href="/reset"
+              className="font-bold text-brand-600 hover:text-brand-700"
+            >
+              {t('reset')}
+            </Link>
           </div>
-        </div>
 
-        {error ? (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
-            {error}
-          </p>
-        ) : null}
+          <div className="my-6 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-xs font-bold text-slate-400">
+              {t('demoSection')}
+            </span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
 
-        <Button type="submit" size="lg" className="w-full" disabled={busy || !configured}>
-          {busy ? '…' : t('loginButton')}
-        </Button>
-        {!configured ? (
-          <p className="text-center text-xs text-amber-600">
-            {t('errors.notConfigured')}
-          </p>
-        ) : null}
-      </form>
-
-      <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="text-slate-500">{t('noAccount')}</span>
-        <Link
-          href="/signup"
-          className="font-bold text-brand-600 hover:text-brand-700"
-        >
-          {t('signup')}
-        </Link>
-      </div>
-      <div className="mt-1 flex items-center justify-between text-sm">
-        <span className="text-slate-500">{t('haveAccount')}</span>
-        <Link
-          href="/reset"
-          className="font-bold text-brand-600 hover:text-brand-700"
-        >
-          {t('reset')}
-        </Link>
-      </div>
-
-      <div className="my-6 flex items-center gap-3">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span className="text-xs font-bold text-slate-400">
-          {t('demoSection')}
-        </span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
-
-      {liveUnavailable ? (
-        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3">
-          <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          {liveUnavailable ? (
+            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+              <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <p className="text-xs font-bold text-amber-800">
+                  {t('liveUnavailable')}
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-700">
+                  {t('liveUnavailableHint')}
+                </p>
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <div>
-            <p className="text-xs font-bold text-amber-800">
-              {t('liveUnavailable')}
+            <p className="text-xs font-bold text-emerald-900">
+              {t('localSaved')}
             </p>
-            <p className="mt-0.5 text-[11px] text-amber-700">
-              {t('liveUnavailableHint')}
+            <p className="mt-0.5 text-[11px] leading-relaxed text-emerald-800">
+              {t('localSavedHint')}
             </p>
           </div>
         </div>
-      ) : null}
+      )}
 
-      <p className="mb-3 text-center text-[11px] text-slate-400">
-        {t('demoDescription')}
-      </p>
+      {configured ? (
+        <p className="mb-3 text-center text-[11px] text-slate-400">
+          {t('demoDescription')}
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-3">
         <Button
-          variant="outline"
+          variant={configured ? 'outline' : 'secondary'}
           size="lg"
           onClick={() => startDemo('employee')}
           className="w-full"
@@ -246,7 +269,7 @@ export default function LoginPage() {
           {t('demoEmployee')}
         </Button>
         <Button
-          variant="outline"
+          variant={configured ? 'outline' : 'primary'}
           size="lg"
           onClick={() => startDemo('manager')}
           className="w-full"
@@ -255,6 +278,11 @@ export default function LoginPage() {
           {t('demoManager')}
         </Button>
       </div>
+      {!configured ? (
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
+          {t('demoDescription')}
+        </p>
+      ) : null}
     </Card>
   );
 }

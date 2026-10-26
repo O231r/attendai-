@@ -107,7 +107,7 @@ async function visit(page, path, problems, label) {
 
 async function enterDemo(page, locale, role) {
   await page.goto(`${BASE}/${locale}/login`, { waitUntil: 'networkidle' });
-  const name = role === 'manager' ? /نسخة المدير|Manager Demo/ : /نسخة الموظف|Employee Demo/;
+  const name = role === 'manager' ? /Manager workspace|Manager Demo|مساحة المدير/ : /Employee workspace|Employee Demo|مساحة الموظف/;
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(900);
 }

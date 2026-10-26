@@ -353,6 +353,34 @@ left open by the spec and are recorded here.
     table used to label status `none` as "Draft", which implied
     a saved record existed. It now reads "Not generated"; only a
     real `payslips` row is a draft.
+53. **Local Mode is the product default when Supabase is not
+    configured.** The login page hides the cloud form instead of
+    showing a disabled one, and offers two workspaces. The
+    browser store remains the source of truth; the
+    `attendai_demo` cookie only chooses the server layout. This
+    keeps every feature usable with no account, no Docker and no
+    monthly cloud bill. Live Mode is still one `.env.local`
+    away and shares the same screens.
+54. **Opening Local Mode resumes; it does not rebuild.** The
+    first version rebuilt the seed on every entry and on every
+    role switch, which is wrong once the browser is the
+    database. `enterDemo()` now returns the saved state and
+    `local_employee_id` remembers which employee was "you", so
+    switching to the manager workspace and back keeps the
+    check-in, edits and photos. Only the explicit **Reset**
+    action rebuilds the sample company. **Exit** and **Log out**
+    clear the workspace cookie but keep the saved database;
+    deleting it is a separate, confirmed action.
+55. **Backups have a self-describing envelope and a version
+    check.** `Settings -> Local data` writes
+    `{ app, kind, format, exported_at, state }`; restore
+    validates the whole shape and the seed version before
+    writing, so a random JSON file or a stale backup cannot
+    corrupt the live local database. Restore accepts a bare
+    state object too, for hand-saved copies. The backup is
+    plain JSON (photos included as data URLs) and is not
+    encrypted, so it should be handled like any database
+    export.
 
 ## Known Phase 1 limitations (by design)
 

@@ -11,8 +11,8 @@ import {
 } from 'react';
 import {
   enterDemo,
-  exitDemo,
   getDemoState,
+  leaveDemo,
   updateDemo,
 } from './store';
 import type { DemoRole, DemoState } from './seed';
@@ -29,7 +29,7 @@ interface DemoContextValue {
    */
   mounted: boolean;
   enterDemo: (role: DemoRole) => DemoState;
-  exitDemo: () => void;
+  leaveDemo: () => void;
   refreshDemo: () => void;
   updateDemo: (fn: (state: DemoState) => DemoState) => DemoState;
 }
@@ -53,8 +53,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     return state;
   }, []);
 
-  const exit = useCallback(() => {
-    exitDemo();
+  const leave = useCallback(() => {
+    leaveDemo();
     setDemo(null);
   }, []);
 
@@ -68,11 +68,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       isDemo: demo !== null,
       mounted,
       enterDemo: enter,
-      exitDemo: exit,
+      leaveDemo: leave,
       refreshDemo: refresh,
       updateDemo,
     }),
-    [demo, mounted, enter, exit, refresh]
+    [demo, mounted, enter, leave, refresh]
   );
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
