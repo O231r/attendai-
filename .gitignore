@@ -27,3 +27,7 @@ npm-debug.log*
 # frontend crawl screenshots
 .crawl-shots/
 
+
+# local env snapshots (never commit real keys)
+.env.local.saved
+.env*.saved
