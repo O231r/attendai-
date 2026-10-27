@@ -38,7 +38,14 @@ export default async function SettingsPage({
     if (!company) throw new Error('company_missing');
     const branches = await getCompanyBranches(company.id);
     return (
-      <SettingsView mode="live" company={company} branches={branches} />
+      <SettingsView
+        mode="live"
+        company={company}
+        branches={branches}
+        whatsappConfigured={Boolean(
+          process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID
+        )}
+      />
     );
   } catch (e) {
     const message = (e as Error).message;

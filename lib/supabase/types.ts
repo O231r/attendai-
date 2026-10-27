@@ -72,6 +72,7 @@ export interface Database {
           other_allowance: number | null;
           manager_id: string | null;
           avatar_url: string | null;
+          whatsapp_opt_out: boolean;
           created_at: string;
         };
         Insert: {
@@ -95,6 +96,7 @@ export interface Database {
           other_allowance?: number | null;
           manager_id?: string | null;
           avatar_url?: string | null;
+          whatsapp_opt_out?: boolean;
           created_at?: string;
         };
         Update: {
@@ -118,6 +120,7 @@ export interface Database {
           other_allowance?: number | null;
           manager_id?: string | null;
           avatar_url?: string | null;
+          whatsapp_opt_out?: boolean;
           created_at?: string;
         };
       };
@@ -493,8 +496,11 @@ export interface Database {
           company_id: string;
           employee_id: string | null;
           channel: 'in_app' | 'whatsapp' | 'email' | null;
+          kind: string | null;
           title: string | null;
           body: string | null;
+          dedupe_key: string | null;
+          delivery_error: string | null;
           read_at: string | null;
           sent_at: string | null;
           created_at: string;
@@ -504,8 +510,11 @@ export interface Database {
           company_id: string;
           employee_id?: string | null;
           channel?: 'in_app' | 'whatsapp' | 'email' | null;
+          kind?: string | null;
           title?: string | null;
           body?: string | null;
+          dedupe_key?: string | null;
+          delivery_error?: string | null;
           read_at?: string | null;
           sent_at?: string | null;
           created_at?: string;
@@ -515,8 +524,11 @@ export interface Database {
           company_id?: string;
           employee_id?: string | null;
           channel?: 'in_app' | 'whatsapp' | 'email' | null;
+          kind?: string | null;
           title?: string | null;
           body?: string | null;
+          dedupe_key?: string | null;
+          delivery_error?: string | null;
           read_at?: string | null;
           sent_at?: string | null;
           created_at?: string;

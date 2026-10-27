@@ -22,6 +22,7 @@ import {
   selectDemoMyLeaves,
   selectDemoMyPayslips,
   selectDemoMyTodayData,
+  selectDemoNotifications,
   selectDemoShiftAssignments,
   selectDemoShifts,
 } from '@/lib/data/demo';
@@ -32,6 +33,8 @@ import { AttendanceAdminView } from '@/components/attendance/AttendanceAdminView
 import { LeavesView } from '@/components/leaves/LeavesView';
 import { ManagerLeavesView } from '@/components/leaves/ManagerLeavesView';
 import { MyShiftsView } from '@/components/shifts/MyShiftsView';
+import { ManagerShiftsView } from '@/components/shifts/ManagerShiftsView';
+import { NotificationsView } from '@/components/notifications/NotificationsView';
 import { ProfileView } from '@/components/profile/ProfileView';
 import { EmployeesView } from '@/components/employees/EmployeesView';
 import { ContractsView } from '@/components/contracts/ContractsView';
@@ -39,6 +42,8 @@ import { FinanceView } from '@/components/finance/FinanceView';
 import { PayrollView } from '@/components/payroll/PayrollView';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { SettingsView } from '@/components/settings/SettingsView';
+import { startOfWeekIso } from '@/lib/shifts/rules';
+import { todayInZone } from '@/lib/dates';
 
 /** Throws if used outside a mounted demo — guards misuse. */
 function useDemoState() {
@@ -80,6 +85,8 @@ export function DemoMyLeaves() {
       leaves={selectDemoMyLeaves(state)}
       locale={locale}
       balance={state.profile.leave_balance}
+      employeeId={state.profile.id}
+      hireDate={state.profile.hire_date}
     />
   );
 }
@@ -89,7 +96,9 @@ export function DemoMyShifts() {
   const state = useDemoState();
   return (
     <MyShiftsView
-      assignments={selectDemoShiftAssignments(state)}
+      assignments={selectDemoShiftAssignments(state).filter(
+        (assignment) => assignment.employee_id === state.profile.id
+      )}
       shifts={selectDemoShifts(state)}
       locale={locale}
     />
@@ -157,6 +166,52 @@ export function DemoCompanyContracts() {
       serverContracts={selectDemoCompanyContracts(state)}
       locale={locale}
       serverEmployees={state.employees}
+    />
+  );
+}
+
+export function DemoManagerShifts() {
+  const state = useDemoState();
+  return (
+    <ManagerShiftsView
+      employees={state.employees}
+      shifts={selectDemoShifts(state)}
+      assignments={selectDemoShiftAssignments(state)}
+      leaves={state.leaves}
+      branches={selectDemoBranches(state)}
+      initialWeekStart={startOfWeekIso(todayInZone())}
+      weekendDays={state.company.weekend_days ?? [5, 6]}
+    />
+  );
+}
+
+export function DemoMyNotifications() {
+  const state = useDemoState();
+  return (
+    <NotificationsView
+      notifications={selectDemoNotifications(state)}
+      employeeNames={Object.fromEntries(
+        state.employees.map((employee) => [
+          employee.id,
+          employee.full_name ?? employee.email ?? 'Employee',
+        ])
+      )}
+    />
+  );
+}
+
+export function DemoCompanyNotifications() {
+  const state = useDemoState();
+  return (
+    <NotificationsView
+      notifications={selectDemoNotifications(state)}
+      employeeNames={Object.fromEntries(
+        state.employees.map((employee) => [
+          employee.id,
+          employee.full_name ?? employee.email ?? 'Employee',
+        ])
+      )}
+      managerView
     />
   );
 }

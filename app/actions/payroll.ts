@@ -11,6 +11,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createServer } from '@/lib/supabase/server';
+import { deliverToEmployee } from '@/lib/notifications/service';
+import type { Company, Employee, Payslip } from '@/lib/supabase/types';
 
 const Period = z.string().regex(/^\d{4}-\d{2}-01$/, 'invalid_period');
 
@@ -79,10 +81,69 @@ export async function approvePayroll(periodMonth: string): Promise<void> {
 }
 
 export async function payPayroll(periodMonth: string): Promise<void> {
+  const period = Period.parse(periodMonth);
   const supabase = await createServer();
   const { error } = await supabase.rpc('pay_payroll', {
-    p_period: Period.parse(periodMonth),
+    p_period: period,
   });
   if (error) throw new Error(error.message);
+
+  // In-app + WhatsApp "payslip ready" notifications. Best-effort so a
+  // messaging outage never rolls back money that was already paid.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    const [{ data: profile }, { data: payslips }] = await Promise.all([
+      supabase
+        .from('employees')
+        .select('company_id')
+        .eq('id', user.id)
+        .single(),
+      supabase
+        .from('payslips')
+        .select('*')
+        .eq('period_month', period)
+        .eq('status', 'paid'),
+    ]);
+    if (profile?.company_id) {
+      const [{ data: company }, { data: employees }] = await Promise.all([
+        supabase
+          .from('companies')
+          .select('id,settings')
+          .eq('id', profile.company_id)
+          .single(),
+        supabase
+          .from('employees')
+          .select('*')
+          .eq('company_id', profile.company_id),
+      ]);
+      const employeeById = new Map(
+        ((employees ?? []) as Employee[]).map((employee) => [
+          employee.id,
+          employee,
+        ])
+      );
+      for (const payslip of (payslips ?? []) as Payslip[]) {
+        const employee = employeeById.get(payslip.employee_id);
+        if (!employee) continue;
+        void deliverToEmployee({
+          employee,
+          company: company as Pick<Company, 'id' | 'settings'> | null,
+          kind: 'payslip_ready',
+          title: 'Payslip paid',
+          body: `Your payslip for ${payslip.period_month.slice(
+            0,
+            7
+          )} is ready in AttendAI.`,
+          dedupeKey: `payslip-paid:${payslip.id}`,
+          whatsapp: true,
+        }).catch((notificationError) => {
+          console.error('payslip_notification_failed', notificationError);
+        });
+      }
+    }
+  }
+
   refresh();
 }

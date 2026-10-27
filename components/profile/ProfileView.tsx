@@ -4,12 +4,15 @@
  * Employee profile (FR-7.2).
  */
 import { useState } from 'react';
+import { useRouter } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import {
   CalendarDays,
   Camera,
   FileText,
   Landmark,
+  MessageCircle,
   Printer,
   UserRound,
   Wallet,
@@ -20,6 +23,9 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { PayslipDialog } from '@/components/payroll/PayslipDialog';
+import { useDemo } from '@/lib/demo/context';
+import { demoSetWhatsappOptOut } from '@/lib/demo/store';
+import { setWhatsappOptOut } from '@/app/actions/notifications';
 import { rowFromPayslip } from '@/lib/payroll/rows';
 import {
   formatCurrency,
@@ -48,7 +54,31 @@ export function ProfileView({
   const tc = useTranslations('contracts');
   const tf = useTranslations('finance');
   const tp = useTranslations('payroll');
+  const router = useRouter();
+  const { refreshDemo } = useDemo();
   const [openPayslip, setOpenPayslip] = useState<Payslip | null>(null);
+  const [optOut, setOptOut] = useState(profile.whatsapp_opt_out ?? false);
+  const [savingOptOut, setSavingOptOut] = useState(false);
+
+  async function changeWhatsApp(next: boolean) {
+    setOptOut(next);
+    setSavingOptOut(true);
+    try {
+      if (mode === 'demo') {
+        demoSetWhatsappOptOut(next);
+        refreshDemo();
+      } else {
+        await setWhatsappOptOut(next);
+        router.refresh();
+      }
+      toast.success(t('whatsappSaved'));
+    } catch {
+      setOptOut(!next);
+      toast.error(t('whatsappFailed'));
+    } finally {
+      setSavingOptOut(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -147,6 +177,31 @@ export function ProfileView({
                 {profile.leave_balance ?? '—'}
               </p>
             </div>
+          </Card>
+
+          <Card className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                  <MessageCircle className="h-4 w-4 text-brand-500" />
+                  {t('whatsapp')}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {t('whatsappHint')}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={!optOut}
+                disabled={savingOptOut}
+                onChange={(event) => void changeWhatsApp(!event.target.checked)}
+                className="mt-1 h-5 w-5 accent-brand-600"
+                aria-label={t('whatsapp')}
+              />
+            </div>
+            <p className="mt-2 text-[11px] text-slate-400">
+              {optOut ? t('whatsappOff') : t('whatsappOn')}
+            </p>
           </Card>
         </div>
       </div>

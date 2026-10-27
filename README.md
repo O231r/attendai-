@@ -161,6 +161,11 @@ safe to re-run:
    state machine (`draft → approved → paid`). Approved
    and paid amounts can never be rewritten by a
    re-run (FR-9.1).
+8. `supabase/migrations/008_notifications_workflows.sql` —
+   notification delivery metadata with dedupe keys (cron
+   spam guard), per-employee WhatsApp opt-out, mark-read
+   RLS policy, and server-side guards for overlapping
+   leave and leave/shift conflicts (FR-5.4).
 
 (Optional reference data: `supabase/seed.sql`.)
 

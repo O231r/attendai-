@@ -57,6 +57,7 @@ function employee(over: Partial<Employee> = {}): Employee {
     other_allowance: 0,
     manager_id: null,
     avatar_url: null,
+    whatsapp_opt_out: false,
     created_at: '2024-01-01T00:00:00Z',
     ...over,
   };

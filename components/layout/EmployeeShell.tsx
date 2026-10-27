@@ -20,6 +20,8 @@ import { useCurrentPerson } from '@/lib/auth/current-person';
 import { Avatar } from '@/components/shared/Avatar';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { DemoBanner } from '@/components/layout/DemoBanner';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { HumainPanel } from '@/components/assistant/HumainPanel';
 
 const NAV = [
   { href: '/home', key: 'nav.home', icon: House },
@@ -57,6 +59,7 @@ export function EmployeeShell({
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            <NotificationBell />
             <LanguageSwitcher />
             <button
               onClick={() => void signOut()}
@@ -97,6 +100,7 @@ export function EmployeeShell({
           })}
         </div>
       </nav>
+      <HumainPanel />
     </div>
   );
 }

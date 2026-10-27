@@ -26,6 +26,8 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { MapPicker } from '@/components/setup/MapPicker';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
+import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
+import { LaborLawCard } from '@/components/settings/LaborLawCard';
 import { addBranch } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import {
@@ -51,10 +53,12 @@ export function SettingsView({
   mode,
   company,
   branches,
+  whatsappConfigured = false,
 }: {
   mode: 'demo' | 'live';
   company: Company;
   branches: Branch[];
+  whatsappConfigured?: boolean;
 }) {
   const t = useTranslations('settings');
   const tc = useTranslations('setup');
@@ -207,6 +211,14 @@ export function SettingsView({
           </div>
         </dl>
       </Card>
+
+      <NotificationSettingsCard
+        mode={mode}
+        company={company}
+        whatsappConfigured={whatsappConfigured}
+      />
+
+      <LaborLawCard />
 
       {mode === 'demo' ? (
         <Card>

@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/lib/navigation';
 import {
+  Bell,
   Building2,
   CalendarClock,
   ClipboardList,
@@ -25,6 +26,8 @@ import { useCurrentPerson } from '@/lib/auth/current-person';
 import { Avatar } from '@/components/shared/Avatar';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { DemoBanner } from '@/components/layout/DemoBanner';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { HumainPanel } from '@/components/assistant/HumainPanel';
 
 const NAV = [
   { href: '/dashboard', key: 'nav.dashboard', icon: LayoutDashboard },
@@ -33,6 +36,7 @@ const NAV = [
   { href: '/employees', key: 'nav.employees', icon: UsersRound },
   { href: '/shifts', key: 'nav.shifts', icon: SlidersHorizontal },
   { href: '/contracts', key: 'nav.contracts', icon: FileText },
+  { href: '/notifications', key: 'nav.notifications', icon: Bell },
   { href: '/payroll', key: 'nav.payroll', icon: Wallet },
   { href: '/finance', key: 'nav.finance', icon: Landmark },
   { href: '/reports', key: 'nav.reports', icon: HandCoins },
@@ -139,6 +143,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
             <div className="flex items-center gap-1">
+              <NotificationBell managerView />
               <LanguageSwitcher />
               <button
                 onClick={() => void signOut()}
@@ -178,6 +183,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <HumainPanel />
     </div>
   );
 }

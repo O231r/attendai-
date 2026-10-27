@@ -426,20 +426,39 @@ export async function getCompanyNotifications(
   );
 }
 
+/** Notifications addressed to the signed-in employee (or everyone). */
+export async function getMyNotifications(): Promise<NotificationRow[]> {
+  const supabase = await createServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  return req(
+    supabase
+      .from('notifications')
+      .select('*')
+      .or(`employee_id.eq.${user.id},employee_id.is.null`)
+      .order('created_at', { ascending: false })
+      .limit(50)
+  );
+}
+
 export async function getCompanyShiftsWithAssignments(
-  companyId: string
+  companyId: string,
+  from: string = todayInZone(),
+  to?: string
 ): Promise<{ shifts: Shift[]; assignments: ShiftAssignment[] }> {
   const supabase = await createServer();
   const shifts = await req(
     supabase.from('shifts').select('*').eq('company_id', companyId)
   );
-  const assignments = await req(
-    supabase
-      .from('shift_assignments')
-      .select('*')
-      .eq('company_id', companyId)
-      .gte('work_date', todayInZone())
-      .limit(500)
-  );
+  let query = supabase
+    .from('shift_assignments')
+    .select('*')
+    .eq('company_id', companyId)
+    .gte('work_date', from)
+    .limit(1_000);
+  if (to) query = query.lte('work_date', to);
+  const assignments = await req(query);
   return { shifts, assignments };
 }

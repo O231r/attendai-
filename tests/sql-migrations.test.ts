@@ -38,6 +38,10 @@ const payrollSql = readFileSync(
   'supabase/migrations/007_payroll.sql',
   'utf8'
 );
+const workflowsSql = readFileSync(
+  'supabase/migrations/008_notifications_workflows.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -173,6 +177,7 @@ beforeAll(async () => {
   await exec(biometrics);
   await exec(realtime);
   await exec(payrollSql);
+  await exec(workflowsSql);
 }, 120_000);
 
 afterAll(async () => {
@@ -228,6 +233,8 @@ describe('migrations apply cleanly', () => {
       'set_payslip_status',
       'approve_payroll',
       'pay_payroll',
+      'guard_leave_overlap',
+      'guard_shift_assignment',
     ]) {
       expect(names).toContain(f);
     }
@@ -236,7 +243,16 @@ describe('migrations apply cleanly', () => {
   it('can be applied twice without error (idempotent)', async () => {
     // Omar pastes these by hand and will re-paste after a fix;
     // a second run must not blow up on "already exists".
-    for (const sql of [schema, functions, rls, storage, biometrics, realtime, payrollSql]) {
+    for (const sql of [
+      schema,
+      functions,
+      rls,
+      storage,
+      biometrics,
+      realtime,
+      payrollSql,
+      workflowsSql,
+    ]) {
       await expect(exec(sql)).resolves.toBeUndefined();
     }
   });

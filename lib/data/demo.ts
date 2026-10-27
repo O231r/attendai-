@@ -191,7 +191,13 @@ export function selectDemoShiftAssignments(
 export function selectDemoNotifications(
   s: DemoState
 ): NotificationRow[] {
+  const isManager = s.role === 'manager' || s.role === 'owner';
   return s.notifications
-    .filter((n) => n.employee_id === s.profile.id || n.employee_id === null)
+    .filter(
+      (n) =>
+        isManager ||
+        n.employee_id === s.profile.id ||
+        n.employee_id === null
+    )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

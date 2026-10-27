@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { createServer } from '@/lib/supabase/server';
+import { deliverToManagers } from '@/lib/notifications/service';
+import type { AttendanceLog, Employee } from '@/lib/supabase/types';
 
 /**
  * Geo-fenced check-in (FR-2.x).
@@ -45,6 +47,30 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const log = data as AttendanceLog | null;
+    if (log?.status === 'late') {
+      const { data: employee } = await supabase
+        .from('employees')
+        .select('*')
+        .eq('id', auth.user.id)
+        .single();
+      if (employee?.company_id) {
+        void deliverToManagers({
+          companyId: employee.company_id,
+          kind: 'late_arrival',
+          title: 'Late arrival',
+          body: `${(employee as Employee).full_name ?? 'An employee'} checked in ${
+            log.late_minutes ?? 0
+          } minute(s) late.`,
+          dedupeKey: `late-arrival:${log.id}`,
+          whatsapp: true,
+        }).catch((notificationError) => {
+          console.error('late_notification_failed', notificationError);
+        });
+      }
+    }
+
     return NextResponse.json(data);
   } catch (e) {
     if (e instanceof z.ZodError) {

@@ -2,7 +2,20 @@ import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId, DEMO_SEED_VERSION } from './seed';
 import { parseDemoBackup, serializeDemoBackup } from './backup';
 import { todayInZone } from '@/lib/dates';
-import type { Contract, Employee } from '@/lib/supabase/types';
+import type { Contract, Employee, Shift } from '@/lib/supabase/types';
+import {
+  readNotificationSettings,
+  writeNotificationSettings,
+  type NotificationSettings,
+} from '@/lib/notifications/settings';
+import { validateLeaveRequest } from '@/lib/leave/rules';
+import { annualLeaveEntitlement } from '@/lib/labor-law';
+import {
+  assignmentOnDate,
+  shiftConflicts,
+  shiftCrossesMidnight,
+  timeToMinutes,
+} from '@/lib/shifts/rules';
 
 /**
  * Demo Mode store (ATTENDAI_SPEC.md Section 6).
@@ -72,13 +85,53 @@ export function getDemoState(): DemoState | null {
           persist(fresh);
           return fresh;
         }
-        return parsed;
+        const normalized = normalizeDemoState(parsed);
+        return normalized;
       }
     } catch {
       // fall through to the in-memory copy
     }
   }
   return memory;
+}
+
+/**
+ * Fill fields added after a browser first saved its local database.
+ * This is deliberately a migration, not a seed bump: bumping the
+ * version rebuilds the whole sample company and would silently throw
+ * away the user's edits.
+ */
+function normalizeDemoState(state: DemoState): DemoState {
+  const employees = state.employees.map((employee) => ({
+    ...employee,
+    whatsapp_opt_out: employee.whatsapp_opt_out ?? false,
+  }));
+  const company = {
+    ...state.company,
+    settings: writeNotificationSettings(
+      state.company,
+      readNotificationSettings(state.company)
+    ),
+  };
+  const notifications = state.notifications.map((notification) => ({
+    ...notification,
+    kind: notification.kind ?? 'system',
+    dedupe_key: notification.dedupe_key ?? null,
+    delivery_error: notification.delivery_error ?? null,
+  }));
+  const profile =
+    employees.find((employee) => employee.id === state.profile.id) ??
+    state.profile;
+  return {
+    ...state,
+    company,
+    employees,
+    profile: {
+      ...profile,
+      whatsapp_opt_out: profile.whatsapp_opt_out ?? false,
+    },
+    notifications,
+  };
 }
 
 function persist(state: DemoState): void {
@@ -243,6 +296,85 @@ export function updateDemo(
 }
 
 // ---------------------------------------------------------------------------
+// Local notifications (the same event names Live Mode uses)
+// ---------------------------------------------------------------------------
+
+export interface LocalNotificationInput {
+  employeeId: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  dedupeKey?: string | null;
+}
+
+function addLocalNotification(
+  state: DemoState,
+  input: LocalNotificationInput
+): DemoState {
+  if (
+    input.dedupeKey &&
+    state.notifications.some(
+      (notification) => notification.dedupe_key === input.dedupeKey
+    )
+  ) {
+    return state;
+  }
+  state.notifications = [
+    ...state.notifications,
+    {
+      id: demoId(),
+      company_id: state.company.id,
+      employee_id: input.employeeId,
+      channel: 'in_app',
+      kind: input.kind,
+      title: input.title,
+      body: input.body,
+      dedupe_key: input.dedupeKey ?? null,
+      delivery_error: null,
+      read_at: null,
+      sent_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    },
+  ];
+  return state;
+}
+
+function notifyLocalManagers(
+  state: DemoState,
+  input: Omit<LocalNotificationInput, 'employeeId'>
+): DemoState {
+  const managers = state.employees.filter(
+    (employee) =>
+      (employee.role === 'owner' || employee.role === 'manager') &&
+      employee.status === 'active'
+  );
+  for (const manager of managers) {
+    addLocalNotification(state, {
+      ...input,
+      employeeId: manager.id,
+      dedupeKey: input.dedupeKey
+        ? `${input.dedupeKey}:${manager.id}`
+        : null,
+    });
+  }
+  return state;
+}
+
+function notifyLocalEmployee(
+  state: DemoState,
+  employeeId: string,
+  input: Omit<LocalNotificationInput, 'employeeId'>
+): DemoState {
+  return addLocalNotification(state, {
+    ...input,
+    employeeId,
+    dedupeKey: input.dedupeKey
+      ? `${input.dedupeKey}:${employeeId}`
+      : null,
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Demo write actions (local-only — never touch Supabase, Section 6)
 // ---------------------------------------------------------------------------
 
@@ -359,20 +491,14 @@ export function demoEndBreak(): DemoState {
         : b
     );
     if (excess > 0) {
-      state.notifications = [
-        ...state.notifications,
-        {
-          id: demoId(),
-          company_id: state.company.id,
-          employee_id: state.profile.id,
-          channel: 'in_app',
-          title: 'Break exceeded 60 minutes',
-          body: `Break ran ${excess} minutes over the 60-minute limit.`,
-          read_at: null,
-          sent_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-        },
-      ];
+      notifyLocalManagers(state, {
+        kind: 'break_over',
+        title: 'Break exceeded 60 minutes',
+        body: `${state.profile.full_name ?? 'An employee'} ran a break ${
+          excess
+        } minutes over the 60-minute limit.`,
+        dedupeKey: `break-over:${open.id}`,
+      });
     }
     return state;
   });
@@ -386,10 +512,28 @@ export function demoRequestLeave(request: {
   reason: string | null;
 }): DemoState {
   return updateDemo((state) => {
+    const validation = validateLeaveRequest({
+      employeeId: state.profile.id,
+      type: request.type as never,
+      startDate: request.start_date,
+      endDate: request.end_date,
+      days: request.days,
+      balance:
+        request.type === 'annual'
+          ? (state.profile.leave_balance ??
+            annualLeaveEntitlement(state.profile.hire_date, todayInZone()))
+          : state.profile.leave_balance,
+      leaves: state.leaves,
+    });
+    if (!validation.ok) {
+      throw new Error(validation.problems[0]);
+    }
+
+    const leaveId = demoId();
     state.leaves = [
       ...state.leaves,
       {
-        id: demoId(),
+        id: leaveId,
         company_id: state.company.id,
         employee_id: state.profile.id,
         type: request.type as never,
@@ -405,6 +549,14 @@ export function demoRequestLeave(request: {
         created_at: new Date().toISOString(),
       },
     ];
+    notifyLocalManagers(state, {
+      kind: 'leave_request',
+      title: 'Leave request pending',
+      body: `${state.profile.full_name ?? 'An employee'} requested ${
+        request.days
+      } day(s) of ${request.type} leave.`,
+      dedupeKey: `leave-request:${leaveId}`,
+    });
     return state;
   });
 }
@@ -415,21 +567,56 @@ export function demoDecideLeave(
   note: string | null
 ): DemoState {
   return updateDemo((state) => {
-    state.leaves = state.leaves.map((l) => {
-      if (l.id !== id) return l;
-      const balanceDeducted =
-        approve && l.type === 'annual'
-          ? Math.max(0, (state.profile.leave_balance ?? 0) - l.days)
-          : state.profile.leave_balance;
-      state.profile = { ...state.profile, leave_balance: balanceDeducted };
-      return {
-        ...l,
-        status: approve ? ('approved' as const) : ('rejected' as const),
-        decided_by: state.profile.id,
-        decided_at: new Date().toISOString(),
-        decision_note: note,
-      };
+    const leave = state.leaves.find((candidate) => candidate.id === id);
+    if (!leave) throw new Error('leave_not_pending');
+    if (leave.status !== 'pending') throw new Error('leave_not_pending');
+
+    const target = state.employees.find(
+      (employee) => employee.id === leave.employee_id
+    );
+    if (!target) throw new Error('employee_missing');
+
+    if (
+      approve &&
+      leave.type === 'annual' &&
+      (target.leave_balance ?? 0) < leave.days
+    ) {
+      throw new Error('insufficient_balance');
+    }
+
+    if (approve && leave.type === 'annual') {
+      const nextBalance = Math.max(0, (target.leave_balance ?? 0) - leave.days);
+      state.employees = state.employees.map((employee) =>
+        employee.id === target.id
+          ? { ...employee, leave_balance: nextBalance }
+          : employee
+      );
+      if (state.profile.id === target.id) {
+        state.profile = { ...state.profile, leave_balance: nextBalance };
+      }
+    }
+
+    state.leaves = state.leaves.map((candidate) =>
+      candidate.id === id
+        ? {
+            ...candidate,
+            status: approve ? ('approved' as const) : ('rejected' as const),
+            decided_by: state.profile.id,
+            decided_at: new Date().toISOString(),
+            decision_note: note,
+          }
+        : candidate
+    );
+
+    notifyLocalEmployee(state, target.id, {
+      kind: 'leave_decision',
+      title: approve ? 'Leave approved' : 'Leave rejected',
+      body: `${leave.start_date} – ${leave.end_date}${
+        note ? `: ${note}` : ''
+      }`,
+      dedupeKey: `leave-decision:${leave.id}`,
     });
+
     return state;
   });
 }
@@ -509,6 +696,7 @@ export function demoAddEmployee(employee: {
         other_allowance: 0,
         manager_id: state.profile.id,
         avatar_url: null,
+        whatsapp_opt_out: false,
         created_at: new Date().toISOString(),
       },
     ];
@@ -718,6 +906,17 @@ export function demoSetPayslipStatus(
         paid_at: status === 'paid' ? new Date().toISOString() : p.paid_at,
       };
     });
+    if (status === 'paid') {
+      const paid = state.payslips.find((p) => p.id === id);
+      if (paid) {
+        notifyLocalEmployee(state, paid.employee_id, {
+          kind: 'payslip_ready',
+          title: 'Payslip paid',
+          body: `Your payslip for ${paid.period_month.slice(0, 7)} is ready.`,
+          dedupeKey: `payslip-paid:${paid.id}`,
+        });
+      }
+    }
     return state;
   });
 }
@@ -735,11 +934,28 @@ export function demoApprovePayroll(periodMonth: string): DemoState {
 
 export function demoPayPayroll(periodMonth: string): DemoState {
   return updateDemo((state) => {
-    state.payslips = state.payslips.map((p) =>
-      p.period_month === periodMonth && p.status === 'approved'
-        ? { ...p, status: 'paid' as const, paid_at: new Date().toISOString() }
-        : p
-    );
+    const paidIds: string[] = [];
+    state.payslips = state.payslips.map((p) => {
+      if (p.period_month === periodMonth && p.status === 'approved') {
+        paidIds.push(p.id);
+        return {
+          ...p,
+          status: 'paid' as const,
+          paid_at: new Date().toISOString(),
+        };
+      }
+      return p;
+    });
+    for (const paidId of paidIds) {
+      const paid = state.payslips.find((p) => p.id === paidId);
+      if (!paid) continue;
+      notifyLocalEmployee(state, paid.employee_id, {
+        kind: 'payslip_ready',
+        title: 'Payslip paid',
+        body: `Your payslip for ${paid.period_month.slice(0, 7)} is ready.`,
+        dedupeKey: `payslip-paid:${paid.id}`,
+      });
+    }
     return state;
   });
 }
@@ -828,6 +1044,158 @@ export function demoMarkNotificationRead(id: string): DemoState {
   return updateDemo((state) => {
     state.notifications = state.notifications.map((n) =>
       n.id === id ? { ...n, read_at: new Date().toISOString() } : n
+    );
+    return state;
+  });
+}
+
+export function demoMarkAllNotificationsRead(): DemoState {
+  return updateDemo((state) => {
+    const now = new Date().toISOString();
+    state.notifications = state.notifications.map((notification) =>
+      notification.read_at === null
+        ? { ...notification, read_at: now }
+        : notification
+    );
+    return state;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Shift templates and the weekly planner (FR-4.1–4.3)
+// ---------------------------------------------------------------------------
+
+export function demoAddShift(input: {
+  name: string;
+  start_time: string;
+  end_time: string;
+  grace_minutes: number;
+}): DemoState {
+  return updateDemo((state) => {
+    const name = input.name.trim();
+    if (!name) throw new Error('invalid_shift_name');
+    if (
+      !/^\d{2}:\d{2}/.test(input.start_time) ||
+      !/^\d{2}:\d{2}/.test(input.end_time) ||
+      timeToMinutes(input.start_time) === timeToMinutes(input.end_time)
+    ) {
+      throw new Error('invalid_shift_time');
+    }
+    const shift: Shift = {
+      id: demoId(),
+      company_id: state.company.id,
+      name,
+      start_time: input.start_time.length === 5 ? `${input.start_time}:00` : input.start_time,
+      end_time: input.end_time.length === 5 ? `${input.end_time}:00` : input.end_time,
+      grace_minutes: Math.max(0, Math.min(120, input.grace_minutes)),
+      crosses_midnight: shiftCrossesMidnight(input.start_time, input.end_time),
+    };
+    state.shifts = [...state.shifts, shift];
+    return state;
+  });
+}
+
+export function demoDeleteShift(id: string): DemoState {
+  return updateDemo((state) => {
+    if (state.assignments.some((assignment) => assignment.shift_id === id)) {
+      throw new Error('shift_in_use');
+    }
+    state.shifts = state.shifts.filter((shift) => shift.id !== id);
+    return state;
+  });
+}
+
+export function demoAssignShift(input: {
+  employee_id: string;
+  shift_id: string;
+  branch_id: string | null;
+  work_date: string;
+  assignment_id?: string | null;
+}): DemoState {
+  return updateDemo((state) => {
+    const employee = state.employees.find(
+      (candidate) => candidate.id === input.employee_id
+    );
+    const shift = state.shifts.find(
+      (candidate) => candidate.id === input.shift_id
+    );
+    const conflicts = shiftConflicts({
+      employee,
+      shift,
+      workDate: input.work_date,
+      leaves: state.leaves,
+      assignments: state.assignments,
+      currentAssignmentId: input.assignment_id ?? null,
+    }).filter((conflict) => conflict !== 'double_assignment');
+
+    if (conflicts.length > 0) throw new Error(conflicts[0]);
+    if (!employee || !shift) throw new Error('invalid_assignment');
+
+    const existing = assignmentOnDate(
+      input.employee_id,
+      input.work_date,
+      state.assignments
+    );
+
+    if (existing) {
+      state.assignments = state.assignments.map((assignment) =>
+        assignment.id === existing.id
+          ? {
+              ...assignment,
+              shift_id: shift.id,
+              branch_id: input.branch_id,
+            }
+          : assignment
+      );
+    } else {
+      state.assignments = [
+        ...state.assignments,
+        {
+          id: demoId(),
+          company_id: state.company.id,
+          employee_id: employee.id,
+          shift_id: shift.id,
+          branch_id: input.branch_id,
+          work_date: input.work_date,
+        },
+      ];
+    }
+    return state;
+  });
+}
+
+export function demoRemoveAssignment(id: string): DemoState {
+  return updateDemo((state) => {
+    state.assignments = state.assignments.filter(
+      (assignment) => assignment.id !== id
+    );
+    return state;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Company notification preferences & personal opt-out
+// ---------------------------------------------------------------------------
+
+export function demoUpdateNotificationSettings(
+  settings: NotificationSettings
+): DemoState {
+  return updateDemo((state) => {
+    state.company = {
+      ...state.company,
+      settings: writeNotificationSettings(state.company, settings),
+    };
+    return state;
+  });
+}
+
+export function demoSetWhatsappOptOut(optOut: boolean): DemoState {
+  return updateDemo((state) => {
+    state.profile = { ...state.profile, whatsapp_opt_out: optOut };
+    state.employees = state.employees.map((employee) =>
+      employee.id === state.profile.id
+        ? { ...employee, whatsapp_opt_out: optOut }
+        : employee
     );
     return state;
   });

@@ -13,6 +13,7 @@ import type {
   ShiftAssignment,
 } from '@/lib/supabase/types';
 import { addDays, toDateInputValue, todayInZone } from '@/lib/dates';
+import { startOfWeekIso, weekDates } from '@/lib/shifts/rules';
 
 /**
  * Deterministic, UUID-shaped, obviously-synthetic ids for Demo Mode.
@@ -124,6 +125,7 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     other_allowance: 0,
     manager_id: null,
     avatar_url: null,
+    whatsapp_opt_out: false,
     created_at: hoursAgo(24 * 30),
   };
 
@@ -256,14 +258,18 @@ export function buildDemoSeed(role: DemoRole): DemoState {
 
   const assignments: ShiftAssignment[] = employees
     .filter((e) => e.role === 'employee' && e.status === 'active')
-    .map((e) => ({
-      id: demoId(),
-      company_id: companyId,
-      employee_id: e.id,
-      shift_id: shifts[0].id,
-      branch_id: branches[0].id,
-      work_date: today,
-    }));
+    .flatMap((e) =>
+      weekDates(startOfWeekIso(today))
+        .slice(0, 5)
+        .map((work_date) => ({
+          id: demoId(),
+          company_id: companyId,
+          employee_id: e.id,
+          shift_id: shifts[0].id,
+          branch_id: branches[0].id,
+          work_date,
+        }))
+    );
 
   const attendance: AttendanceLog[] = [
     // Mohammed: late by 25 min
@@ -570,8 +576,11 @@ export function buildDemoSeed(role: DemoRole): DemoState {
       company_id: companyId,
       employee_id: youId,
       channel: 'in_app',
+      kind: 'system',
       title: 'Welcome to AttendAI Demo',
       body: 'This is local demo data. Nothing is sent to any server.',
+      dedupe_key: null,
+      delivery_error: null,
       read_at: null,
       sent_at: hoursAgo(1),
       created_at: hoursAgo(1),
@@ -581,8 +590,11 @@ export function buildDemoSeed(role: DemoRole): DemoState {
       company_id: companyId,
       employee_id: sarahId,
       channel: 'in_app',
+      kind: 'leave_request',
       title: 'Leave request pending',
       body: 'Ahmed Al-Salem requested 2 days of annual leave.',
+      dedupe_key: null,
+      delivery_error: null,
       read_at: null,
       sent_at: hoursAgo(5),
       created_at: hoursAgo(5),
@@ -599,7 +611,18 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     logo_url: null,
     timezone: 'Asia/Riyadh',
     weekend_days: [5, 6],
-    settings: { gps_accuracy_threshold_m: 50 },
+    settings: {
+      gps_accuracy_threshold_m: 50,
+      notifications: {
+        whatsapp: false,
+        leave: true,
+        contracts: true,
+        shifts: true,
+        payslips: true,
+        late: true,
+        breaks: true,
+      },
+    },
     created_at: hoursAgo(24 * 90),
   };
 

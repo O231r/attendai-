@@ -1,11 +1,50 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import type { Metadata, Viewport } from 'next';
 import { routing } from '@/i18n/routing';
 import { DemoProvider } from '@/lib/demo/context';
 import { SessionProvider } from '@/lib/auth/session-context';
 import { Toaster } from '@/components/ui/sonner';
+import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 import './globals.css';
+
+export const metadata: Metadata = {
+  applicationName: 'AttendAI',
+  title: {
+    default: 'AttendAI — HR & Attendance',
+    template: '%s · AttendAI',
+  },
+  description:
+    'Local-first HR and attendance for Saudi SMEs: shifts, leave, payroll, contracts and Humain.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'AttendAI',
+  },
+  formatDetection: { telephone: false },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
+  openGraph: {
+    title: 'AttendAI — HR & Attendance',
+    description:
+      'Shifts, leave, payroll, contracts and Humain in one local-first workspace.',
+    type: 'website',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#4f46e5',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -45,10 +84,6 @@ export default async function LocaleLayout({
           href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
-        <link
-          rel="icon"
-          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%234f46e5'/%3E%3Ccircle cx='50' cy='50' r='20' fill='white'/%3E%3C/svg%3E"
-        />
       </head>
       <body className="h-full font-sans">
         <NextIntlClientProvider locale={locale} messages={messages}>
@@ -58,6 +93,7 @@ export default async function LocaleLayout({
           {/* Inside the provider — useLocale() needs intl context */}
           <Toaster />
         </NextIntlClientProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
