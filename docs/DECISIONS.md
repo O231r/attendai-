@@ -382,15 +382,45 @@ left open by the spec and are recorded here.
     encrypted, so it should be handled like any database
     export.
 
-## Known Phase 1 limitations (by design)
+56. **Phase 3 acceptance runs in Local Mode e2e.**
+  `e2e/phase3-workflows.spec.ts` covers leave request +
+  overlap rejection, balance rejection, fixed-term contract
+  creation with probation clamping, and shift template +
+  planner assignment — the Section 10 "leave and contract
+  criteria pass in Playwright" gate, with zero Supabase
+  setup. The demo login buttons were renamed to
+  "Employee/Manager workspace", so all e2e specs now match
+  both the old and new accessible names.
+57. **Dialog submits use the form-attribute pattern.**
+  Contract/shift dialogs render their submit button in the
+  Dialog footer via `<Button form="...">`. Playwright's
+  click does not always relay that HTML5 association to
+  React's onSubmit under the dev-server compiler, so specs
+  dispatch the equivalent native `submit` event on the form
+  (`locator.dispatchEvent('submit')`) — the component's own
+  handler and validation path are unchanged.
+58. **e2e timeouts account for on-demand compilation.**
+  The Playwright webServer runs `next dev`; first visits
+  compile routes lazily. `timeout: 60s` and
+  `expect.timeout: 15s` in `playwright.config.ts` keep the
+  suite deterministic on a cold compiler.
+
+## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
   QR fallback (FR-2.3), and Realtime (FR-6.1) are all
   built and tested.
+- Phase 3 is complete: weekly planner with conflict
+  detection (FR-4.x), leave + labor-law engine + calendar
+  (FR-5.x), contracts + renewal cron (FR-8.x), and
+  employee management; accepted by Playwright.
 - Phase 4 is complete: payroll (FR-9.1), bilingual
   payslips (FR-9.2), CSV export (FR-9.4) and reports
   (FR-5.10).
-- Weekly drag-and-drop planner (FR-4.1) → Phase 3.
-- Labor-law engine (`lib/labor-law/`) → Phase 3.
-- WhatsApp, Humain, notifications center → Phase 5.
-- PWA manifest/service worker → Phase 6.
+- WhatsApp (opt-out + logging), Humain and the
+  notifications center are built (Phase 5) — live delivery
+  needs `WHATSAPP_TOKEN`/`WHATSAPP_PHONE_ID`; without them
+  every alert logs "disabled" as the spec requires.
+- PWA manifest/service worker/icons are built; the Phase 6
+  accessibility/performance passes and the production
+  deploy smoke test remain.

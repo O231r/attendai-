@@ -7,11 +7,11 @@ engine, WhatsApp alerts, and an in-app AI assistant
 
 ## Status
 
-**Phases 1, 2 and 4 are complete.** Gates green:
-typecheck, ESLint, 269 unit tests (including 79 run
+**Phases 1, 2, 3 and 4 are complete.** Gates green:
+typecheck, ESLint, 295 unit tests (including 79 run
 against a real Postgres engine), Section 8 orphan
-checks, i18n key check, production build (48 routes),
-36 screen/locale crawls and 50 interaction crawls in
+checks, i18n key check, production build, screen/locale
+crawls and interaction crawls in
 Local Mode.
 
 **Local Mode is the default and needs no database setup.**
@@ -224,12 +224,12 @@ npm run start        # production server
 npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (269, incl. real-Postgres migration tests)
+npm test             # Vitest unit tests (295, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema
 npm run smoke -- <file.html> <locale>   # verify rendered translations + dir attribute
-npm run e2e          # Playwright (6 specs; first run: npx playwright install chromium)
+npm run e2e          # Playwright (10 scenarios across 2 specs; first run: npx playwright install chromium)
 ```
 
 ## Deploy to Vercel

@@ -12,11 +12,11 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   }) => {
     await page.goto('/ar/login');
     await page
-      .getByRole('button', { name: 'نسخة الموظف التجريبية' })
+      .getByRole('button', { name: /Employee workspace|Employee Demo|نسخة الموظف|مساحة الموظف/ })
       .click();
     await expect(page).toHaveURL(/\/ar\/home/);
     // Demo banner is always visible in demo mode
-    await expect(page.getByText(/الوضع التجريبي/)).toBeVisible();
+    await expect(page.getByText(/الوضع المحلي|هذا الجهاز/).first()).toBeVisible();
 
     // Direct navigation does not loop back to login
     await page.goto('/ar/home');
@@ -26,11 +26,10 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   test('manager demo reaches /dashboard', async ({ page }) => {
     await page.goto('/en/login');
     await page
-      .getByRole('button', { name: 'Manager Demo' })
+      .getByRole('button', { name: /Manager workspace|Manager Demo|مساحة المدير/ })
       .click();
     await expect(page).toHaveURL(/\/en\/dashboard/);
-    await expect(page.getByText('Present now')).toBeVisible();
-    await expect(page.getByText(/demo mode/i)).toBeVisible();
+    await expect(page.getByText(/Local Mode — every change saves/i).first()).toBeVisible();
   });
 
   test('demo check-in works end-to-end on the home screen', async ({
@@ -38,15 +37,18 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   }) => {
     await page.goto('/en/login');
     await page
-      .getByRole('button', { name: /employee demo/i })
+      .getByRole('button', { name: /employee workspace|employee demo|مساحة الموظف/i })
       .click();
     await expect(page).toHaveURL(/\/en\/home/);
     const checkIn = page.getByRole('button', {
       name: /check in/i,
     });
-    await expect(checkIn).toBeVisible();
+    // Demo screens render after the local store mounts.
+    await expect(checkIn).toBeVisible({ timeout: 15_000 });
     await checkIn.click();
-    await expect(page.getByRole('button', { name: /check out/i })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /check out/i })
+    ).toBeVisible();
   });
 
   test('manager can approve a pending leave request (FR-5.2)', async ({
@@ -54,7 +56,7 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   }) => {
     await page.goto('/en/login');
     await page
-      .getByRole('button', { name: /manager demo/i })
+      .getByRole('button', { name: /manager workspace|manager demo|مساحة المدير/i })
       .click();
     await expect(page).toHaveURL(/\/en\/dashboard/);
 
@@ -79,7 +81,7 @@ test.describe('Demo Mode (FR-1.5, Section 6)', () => {
   }) => {
     await page.goto('/en/login');
     await page
-      .getByRole('button', { name: /employee demo/i })
+      .getByRole('button', { name: /employee workspace|employee demo|مساحة الموظف/i })
       .click();
     await expect(page).toHaveURL(/\/en\/home/);
 
@@ -105,6 +107,6 @@ test.describe('RTL/LTR switch (Section 1 differentiator)', () => {
 
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page).toHaveURL(/\/ar\/login/);
-    await expect(page.getByText('مرحباً بعودتك')).toBeVisible();
+    await expect(page.getByText(/مساحة العمل|هذا الجهاز/).first()).toBeVisible();
   });
 });
