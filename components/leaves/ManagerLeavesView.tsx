@@ -15,8 +15,10 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Hourglass,
+  List,
   SearchX,
   XCircle,
 } from 'lucide-react';
@@ -35,6 +37,7 @@ import {
 import { decideLeave } from '@/app/actions/leaves';
 import { useDemo } from '@/lib/demo/context';
 import { demoDecideLeave } from '@/lib/demo/store';
+import { LeaveCalendar } from '@/components/leaves/LeaveCalendar';
 import { formatDate } from '@/lib/dates';
 import type { Employee, LeaveRequest } from '@/lib/supabase/types';
 
@@ -97,6 +100,7 @@ export function ManagerLeavesView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [sort, setSort] = useState<SortOrder>('newest');
+  const [view, setView] = useState<'list' | 'calendar'>('list');
 
   async function handleDecide(id: string, approve: boolean) {
     setBusyId(id);
@@ -163,9 +167,39 @@ export function ManagerLeavesView({
         <h1 className="text-2xl font-extrabold text-slate-900">
           {t('title')}
         </h1>
-        <p className="text-xs font-bold text-slate-400">
-          {tc('showing', { shown: visible.length, total: leaves.length })}
-        </p>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-2xl border border-slate-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setView('list')}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                view === 'list'
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-500 hover:bg-slate-50'
+              }`}
+              aria-pressed={view === 'list'}
+            >
+              <List className="h-3.5 w-3.5" />
+              {t('list')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('calendar')}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                view === 'calendar'
+                  ? 'bg-brand-600 text-white'
+                  : 'text-slate-500 hover:bg-slate-50'
+              }`}
+              aria-pressed={view === 'calendar'}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              {t('calendar')}
+            </button>
+          </div>
+          <p className="text-xs font-bold text-slate-400">
+            {tc('showing', { shown: visible.length, total: leaves.length })}
+          </p>
+        </div>
       </div>
 
       <FilterBar>
@@ -211,6 +245,14 @@ export function ManagerLeavesView({
         </FilterField>
       </FilterBar>
 
+      {view === 'calendar' ? (
+        <LeaveCalendar
+          leaves={visible}
+          employees={employees}
+          locale={locale}
+        />
+      ) : (
+        <>
       {visible.length === 0 ? (
         <EmptyState icon={SearchX} title={tc('noMatches')} />
       ) : null}
@@ -341,6 +383,8 @@ export function ManagerLeavesView({
           </ul>
         </Card>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

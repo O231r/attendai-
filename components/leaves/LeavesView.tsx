@@ -9,7 +9,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { CalendarClock, Send } from 'lucide-react';
+import { CalendarClock, Info, Send } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,9 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { requestLeave } from '@/app/actions/leaves';
 import { useDemo } from '@/lib/demo/context';
 import { demoRequestLeave } from '@/lib/demo/store';
-import { daysBetween, formatDate } from '@/lib/dates';
+import { validateLeaveRequest } from '@/lib/leave/rules';
+import { annualLeaveEntitlement, LABOR_LAW } from '@/lib/labor-law';
+import { daysBetween, formatDate, todayInZone } from '@/lib/dates';
 import type { LeaveRequest } from '@/lib/supabase/types';
 
 const TYPE_BADGE: Record<string, 'info' | 'success' | 'warning' | 'danger' | 'default'> = {
@@ -34,23 +36,48 @@ const TYPE_BADGE: Record<string, 'info' | 'success' | 'warning' | 'danger' | 'de
   other: 'default',
 };
 
+const LEAVE_TYPES: LeaveRequest['type'][] = [
+  'annual',
+  'sick',
+  'unpaid',
+  'marriage',
+  'bereavement',
+  'maternity',
+  'hajj',
+  'exam',
+  'other',
+];
+
+const LEAVE_ERROR_KEYS: Record<string, string> = {
+  leave_overlap: 'leave_overlap',
+  insufficient_balance: 'insufficient_balance',
+  invalid_dates: 'invalid_days',
+  invalid_days: 'invalid_days',
+  sick_entitlement_exceeded: 'sick_entitlement_exceeded',
+};
+
 export function LeavesView({
   mode,
   leaves,
   locale,
   balance,
+  employeeId,
+  hireDate,
 }: {
   mode: 'demo' | 'live';
   leaves: LeaveRequest[];
   locale: string;
   balance?: number | null;
+  employeeId?: string;
+  hireDate?: string | null;
 }) {
   const t = useTranslations('leaves');
   const tc = useTranslations('common');
+  const te = useTranslations('errors');
   const router = useRouter();
   const { demo, refreshDemo } = useDemo();
 
-  const [type, setType] = useState<'annual' | 'sick' | 'unpaid' | 'other'>('annual');
+  const [type, setType] = useState<LeaveRequest['type']>('annual');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
@@ -63,6 +90,16 @@ export function LeavesView({
     startDate && endDate
       ? Math.max(0, daysBetween(startDate, endDate) + 1)
       : 0;
+  const entitlement = annualLeaveEntitlement(
+    hireDate ?? demo?.profile.hire_date,
+    todayInZone()
+  );
+
+  function showLeaveError(err: unknown) {
+    const code = err instanceof Error ? err.message : 'unexpected';
+    const key = LEAVE_ERROR_KEYS[code];
+    toast.error(key ? te(key as never) : te('unexpected'));
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -81,6 +118,22 @@ export function LeavesView({
     ) {
       toast.error(t('insufficientBalance'));
       return;
+    }
+    const targetEmployeeId = employeeId ?? demo?.profile.id;
+    if (targetEmployeeId) {
+      const validation = validateLeaveRequest({
+        employeeId: targetEmployeeId,
+        type,
+        startDate,
+        endDate,
+        days,
+        balance: type === 'annual' ? effectiveBalance : null,
+        leaves,
+      });
+      if (!validation.ok) {
+        showLeaveError(new Error(validation.problems[0]));
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -108,7 +161,7 @@ export function LeavesView({
       setStartDate('');
       setEndDate('');
     } catch (err) {
-      toast.error((err as Error).message);
+      showLeaveError(err);
     } finally {
       setBusy(false);
     }
@@ -136,29 +189,25 @@ export function LeavesView({
                 className="input-glass"
                 value={type}
                 onChange={(e) =>
-                  setType(
-                    e.target.value as
-                      | 'annual'
-                      | 'sick'
-                      | 'unpaid'
-                      | 'other'
-                  )
+                  setType(e.target.value as LeaveRequest['type'])
                 }
               >
-                <option value="annual">{t('annual')}</option>
-                <option value="sick">{t('sick')}</option>
-                <option value="unpaid">{t('unpaid')}</option>
-                <option value="other">{t('other')}</option>
+                {LEAVE_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {t(value)}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label>
-                {t('balance')}:{' '}
-                {effectiveBalance != null ? effectiveBalance : '—'}{' '}
-                {t('days')}
-              </Label>
-              <div className="input-glass flex items-center text-sm font-bold text-slate-700">
-                {t('annual')}
+              <Label>{t('balance')}</Label>
+              <div className="input-glass flex flex-col items-start justify-center text-sm font-bold text-slate-700">
+                <span>
+                  {effectiveBalance != null ? effectiveBalance : '—'} {t('days')}
+                </span>
+                <span className="text-[10px] font-medium text-slate-400">
+                  {t('entitlementThisYear', { days: entitlement })}
+                </span>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -207,6 +256,25 @@ export function LeavesView({
               {busy ? '…' : t('submit')}
             </Button>
           </div>
+          {type === 'sick' && (
+            <div className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs text-amber-800">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                {t('sickPreview', {
+                  tiers: LABOR_LAW.sickLeaveTiers
+                    .map(
+                      (tier) =>
+                        `${tier.days}d ${Math.round(tier.payRate * 100)}%`
+                    )
+                    .join(' · '),
+                })}
+              </span>
+            </div>
+          )}
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
+            <Info className="mt-0.5 h-3 w-3 shrink-0" />
+            {t('lawDisclaimer')}
+          </p>
         </form>
       </Card>
 

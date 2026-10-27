@@ -50,6 +50,8 @@ export default async function LeavesPage({
         leaves={leaves}
         locale={activeLocale}
         balance={profile?.leave_balance ?? null}
+        employeeId={profile?.id}
+        hireDate={profile?.hire_date ?? null}
       />
     );
   } catch (e) {
