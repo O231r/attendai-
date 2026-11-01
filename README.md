@@ -9,10 +9,12 @@ engine, WhatsApp alerts, and an in-app AI assistant
 
 **Phases 1, 2, 3 and 4 are complete.** Phase 5 features are
 built (WhatsApp delivery only needs credentials) and the
-Phase 6 accessibility + performance passes are done: axe-core
-reports 0 WCAG 2 A/AA violations across 17 routes in both
-locales, and the Leaflet map now lazy-loads behind the
-"Add branch" toggle so every screen ships ~307 kB of JS.
+Phase 6 passes are done: axe-core reports 0 WCAG 2 A/AA
+violations across 17 routes in both locales, first-load is
+~307 kB of JS per screen with the Leaflet map lazy-loaded
+behind "Add branch", and the production smoke test (real
+`next start` build: screen + interaction crawls, e2e,
+service-worker registration) is green.
 Gates green:
 typecheck, ESLint, 295 unit tests (including 79 run
 against a real Postgres engine), Section 8 orphan

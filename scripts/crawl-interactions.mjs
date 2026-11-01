@@ -442,6 +442,9 @@ async function managerFlow(browser) {
 
   await check('manager: add a branch from settings', async () => {
     await page.goto(`${BASE}/en/settings`, { waitUntil: 'networkidle' });
+    // The branch form (and its Leaflet map) lazy-mounts behind the
+    // "Add branch" toggle; open it before filling.
+    await page.getByRole('button', { name: /add branch|إضافة فرع/i }).first().click();
     await page
       .getByLabel(/branch|فرع/i)
       .first()

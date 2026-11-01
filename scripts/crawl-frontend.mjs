@@ -54,6 +54,9 @@ async function visit(page, path, problems, label) {
   const onFailed = (r) => {
     const url = r.url();
     if (!url.startsWith(BASE)) return;
+    // Production <Link> prefetches are cancelled whenever the
+    // crawler hard-navigates (goto); ERR_ABORTED is expected.
+    if (r.failure()?.errorText === 'net::ERR_ABORTED') return;
     errors.push(`request failed: ${url.replace(BASE, '')}`);
   };
   const onResponse = (r) => {

@@ -47,7 +47,8 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static assets and API routes (API routes are called
-  // with absolute paths and must not be locale-prefixed).
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icons|images).*)'],
+  // Skip API routes, Next internals, and any asset path (a dot
+  // in the segment). sw.js/manifest must stay unredirected: SW
+  // registration refuses scripts served behind a redirect.
+  matcher: ['/((?!api|_next|.*\\..).*)'],
 };

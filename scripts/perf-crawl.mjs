@@ -19,6 +19,16 @@ const ROUTES = [
 
 async function measure(browser, route, { enter }) {
   const context = await browser.newContext();
+  // Measure the true network first-load: cache- or service-worker
+  // served entries report transferSize=0 and would be counted as
+  // their (larger, uncompressed) encodedBodySize instead.
+  await context.addInitScript(() => {
+    // Runs in the browser page, where navigator exists.
+    // eslint-disable-next-line no-undef
+    Object.defineProperty(navigator, 'serviceWorker', {
+      get: () => ({ register: () => Promise.resolve({ scope: '' }), getRegistration: () => Promise.resolve(undefined) }),
+    });
+  });
   const page = await context.newPage();
   if (enter) {
     await page.goto(`${BASE}/en/login`);

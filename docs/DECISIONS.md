@@ -425,6 +425,26 @@ left open by the spec and are recorded here.
   production server). `globals.css` gained a
   `prefers-reduced-motion: reduce` guard killing smooth
   scroll, transitions and animations (WCAG 2.3.3).
+61. **Production smoke test found the service-worker
+  redirect bug.** Serving the real build with `next start`
+  exposed it: the locale proxy matcher listed only a few
+  public paths, so `/sw.js` was 307-redirected to
+  `/ar/sw.js` and browsers refuse SW scripts behind a
+  redirect — PWA offline mode was dead in production while
+  the dev crawl had passed. The matcher now skips every
+  path containing a dot (`/((?!api|_next|.*\\..).*)`),
+  which also covers `manifest.webmanifest` and icons.
+  After the fix: SW registers active at scope `/`, screens
+  and interactions crawls are clean (50/50), e2e runs
+  10/10 against the production build, and the perf crawl
+  disables the SW during measurement — cache-served
+  entries report `transferSize=0` and were inflating the
+  totals to ~1.2 MB of uncompressed bytes. Two crawler
+  adjustments came with it: `crawl:screens` ignores
+  `net::ERR_ABORTED` (production `<Link>` prefetches are
+  cancelled whenever the crawler hard-navigates), and the
+  branch interaction now clicks the "Add branch" toggle
+  before filling the lazily-mounted form.
 
 ## Known limitations (by design)
 
@@ -442,8 +462,9 @@ left open by the spec and are recorded here.
   notifications center are built (Phase 5) — live delivery
   needs `WHATSAPP_TOKEN`/`WHATSAPP_PHONE_ID`; without them
   every alert logs "disabled" as the spec requires.
-- PWA manifest/service worker/icons are built and the
-  Phase 6 accessibility (0 axe-core violations, 17 routes ×
-  2 locales) and performance passes (lazy Leaflet, reduced
-  motion) are complete. Only the production deploy smoke
-  test remains.
+- PWA manifest/service worker/icons are built; the Phase 6
+  accessibility (0 axe-core violations, 17 routes ×
+  2 locales), performance (lazy Leaflet, reduced motion)
+  and production smoke passes are complete — crawls, e2e
+  and SW registration were all re-run against the real
+  `next start` build. Only publishing to a host remains.
