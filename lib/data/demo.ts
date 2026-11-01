@@ -201,3 +201,26 @@ export function selectDemoNotifications(
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
+/** Everything the AI flags screen needs, straight from the local store. */
+export interface AiData {
+  flags: DemoState['ai_flags'];
+  settings: DemoState['ai_settings'];
+  audit: DemoState['ai_audit_log'];
+  employeeNames: Record<string, string>;
+}
+
+export function selectDemoAi(s: DemoState): AiData {
+  return {
+    flags: [...s.ai_flags].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at)
+    ),
+    settings: s.ai_settings,
+    audit: s.ai_audit_log,
+    employeeNames: Object.fromEntries(
+      s.employees.map((employee) => [
+        employee.id,
+        employee.full_name ?? employee.email ?? 'Employee',
+      ])
+    ),
+  };
+}

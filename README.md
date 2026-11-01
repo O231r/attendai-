@@ -10,16 +10,19 @@ engine, WhatsApp alerts, and an in-app AI assistant
 **Phases 1, 2, 3 and 4 are complete.** Phase 5 features are
 built (WhatsApp delivery only needs credentials) and the
 Phase 6 passes are done: axe-core reports 0 WCAG 2 A/AA
-violations across 17 routes in both locales, first-load is
+violations across 18 routes in both locales, first-load is
 ~307 kB of JS per screen with the Leaflet map lazy-loaded
 behind "Add branch", and the production smoke test (real
 `next start` build: screen + interaction crawls, e2e,
 service-worker registration) is green.
-Gates green:
-typecheck, ESLint, 295 unit tests (including 79 run
+The AI feature set (AI Features Spec, Phase 1 & 2) is
+building on top: the shared tables, the review queue
+screen and the provider seam are in, and the features are
+switchable per company. Gates green:
+typecheck, ESLint, 318 unit tests (including 86 run
 against a real Postgres engine), Section 8 orphan
-checks, i18n key check, production build, screen/locale
-crawls and interaction crawls in
+checks, i18n key + value-integrity check, production
+build, screen/locale crawls and interaction crawls in
 Local Mode.
 
 **Local Mode is the default and needs no database setup.**
@@ -49,6 +52,25 @@ cannot edit the owner's privileged fields, and cannot
 raise their own leave balance. These are enforced by a
 database trigger, not just the UI — see
 `supabase/migrations/002_functions.sql`.
+
+### AI review queue (Manager workspace → المساعد الذكي / AI assistant)
+
+`/ai` is where every AI feature lands its output: a
+**flag**, never a decision. Each flag carries the feature
+code (F1–F8), a severity, a plain-language reason and the
+evidence JSON that produced it, and it waits until a
+manager **dismisses** or **confirms** it — reviewed flags
+are frozen history. The same screen lists the eight
+features with an on/off switch per company, and a running
+audit log of every model call (spec §0.1.5).
+
+In **Local Mode nothing talks to a model**: the rule
+engines are deterministic and the sample company ships with
+three flags to review. When a provider is configured
+(Live Mode), identical requests are cached, a call that
+takes longer than 5 s is treated as down, and the feature
+falls back to its rule-based wording — the screen never
+goes blank.
 
 ## Quick start — Local Mode (zero setup)
 
@@ -174,6 +196,11 @@ safe to re-run:
    spam guard), per-employee WhatsApp opt-out, mark-read
    RLS policy, and server-side guards for overlapping
    leave and leave/shift conflicts (FR-5.4).
+9. `supabase/migrations/009_ai_tables.sql` — the AI
+   feature shared tables: `ai_settings` (per-company
+   switches + thresholds), `ai_flags` (explainable,
+   human-reviewed flags) and `ai_audit_log` (every AI call
+   logged), all RLS-scoped to managers only.
 
 (Optional reference data: `supabase/seed.sql`.)
 
@@ -328,7 +355,7 @@ scripts/             check-orphans.mjs (Section 8 greps), smoke-check.mjs
 | `/{locale}/me/shifts` | employee | Own shift list |
 | `/{locale}/me/profile` | employee | Profile, contract, payslips |
 | `/{locale}/dashboard` | manager/owner | Tiles, who's here, alerts, pending leave decisions |
-| `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/settings` | manager/owner | Management screens (payroll run, reports, contracts, finance, settings) |
+| `/{locale}/attendance`, `/leaves`, `/employees`, `/shifts`, `/contracts`, `/payroll`, `/finance`, `/reports`, `/ai`, `/settings` | manager/owner | Management screens (payroll run, reports, contracts, finance, AI review queue, settings) |
 
 ## Database rules worth knowing
 

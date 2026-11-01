@@ -11,6 +11,7 @@
 import { useLocale } from 'next-intl';
 import { useDemo } from '@/lib/demo/context';
 import {
+  selectDemoAi,
   selectDemoBills,
   selectDemoBranches,
   selectDemoCompanyContracts,
@@ -26,6 +27,7 @@ import {
   selectDemoShiftAssignments,
   selectDemoShifts,
 } from '@/lib/data/demo';
+import { AiFlagsView } from '@/components/ai/AiFlagsView';
 import { EmployeeHomeView } from '@/components/home/EmployeeHomeView';
 import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
 import { AttendanceHistoryView } from '@/components/attendance/AttendanceHistoryView';
@@ -270,6 +272,21 @@ export function DemoCompanySettings() {
       mode="demo"
       company={state.company}
       branches={selectDemoBranches(state)}
+    />
+  );
+}
+export function DemoAiFlags() {
+  const state = useDemoState();
+  const locale = useLocale();
+  const ai = selectDemoAi(state);
+  return (
+    <AiFlagsView
+      mode="demo"
+      flags={ai.flags}
+      settings={ai.settings}
+      audit={ai.audit}
+      employeeNames={ai.employeeNames}
+      locale={locale}
     />
   );
 }

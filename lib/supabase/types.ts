@@ -566,6 +566,126 @@ export interface Database {
           created_at?: string;
         };
       };
+      ai_flags: {
+        Row: {
+          id: string;
+          company_id: string;
+          employee_id: string | null;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          flag_type: string;
+          severity: 'low' | 'medium' | 'high';
+          reason_text: string;
+          evidence_json: Json;
+          status: 'open' | 'reviewed' | 'dismissed' | 'confirmed';
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          reviewer_note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          employee_id?: string | null;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          flag_type: string;
+          severity?: 'low' | 'medium' | 'high';
+          reason_text: string;
+          evidence_json?: Json;
+          status?: 'open' | 'reviewed' | 'dismissed' | 'confirmed';
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          reviewer_note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          employee_id?: string | null;
+          feature_code?: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          flag_type?: string;
+          severity?: 'low' | 'medium' | 'high';
+          reason_text?: string;
+          evidence_json?: Json;
+          status?: 'open' | 'reviewed' | 'dismissed' | 'confirmed';
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          reviewer_note?: string | null;
+          created_at?: string;
+        };
+      };
+      ai_settings: {
+        Row: {
+          company_id: string;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          enabled: boolean;
+          thresholds_json: Json;
+          model_name: string;
+          language_default: 'ar' | 'en';
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          enabled?: boolean;
+          thresholds_json?: Json;
+          model_name?: string;
+          language_default?: 'ar' | 'en';
+          updated_at?: string;
+        };
+        Update: {
+          company_id?: string;
+          feature_code?: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          enabled?: boolean;
+          thresholds_json?: Json;
+          model_name?: string;
+          language_default?: 'ar' | 'en';
+          updated_at?: string;
+        };
+      };
+      ai_audit_log: {
+        Row: {
+          id: string;
+          company_id: string;
+          occurred_at: string;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          user_id: string | null;
+          role: string | null;
+          input_summary: string | null;
+          output_summary: string | null;
+          model_used: string | null;
+          latency_ms: number | null;
+          cost_estimate: number | null;
+          status: 'ok' | 'error' | 'fallback';
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          occurred_at?: string;
+          feature_code: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          user_id?: string | null;
+          role?: string | null;
+          input_summary?: string | null;
+          output_summary?: string | null;
+          model_used?: string | null;
+          latency_ms?: number | null;
+          cost_estimate?: number | null;
+          status?: 'ok' | 'error' | 'fallback';
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          occurred_at?: string;
+          feature_code?: 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8';
+          user_id?: string | null;
+          role?: string | null;
+          input_summary?: string | null;
+          output_summary?: string | null;
+          model_used?: string | null;
+          latency_ms?: number | null;
+          cost_estimate?: number | null;
+          status?: 'ok' | 'error' | 'fallback';
+        };
+      };
     };
     Functions: {
       check_in: {
@@ -654,3 +774,6 @@ export type Contract = Database['public']['Tables']['contracts']['Row'];
 export type Payslip = Database['public']['Tables']['payslips']['Row'];
 export type Bill = Database['public']['Tables']['finance_bills']['Row'];
 export type NotificationRow = Database['public']['Tables']['notifications']['Row'];
+export type AiFlagRow = Database['public']['Tables']['ai_flags']['Row'];
+export type AiSettingRow = Database['public']['Tables']['ai_settings']['Row'];
+export type AiAuditRow = Database['public']['Tables']['ai_audit_log']['Row'];

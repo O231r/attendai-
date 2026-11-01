@@ -1,5 +1,8 @@
 import type {
   AttendanceLog,
+  AiAuditRow,
+  AiFlagRow,
+  AiSettingRow,
   Bill,
   Branch,
   BreakRow,
@@ -12,6 +15,12 @@ import type {
   Shift,
   ShiftAssignment,
 } from '@/lib/supabase/types';
+import {
+  buildAiFlag,
+  defaultAiSettings,
+  reviewAiFlag,
+} from '@/lib/ai/rules';
+import { buildAiAuditEntry } from '@/lib/ai/audit';
 import { addDays, toDateInputValue, todayInZone } from '@/lib/dates';
 import { startOfWeekIso, weekDates } from '@/lib/shifts/rules';
 
@@ -58,6 +67,10 @@ export interface DemoState {
   payslips: Payslip[];
   bills: Bill[];
   notifications: NotificationRow[];
+  /** AI Features Spec §0.3 shared tables, local editions. */
+  ai_flags: AiFlagRow[];
+  ai_settings: AiSettingRow[];
+  ai_audit_log: AiAuditRow[];
 }
 
 const AR = 'ar';
@@ -603,6 +616,68 @@ export function buildDemoSeed(role: DemoRole): DemoState {
 
   const profile = employees.find((e) => e.id === youId)!;
 
+  // AI Features Spec §0.3: the review queue needs something to review
+  // in Local Mode. One case per severity, one already decided.
+  const aiFlags: AiFlagRow[] = [
+    reviewAiFlag(
+      buildAiFlag({
+        id: demoId(),
+        companyId,
+        employeeId: employees[3].id,
+        feature: 'F6',
+        flagType: 'late_pattern',
+        severity: 'high',
+        reasonText: 'Late on 4 of the last 5 Mondays.',
+        evidence: { weekday: 'Monday', late_count: 4, window_days: 60 },
+        nowIso: hoursAgo(6),
+      }),
+      {
+        status: 'confirmed',
+        reviewerId: profile.id,
+        note: 'Talked to the employee about the Monday shift.',
+        nowIso: hoursAgo(2),
+      }
+    ),
+    buildAiFlag({
+      id: demoId(),
+      companyId,
+      employeeId: employees[1].id,
+      feature: 'F2',
+      flagType: 'identical_coordinates',
+      severity: 'medium',
+      reasonText: 'The same coordinates were used for 5 days in a row.',
+      evidence: { identical_days: 5, accuracy_m: 12 },
+      nowIso: hoursAgo(20),
+    }),
+    buildAiFlag({
+      id: demoId(),
+      companyId,
+      employeeId: null,
+      feature: 'F4',
+      flagType: 'low_confidence_fields',
+      severity: 'low',
+      reasonText: 'The contract end date was read with low confidence.',
+      evidence: { field: 'end_date', confidence: 0.58 },
+      nowIso: hoursAgo(46),
+    }),
+  ];
+
+  const aiAuditLog: AiAuditRow[] = [
+    buildAiAuditEntry({
+      id: demoId(),
+      companyId,
+      feature: 'F6',
+      userId: profile.id,
+      role: 'manager',
+      inputSummary: 'attendance scan, 60-day window',
+      outputSummary: '1 pattern raised, 1 within cooldown',
+      modelUsed: 'rules',
+      latencyMs: 420,
+      status: 'fallback',
+      occurredAt: hoursAgo(6),
+    }),
+  ];
+
   const company: Company = {
     id: companyId,
     name: 'Sample Trading Co.',
@@ -649,5 +724,8 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     payslips,
     bills,
     notifications,
+    ai_flags: aiFlags,
+    ai_settings: defaultAiSettings(company.id),
+    ai_audit_log: aiAuditLog,
   };
 }

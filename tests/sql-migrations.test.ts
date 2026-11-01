@@ -42,6 +42,7 @@ const workflowsSql = readFileSync(
   'supabase/migrations/008_notifications_workflows.sql',
   'utf8'
 );
+const aiSql = readFileSync('supabase/migrations/009_ai_tables.sql', 'utf8');
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -178,6 +179,7 @@ beforeAll(async () => {
   await exec(realtime);
   await exec(payrollSql);
   await exec(workflowsSql);
+  await exec(aiSql);
 }, 120_000);
 
 afterAll(async () => {
@@ -205,6 +207,9 @@ describe('migrations apply cleanly', () => {
       'finance_bills',
       'notifications',
       'audit_log',
+      'ai_flags',
+      'ai_settings',
+      'ai_audit_log',
     ]) {
       expect(names).toContain(t);
     }
@@ -252,6 +257,7 @@ describe('migrations apply cleanly', () => {
       realtime,
       payrollSql,
       workflowsSql,
+      aiSql,
     ]) {
       await expect(exec(sql)).resolves.toBeUndefined();
     }
@@ -1477,5 +1483,137 @@ describe('payroll (FR-9.1, FR-9.2)', () => {
         'forbidden'
       )
     );
+  });
+});
+
+describe('AI tables access control (AI Features Spec §0.1.4, §0.3)', () => {
+  const FLAG_ID = '99999999-9999-4999-8999-999999999999';
+  let companyId = '';
+
+  beforeAll(async () => {
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    companyId = rows[0].company_id;
+  });
+
+  const insertFlag = (employeeId: string) => `
+    insert into ai_flags
+      (id, company_id, employee_id, feature_code, flag_type,
+       severity, reason_text, evidence_json)
+    values
+      ('${FLAG_ID}', '${companyId}', '${employeeId}', 'F6',
+       'late_pattern', 'medium', 'Late on 4 of 5 Mondays',
+       '{"late_count":4}'::jsonb)
+  `;
+
+  it('hides flags from employees but shows them to managers', async () => {
+    await asUser(OWNER_ID, () => sql(insertFlag(EMP_ID)));
+    const asEmployee = await asUser(EMP_ID, () =>
+      sql<{ id: string }>(`select id from ai_flags`)
+    );
+    expect(asEmployee).toHaveLength(0);
+    const asOwner = await asUser(OWNER_ID, () =>
+      sql<{ id: string; status: string }>(
+        `select id, status from ai_flags where id = '${FLAG_ID}'`
+      )
+    );
+    expect(asOwner[0].status).toBe('open');
+  });
+
+  it('refuses an employee writing a flag (§0.1.4 server-side scope)', async () => {
+    await asUser(EMP_ID, () =>
+      expectError(() => sql(insertFlag(EMP2_ID)), 'row-level security')
+    );
+  });
+
+  it('lets a manager review an open flag once, then freezes it', async () => {
+    await asUser(OWNER_ID, () =>
+      sql(`update ai_flags set status = 'dismissed'
+           where id = '${FLAG_ID}'`)
+    );
+    const second = await asUser(OWNER_ID, () =>
+      sql<{ status: string }>(
+        `update ai_flags set status = 'confirmed'
+         where id = '${FLAG_ID}' returning status`
+      )
+    );
+    // RLS filters the already-reviewed row out of the write scope:
+    // no error, no rows — the history stays immutable (§0.1.1).
+    expect(second).toHaveLength(0);
+    const kept = await asUser(OWNER_ID, () =>
+      sql<{ status: string }>(
+        `select status from ai_flags where id = '${FLAG_ID}'`
+      )
+    );
+    expect(kept[0].status).toBe('dismissed');
+  });
+
+  it('gives no delete path to end users', async () => {
+    await asUser(OWNER_ID, () =>
+      expectError(
+        () => sql(`delete from ai_flags where id = '${FLAG_ID}'`),
+        'permission denied'
+      )
+    );
+  });
+
+  it('keeps settings readable by the company, writable by managers', async () => {
+    await asUser(OWNER_ID, () =>
+      sql(`insert into ai_settings (company_id, feature_code, enabled)
+           values ('${companyId}', 'F6', false)
+           on conflict (company_id, feature_code)
+           do update set enabled = false`)
+    );
+    const visible = await asUser(EMP_ID, () =>
+      sql<{ feature_code: string }>(
+        `select feature_code from ai_settings`
+      )
+    );
+    expect(visible).toHaveLength(0);
+    const employeeWrite = await asUser(EMP_ID, () =>
+      sql<{ enabled: boolean }>(
+        `update ai_settings set enabled = true
+         where company_id = '${companyId}' and feature_code = 'F6'
+         returning enabled`
+      )
+    );
+    expect(employeeWrite).toHaveLength(0);
+    const updated = await asUser(OWNER_ID, () =>
+      sql<{ enabled: boolean }>(
+        `update ai_settings set enabled = true
+         where company_id = '${companyId}' and feature_code = 'F6'
+         returning enabled`
+      )
+    );
+    expect(updated[0].enabled).toBe(true);
+  });
+
+  it('logs audit rows for managers only, and denies anonymous reads', async () => {
+    await asUser(OWNER_ID, () =>
+      sql(`insert into ai_audit_log (company_id, feature_code, status)
+           values ('${companyId}', 'F3', 'fallback')`)
+    );
+    const rows = await asUser(EMP_ID, () =>
+      sql<{ id: string }>(`select id from ai_audit_log`)
+    );
+    expect(rows).toHaveLength(0);
+    await exec(`set role anon`);
+    await expectError(
+      () => sql(`select id from ai_flags`),
+      'permission denied'
+    );
+    await exec(`reset role`);
+  });
+
+  it('enforces RLS on all three AI tables', async () => {
+    const rows = await sql<{ relname: string; rls: boolean }>(`
+      select c.relname, c.relrowsecurity as rls
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'
+        and c.relname in ('ai_flags', 'ai_settings', 'ai_audit_log')
+    `);
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.rls)).toBe(true);
   });
 });

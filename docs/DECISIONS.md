@@ -446,6 +446,42 @@ left open by the spec and are recorded here.
   branch interaction now clicks the "Add branch" toggle
   before filling the lazily-mounted form.
 
+62. **AI features: local-first, rules before models.** The
+  AI Features Spec assumes a server and a model; the standing
+  mandate says Local Mode is the deliverable. Omar chose
+  "Local-first, as proposed", so every feature ships as a
+  deterministic rule engine that works with zero setup, and
+  the model sits behind one seam (`lib/ai/provider.ts`) that
+  Local Mode leaves unset. `runAiJson` implements the spec's
+  fail-safe literally: 5 s timeout, 15-minute cache of
+  identical requests, and the caller's rule-based text
+  returned whenever the provider is absent, errors or answers
+  nothing. Shared tables from spec §0.3 exist in both worlds —
+  `supabase/migrations/009_ai_tables.sql` (RLS: managers only,
+  and the update policy adds `status = 'open'`, so a reviewed
+  flag is frozen by the database, not by convention) and the
+  matching `ai_flags` / `ai_settings` / `ai_audit_log` arrays
+  in the demo store, backfilled additively so no local
+  database is rebuilt. `/ai` is the human-in-the-loop surface
+  (§0.1.1): flags carry severity, reason and evidence JSON and
+  only ever offer dismiss/confirm. `owner` plays the spec's
+  `hr_admin` role (§0.1.4).
+63. **180 Arabic strings were question marks, and the gate
+  missed it.** `messages/ar.json` carried ~180 values written
+  as literal `?????` from the cp1256 accident in the original
+  build session — the Arabic-first app shipped a corrupted
+  Arabic catalog for the leaves/shifts/notifications/profile/
+  Humain/notification-settings/labor-law namespaces. Every
+  string was restored from its English counterpart and the
+  surviving Arabic elsewhere in the file (letter counts match
+  one-to-one, so the originals were recoverable), plus two
+  `en.json` separators that had degraded the same way. Root
+  cause: `check:i18n` compares keys, never values, so it
+  passed the whole time. The script now fails on any value
+  that is only question marks, holds U+FFFD, or contains a
+  `???` run — verified by re-corrupting a key and watching it
+  exit non-zero.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
@@ -463,8 +499,13 @@ left open by the spec and are recorded here.
   needs `WHATSAPP_TOKEN`/`WHATSAPP_PHONE_ID`; without them
   every alert logs "disabled" as the spec requires.
 - PWA manifest/service worker/icons are built; the Phase 6
-  accessibility (0 axe-core violations, 17 routes ×
+  accessibility (0 axe-core violations, 18 routes ×
   2 locales), performance (lazy Leaflet, reduced motion)
   and production smoke passes are complete — crawls, e2e
   and SW registration were all re-run against the real
   `next start` build. Only publishing to a host remains.
+- The AI feature set is at foundation stage: the shared
+  tables, the review queue, the per-company switches and the
+  provider seam are built and tested; the eight features
+  (F1–F8) land one at a time on top of them, and the sample
+  company ships with three flags so the queue is never empty.

@@ -16,6 +16,7 @@ import {
   Landmark,
   LayoutDashboard,
   LogOut,
+  ScanEye,
   SlidersHorizontal,
   UsersRound,
   Wallet,
@@ -40,6 +41,7 @@ const NAV = [
   { href: '/payroll', key: 'nav.payroll', icon: Wallet },
   { href: '/finance', key: 'nav.finance', icon: Landmark },
   { href: '/reports', key: 'nav.reports', icon: HandCoins },
+  { href: '/ai', key: 'nav.ai', icon: ScanEye },
   { href: '/settings', key: 'nav.settings', icon: Building2 },
 ] as const;
 

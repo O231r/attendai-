@@ -464,6 +464,30 @@ async function managerFlow(browser) {
     }
   });
 
+  await check('manager: reviews an AI flag and toggles a feature', async () => {
+    await page.goto(`${BASE}/en/ai`, { waitUntil: 'networkidle' });
+    const row = page
+      .getByRole('listitem')
+      .filter({ hasText: 'Anomaly detection' });
+    await row.getByRole('button', { name: /anomaly detection: on/i }).click();
+    await page.waitForTimeout(500);
+    const off = page
+      .getByRole('listitem')
+      .filter({ hasText: 'Anomaly detection' });
+    await off.getByRole('button', { name: /anomaly detection: off/i }).click();
+    await page.waitForTimeout(500);
+
+    await page
+      .getByRole('button', { name: /dismiss f2|dismiss f4/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+    await dialog.getByLabel(/note/i).fill('Crawl review note');
+    await dialog.getByRole('button', { name: /^save$/i }).click();
+    await waitForText(page, /flag updated|تم تحديث التنبيه/i, 15000);
+  });
+
   await check('manager: adds a contract', async () => {
     await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /add contract/i }).first().click();

@@ -10,6 +10,9 @@
  */
 import { createServer } from '@/lib/supabase/server';
 import type {
+  AiAuditRow,
+  AiFlagRow,
+  AiSettingRow,
   AttendanceLog,
   Bill,
   Branch,
@@ -461,4 +464,41 @@ export async function getCompanyShiftsWithAssignments(
   if (to) query = query.lte('work_date', to);
   const assignments = await req(query);
   return { shifts, assignments };
+}
+
+export async function getCompanyAiFlags(
+  companyId: string
+): Promise<AiFlagRow[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('ai_flags')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: false })
+      .limit(200)
+  );
+}
+
+export async function getCompanyAiSettings(
+  companyId: string
+): Promise<AiSettingRow[]> {
+  const supabase = await createServer();
+  return req(
+    supabase.from('ai_settings').select('*').eq('company_id', companyId)
+  );
+}
+
+export async function getCompanyAiAudit(
+  companyId: string
+): Promise<AiAuditRow[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('ai_audit_log')
+      .select('*')
+      .eq('company_id', companyId)
+      .order('occurred_at', { ascending: false })
+      .limit(50)
+  );
 }

@@ -28,6 +28,7 @@ const MANAGER_ROUTES = [
   'payroll',
   'finance',
   'reports',
+  'ai',
   'settings',
 ];
 

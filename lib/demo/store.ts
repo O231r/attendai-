@@ -2,7 +2,21 @@ import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId, DEMO_SEED_VERSION } from './seed';
 import { parseDemoBackup, serializeDemoBackup } from './backup';
 import { todayInZone } from '@/lib/dates';
-import type { Contract, Employee, Shift } from '@/lib/supabase/types';
+import type {
+  AiAuditRow,
+  AiFlagRow,
+  AiSettingRow,
+  Contract,
+  Employee,
+  Shift,
+} from '@/lib/supabase/types';
+import {
+  defaultAiSettings,
+  reviewAiFlag,
+  type AiFeatureCode,
+  type AiFlagStatus,
+} from '@/lib/ai/rules';
+import { trimAuditLog } from '@/lib/ai/audit';
 import {
   readNotificationSettings,
   writeNotificationSettings,
@@ -131,6 +145,17 @@ function normalizeDemoState(state: DemoState): DemoState {
       whatsapp_opt_out: profile.whatsapp_opt_out ?? false,
     },
     notifications,
+    // AI shared tables: browsers that saved a local database before
+    // the AI features get them backfilled here — additive, so the
+    // user's data survives (no seed bump).
+    ai_flags: Array.isArray(state.ai_flags) ? state.ai_flags : [],
+    ai_audit_log: Array.isArray(state.ai_audit_log)
+      ? state.ai_audit_log
+      : [],
+    ai_settings:
+      Array.isArray(state.ai_settings) && state.ai_settings.length > 0
+        ? state.ai_settings
+        : defaultAiSettings(state.company.id),
   };
 }
 
@@ -276,7 +301,10 @@ export function exportDemoState(): string {
  * restored role cookie.
  */
 export function importDemoState(raw: string): DemoState {
-  const state = parseDemoBackup(raw);
+  // Normalise before writing: a backup saved by an older build has no
+  // AI tables, and the in-memory copy must match what a reload reads
+  // back out of localStorage.
+  const state = normalizeDemoState(parseDemoBackup(raw));
   persist(state);
   setDemoCookie(state.role);
   return state;
@@ -1197,6 +1225,97 @@ export function demoSetWhatsappOptOut(optOut: boolean): DemoState {
         ? { ...employee, whatsapp_opt_out: optOut }
         : employee
     );
+    return state;
+  });
+}
+
+// ---- AI features (AI Features Spec §0.3) ----
+
+/** Upsert a flag produced by any F-feature rule engine. */
+export function demoSaveAiFlag(flag: AiFlagRow): DemoState {
+  return updateDemo((state) => {
+    state.ai_flags = [
+      flag,
+      ...state.ai_flags.filter((existing) => existing.id !== flag.id),
+    ];
+    return state;
+  });
+}
+
+/**
+ * Human-in-the-loop review (spec §0.1.1). The reviewer is always the
+ * profile the local user is acting as — manager or owner.
+ */
+export function demoReviewAiFlag(
+  flagId: string,
+  status: Exclude<AiFlagStatus, 'open'>,
+  note?: string | null
+): DemoState {
+  return updateDemo((state) => {
+    state.ai_flags = state.ai_flags.map((flag) =>
+      flag.id === flagId
+        ? reviewAiFlag(flag, { status, note, reviewerId: state.profile.id })
+        : flag
+    );
+    return state;
+  });
+}
+
+/** Append an audit entry, newest first, bounded (spec §0.1.5). */
+export function demoLogAiAudit(entry: AiAuditRow): DemoState {
+  return updateDemo((state) => {
+    state.ai_audit_log = trimAuditLog([
+      entry,
+      ...state.ai_audit_log.filter((existing) => existing.id !== entry.id),
+    ]);
+    return state;
+  });
+}
+
+/** Per-company feature switch + thresholds (spec §0.3, Testing/Rollout). */
+export function demoUpdateAiSetting(
+  feature: AiFeatureCode,
+  patch: Partial<
+    Pick<
+      AiSettingRow,
+      'enabled' | 'thresholds_json' | 'model_name' | 'language_default'
+    >
+  >
+): DemoState {
+  return updateDemo((state) => {
+    const existing = state.ai_settings.find(
+      (setting) => setting.feature_code === feature
+    );
+    const next: AiSettingRow = existing
+      ? {
+          ...existing,
+          ...patch,
+          thresholds_json:
+            patch.thresholds_json === undefined
+              ? existing.thresholds_json
+              : {
+                  ...(typeof existing.thresholds_json === 'object' &&
+                  existing.thresholds_json !== null &&
+                  !Array.isArray(existing.thresholds_json)
+                    ? (existing.thresholds_json as object)
+                    : {}),
+                  ...(patch.thresholds_json as object),
+                },
+          updated_at: new Date().toISOString(),
+        }
+      : {
+          ...defaultAiSettings(state.company.id).find(
+            (setting) => setting.feature_code === feature
+          )!,
+          ...patch,
+          updated_at: new Date().toISOString(),
+        };
+    state.ai_settings = [
+      ...(existing
+        ? state.ai_settings.filter((s) => s.feature_code !== feature)
+        : state.ai_settings),
+      next,
+    ];
     return state;
   });
 }

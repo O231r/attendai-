@@ -16,7 +16,8 @@ const BASE = process.argv[2] ?? 'http://localhost:3000';
 const EMPLOYEE_ROUTES = ['home', 'me/attendance', 'me/leaves', 'me/shifts', 'me/profile', 'me/notifications'];
 const MANAGER_ROUTES = [
   'dashboard', 'attendance', 'leaves', 'employees', 'shifts',
-  'contracts', 'payroll', 'finance', 'reports', 'settings', 'notifications',
+  'contracts', 'payroll', 'finance', 'reports', 'ai', 'settings',
+  'notifications',
 ];
 
 // WCAG 2.1 A + AA rule set; axe tags decide what runs.
