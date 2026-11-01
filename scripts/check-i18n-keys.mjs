@@ -105,7 +105,43 @@ const onlyAr = [...arK].filter((k) => !enK.has(k));
 console.log('only in en:', onlyEn.join(', ') || '(none)');
 console.log('only in ar:', onlyAr.join(', ') || '(none)');
 
-if (uniq.length || dynUniq.length || onlyEn.length || onlyAr.length) {
+// Values, not only keys: a cp1256 write once turned ~180 Arabic strings
+// into literal '?????' and this script still passed, because parity is
+// structural. This is the guard that catches that class of corruption.
+function values(o, prefix = '') {
+  const out = [];
+  for (const [k, v] of Object.entries(o)) {
+    const p = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object') out.push(...values(v, p));
+    else out.push([p, v]);
+  }
+  return out;
+}
+const corrupted = [];
+for (const [file, doc] of [
+  ['en.json', en],
+  ['ar.json', ar],
+]) {
+  for (const [key, value] of values(doc)) {
+    if (typeof value !== 'string' || !value) continue;
+    if (/^\s*[?\s]+$/.test(value) || value.includes('\uFFFD') || /\?{3}/.test(value)) {
+      corrupted.push(`${file}: ${key} = ${JSON.stringify(value)}`);
+    }
+  }
+}
+console.log(
+  corrupted.length
+    ? `\nCORRUPTED VALUES:\n${corrupted.join('\n')}`
+    : 'catalog values intact'
+);
+
+if (
+  uniq.length ||
+  dynUniq.length ||
+  onlyEn.length ||
+  onlyAr.length ||
+  corrupted.length
+) {
   console.error('\ni18n check FAILED');
   process.exit(1);
 }
