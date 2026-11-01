@@ -105,7 +105,7 @@ export function MyShiftsView({
                         )}
                       </p>
                       {assignment.branch_id && (
-                        <p className="mt-0.5 text-[11px] text-slate-400">
+                        <p className="mt-0.5 text-[11px] text-slate-500">
                           {t('branchAssigned')}
                         </p>
                       )}

@@ -324,13 +324,13 @@ export function PayrollView({
           <h1 className="text-2xl font-extrabold text-slate-900">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-slate-400">
+          <p className="mt-0.5 text-xs font-semibold text-slate-500">
             {t('subtitle')}
           </p>
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('period')}
           </span>
           <input
@@ -432,7 +432,7 @@ export function PayrollView({
           <Download className="h-4 w-4" />
           {t('exportExcel')}
         </Button>
-        <p className="ms-auto text-[11px] font-semibold text-slate-400">
+        <p className="ms-auto text-[11px] font-semibold text-slate-500">
           {t('statusCounts', {
             draft: counts.draft,
             approved: counts.approved,
@@ -491,7 +491,7 @@ export function PayrollView({
             {tc('clearFilters')}
           </Button>
         ) : null}
-        <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+        <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
           {tc('showing', {
             shown: filteredRows.length,
             total: rows.length,
@@ -565,7 +565,7 @@ export function PayrollView({
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-[11px] font-semibold text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-500">
                           {t('daysSummary', {
                             present: row.presentDays,
                             absent: row.absentDays,

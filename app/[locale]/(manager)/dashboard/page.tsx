@@ -57,7 +57,7 @@ export default async function DashboardPage({
               ? 'Live mode is not configured'
               : 'Could not load the dashboard'}
           </p>
-          <p className="max-w-xs text-xs text-slate-400">
+          <p className="max-w-xs text-xs text-slate-500">
             {loadError === 'SUPABASE_NOT_CONFIGURED'
               ? 'Ask your admin to add Supabase keys, or use the demo from the login page.'
               : (loadError ?? 'Unexpected error')}

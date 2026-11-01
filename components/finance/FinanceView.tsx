@@ -318,7 +318,7 @@ export function FinanceView({
               <option value="amountLow">{tc('sortAmountLow')}</option>
             </Select>
           </FilterField>
-          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
             {tc('showing', {
               shown: visibleBills.length,
               total: bills.length,
@@ -344,7 +344,7 @@ export function FinanceView({
                   <p className="text-sm font-bold text-slate-800">
                     {bill.title}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-400">
+                  <p className="text-[11px] font-semibold text-slate-500">
                     {bill.category ?? '—'}
                     {bill.due_date
                       ? ` · ${t('dueDate')}: ${formatDate(bill.due_date, locale)}`

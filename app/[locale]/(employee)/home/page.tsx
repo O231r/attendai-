@@ -46,7 +46,7 @@ export default async function HomePage({
               ? 'Live mode is not configured'
               : 'Could not load your data'}
           </p>
-          <p className="max-w-xs text-xs text-slate-400">
+          <p className="max-w-xs text-xs text-slate-500">
             {loadError === 'SUPABASE_NOT_CONFIGURED'
               ? 'Ask your admin to add Supabase keys, or use the demo from the login page.'
               : loadError ?? 'Unexpected error'}

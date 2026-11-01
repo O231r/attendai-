@@ -88,7 +88,7 @@ export function AttendanceAdminView({
         <h1 className="text-2xl font-extrabold text-slate-900">
           {t('title')}
         </h1>
-        <p className="text-xs font-bold text-slate-400">
+        <p className="text-xs font-bold text-slate-500">
           {tc('showing', { shown: visible.length, total: logs.length })}
         </p>
       </div>
@@ -153,7 +153,7 @@ export function AttendanceAdminView({
                   <p className="text-sm font-bold text-slate-800">
                     {employee?.full_name ?? '—'}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-400">
+                  <p className="text-[11px] font-semibold text-slate-500">
                     {t('checkIn')}: {formatTime(log.check_in_at, locale)} ·{' '}
                     {t('checkOut')}: {formatTime(log.check_out_at, locale)}
                     {log.method ? ` · ${t(log.method)}` : ''}

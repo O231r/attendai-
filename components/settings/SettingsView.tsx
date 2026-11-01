@@ -68,6 +68,9 @@ export function SettingsView({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [branchName, setBranchName] = useState('');
+  // The map (Leaflet, ~45 kB) only downloads when the branch
+  // form is opened, keeping it off the settings first-load.
+  const [addingBranch, setAddingBranch] = useState(false);
   const [lat, setLat] = useState(24.7136);
   const [lng, setLng] = useState(46.6753);
   const [radius, setRadius] = useState(150);
@@ -145,6 +148,7 @@ export function SettingsView({
       }
       toast.success(t('branchAdded'));
       setBranchName('');
+      setAddingBranch(false);
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -178,7 +182,7 @@ export function SettingsView({
 
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-semibold text-slate-400">
+            <dt className="text-xs font-semibold text-slate-500">
               {t('companyProfile')}
             </dt>
             <dd className="text-sm font-bold text-slate-800">
@@ -186,7 +190,7 @@ export function SettingsView({
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-400">
+            <dt className="text-xs font-semibold text-slate-500">
               العربية
             </dt>
             <dd className="text-sm font-bold text-slate-800">
@@ -194,7 +198,7 @@ export function SettingsView({
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-400">
+            <dt className="text-xs font-semibold text-slate-500">
               CR
             </dt>
             <dd className="text-sm font-bold text-slate-800" dir="ltr">
@@ -202,7 +206,7 @@ export function SettingsView({
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-400">
+            <dt className="text-xs font-semibold text-slate-500">
               {t('phase2')}
             </dt>
             <dd className="text-sm font-bold text-slate-800">
@@ -284,7 +288,7 @@ export function SettingsView({
                 onChange={handleRestore}
               />
             </div>
-            <p className="text-xs text-slate-400">{t('restoreHint')}</p>
+            <p className="text-xs text-slate-500">{t('restoreHint')}</p>
           </div>
         </Card>
       ) : null}
@@ -307,7 +311,7 @@ export function SettingsView({
                   <p className="text-sm font-bold text-slate-800">
                     {b.name}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-400" dir="ltr">
+                  <p className="text-[11px] font-semibold text-slate-500" dir="ltr">
                     {b.lat.toFixed(4)}, {b.lng.toFixed(4)}
                   </p>
                 </div>
@@ -318,11 +322,19 @@ export function SettingsView({
             ))}
           </ul>
         ) : (
-          <p className="px-5 pb-4 text-sm text-slate-400">
+          <p className="px-5 pb-4 text-sm text-slate-500">
             —
           </p>
         )}
 
+        {!addingBranch ? (
+          <div className="border-t border-slate-100 px-5 py-4">
+            <Button type="button" variant="secondary" onClick={() => setAddingBranch(true)}>
+              <Plus className="h-4 w-4 text-brand-500" />
+              {t('addBranch')}
+            </Button>
+          </div>
+        ) : (
         <form
           onSubmit={handleAddBranch}
           className="mt-4 space-y-4 border-t border-slate-100 pt-5"
@@ -396,9 +408,10 @@ export function SettingsView({
             {busy ? '…' : t('addBranch')}
           </Button>
         </form>
+        )}
       </Card>
 
-      <p className="text-xs text-slate-400">{t('phase2')}</p>
+      <p className="text-xs text-slate-500">{t('phase2')}</p>
     </div>
   );
 }

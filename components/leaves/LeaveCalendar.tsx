@@ -140,7 +140,7 @@ export function LeaveCalendar({
         {weekdayLabels.map((label) => (
           <div
             key={label}
-            className="pb-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400"
+            className="pb-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500"
           >
             {label}
           </div>
@@ -186,7 +186,7 @@ export function LeaveCalendar({
                   </span>
                 ))}
                 {dayLeaves.length > 2 && (
-                  <span className="block text-[9px] font-semibold text-slate-400">
+                  <span className="block text-[9px] font-semibold text-slate-500">
                     +{dayLeaves.length - 2}
                   </span>
                 )}

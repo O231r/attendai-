@@ -196,7 +196,7 @@ export function ManagerLeavesView({
               {t('calendar')}
             </button>
           </div>
-          <p className="text-xs font-bold text-slate-400">
+          <p className="text-xs font-bold text-slate-500">
             {tc('showing', { shown: visible.length, total: leaves.length })}
           </p>
         </div>
@@ -283,7 +283,7 @@ export function ManagerLeavesView({
                         {formatDate(leave.start_date, locale)} →{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                      <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
                         {t(TYPE_LABEL[leave.type] ?? 'other')} · {leave.days}{' '}
                         {t('days')}
                       </p>
@@ -353,11 +353,11 @@ export function ManagerLeavesView({
                       <p className="text-sm font-bold text-slate-800">
                         {nameFor(leave)}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-400">
+                      <p className="text-[11px] font-semibold text-slate-500">
                         {formatDate(leave.start_date, locale)} →{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-400">
+                      <p className="text-[11px] font-semibold text-slate-500">
                         {t(TYPE_LABEL[leave.type] ?? 'other')} · {leave.days}{' '}
                         {t('days')}
                         {leave.decision_note

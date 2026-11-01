@@ -59,6 +59,22 @@
   }
 }
 
+/* Respect reduced-motion preferences (WCAG 2.3.3):
+   no smooth scrolling, no transitions or animations. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Print: payslips and reports (FR-9.2, FR-5.10).
    Only the marked area survives; the app shell, sidebar and
    buttons are hidden. The browser's "Save as PDF" then produces a

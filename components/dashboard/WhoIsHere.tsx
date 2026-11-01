@@ -63,7 +63,7 @@ export function WhoIsHere({
                 <p className="truncate text-sm font-bold text-slate-800">
                   {employee?.full_name ?? t('noName')}
                 </p>
-                <p className="text-[11px] font-semibold text-slate-400">
+                <p className="text-[11px] font-semibold text-slate-500">
                   {t('time')}:{' '}
                   {formatTime(log.check_in_at, locale)}
                 </p>

@@ -30,7 +30,7 @@ export function LaborLawCard() {
 
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('workingHours')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -41,7 +41,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('ramadan')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -52,7 +52,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('annual')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -64,7 +64,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('sick')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700" dir="ltr">
@@ -72,7 +72,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('overtime')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -82,7 +82,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('probation')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -93,7 +93,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('notice')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">
@@ -104,7 +104,7 @@ export function LaborLawCard() {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
             {t('endOfService')}
           </dt>
           <dd className="text-sm font-semibold text-slate-700">

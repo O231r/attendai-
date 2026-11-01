@@ -67,7 +67,7 @@ export function ShiftCountdown({
                 locale
               )}
             </span>
-            <span className="text-[11px] font-bold text-slate-400">
+            <span className="text-[11px] font-bold text-slate-500">
               {t('today')}
             </span>
           </div>
@@ -75,13 +75,13 @@ export function ShiftCountdown({
             <p className="text-2xl font-extrabold tabular-nums text-brand-600">
               {formatCountdown(started ? toEnd : toStart, locale)}
             </p>
-            <p className="text-[11px] font-bold text-slate-400">
+            <p className="text-[11px] font-bold text-slate-500">
               {started ? t('untilEnd') : t('untilShift')}
             </p>
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-slate-500">
           {t('noShift')}
         </p>
       )}

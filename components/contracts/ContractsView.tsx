@@ -104,7 +104,7 @@ export function ContractsView({
           {t('title')}
         </h1>
         <div className="flex items-center gap-3">
-          <p className="text-xs font-bold text-slate-400">
+          <p className="text-xs font-bold text-slate-500">
             {tc('showing', { shown: visible.length, total: contracts.length })}
           </p>
           <Button onClick={() => setAdding(true)}>
@@ -190,7 +190,7 @@ export function ContractsView({
                         {employee?.full_name ??
                           c.employee_id.slice(0, 8) + '…'}
                       </p>
-                      <p className="truncate text-[11px] font-semibold text-slate-400">
+                      <p className="truncate text-[11px] font-semibold text-slate-500">
                         {t(c.type)} · {t('startDate')}:{' '}
                         {formatDate(c.start_date, locale)}
                         {c.end_date
@@ -198,7 +198,7 @@ export function ContractsView({
                           : ''}
                       </p>
                       {probationLeft !== null && probationLeft >= 0 ? (
-                        <p className="truncate text-[11px] font-semibold text-slate-400">
+                        <p className="truncate text-[11px] font-semibold text-slate-500">
                           {t('probationEnds', {
                             date: formatDate(probationEnd, locale),
                             days: probationLeft,
@@ -217,7 +217,7 @@ export function ContractsView({
                       onClick={() => setEditingId(c.id)}
                       aria-label={t('editContract')}
                       title={t('editContract')}
-                      className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                      className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>

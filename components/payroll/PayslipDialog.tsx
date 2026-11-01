@@ -92,7 +92,7 @@ export function PayslipDialog({
               type="button"
               onClick={onClose}
               aria-label={t('close')}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
             >
               <X className="h-4 w-4" />
             </button>
@@ -167,7 +167,7 @@ export function PayslipDialog({
                   >
                     <span className="text-slate-600">
                       {line.en}
-                      <span dir="rtl" className="ms-2 text-slate-400">
+                      <span dir="rtl" className="ms-2 text-slate-500">
                         {line.ar}
                       </span>
                     </span>
@@ -198,7 +198,7 @@ export function PayslipDialog({
                   >
                     <span className="text-slate-600">
                       {line.en}
-                      <span dir="rtl" className="ms-2 text-slate-400">
+                      <span dir="rtl" className="ms-2 text-slate-500">
                         {line.ar}
                       </span>
                     </span>

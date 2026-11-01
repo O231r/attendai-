@@ -11,7 +11,7 @@ const buttonVariants = cva(
         secondary:
           'border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50',
         ghost: 'text-slate-600 hover:bg-slate-100',
-        danger: 'bg-red-500 text-white shadow-sm hover:bg-red-600',
+        danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
         outline: 'border border-brand-300 text-brand-700 hover:bg-brand-50',
       },
       size: {

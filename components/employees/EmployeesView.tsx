@@ -135,7 +135,7 @@ export function EmployeesView({
           {t('title')}
         </h1>
         <div className="flex items-center gap-3">
-          <p className="text-xs font-bold text-slate-400">
+          <p className="text-xs font-bold text-slate-500">
             {list.length} {t('countSuffix')}
           </p>
           {canManage ? (
@@ -164,7 +164,7 @@ export function EmployeesView({
                   className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     statusFilter === s
                       ? 'bg-brand-600 text-white'
-                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
                   {s === 'all' ? tc('allStatuses') : t(s)}
@@ -219,7 +219,7 @@ export function EmployeesView({
               <option value="hireOldest">{tc('sortOldest')}</option>
             </Select>
           </FilterField>
-          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-400">
+          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
             {tc('showing', {
               shown: filtered.length,
               total: list.length,
@@ -252,11 +252,11 @@ export function EmployeesView({
                     <p className="truncate text-sm font-bold text-slate-800">
                       {e.full_name ?? '—'}
                     </p>
-                    <p className="truncate text-[11px] font-semibold text-slate-400">
+                    <p className="truncate text-[11px] font-semibold text-slate-500">
                       {e.position ?? '—'} · {e.department ?? '—'}
                     </p>
                     <p
-                      className="truncate text-[11px] font-semibold text-slate-400"
+                      className="truncate text-[11px] font-semibold text-slate-500"
                       dir="ltr"
                     >
                       {e.email ?? ''}
@@ -283,7 +283,7 @@ export function EmployeesView({
                     onClick={() => setOpenId(e.id)}
                     aria-label={t('viewProfile')}
                     title={t('viewProfile')}
-                    className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </button>

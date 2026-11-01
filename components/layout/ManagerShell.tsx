@@ -69,7 +69,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
             <p className="text-lg font-extrabold tracking-tight text-slate-900">
               {t('app.name')}
             </p>
-            <p className="text-[11px] font-medium text-slate-400">
+            <p className="text-[11px] font-medium text-slate-500">
               {t('app.tagline')}
             </p>
           </div>
@@ -106,13 +106,13 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               <p className="truncate text-sm font-bold text-slate-800">
                 {profile?.full_name ?? profile?.email ?? '—'}
               </p>
-              <p className="text-[11px] font-medium capitalize text-slate-400">
+              <p className="text-[11px] font-medium capitalize text-slate-500">
                 {profile?.role ?? ''}
               </p>
             </div>
             <button
               onClick={() => void signOut()}
-              className="rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
               aria-label={t('nav.logout')}
               title={t('nav.logout')}
             >

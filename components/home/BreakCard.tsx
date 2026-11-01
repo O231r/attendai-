@@ -126,7 +126,7 @@ export function BreakCard({
           >
             {formatCountdown(usedMs, locale)}
           </p>
-          <p className="text-[11px] font-semibold text-slate-400">
+          <p className="text-[11px] font-semibold text-slate-500">
             {t('breakEndsIn')}{' '}
             {overLimit
               ? `+${usedMin - BREAK_LIMIT_MIN} min`
@@ -140,7 +140,7 @@ export function BreakCard({
           ) : null}
         </div>
       ) : (
-        <p className="mb-4 text-xs text-slate-400">{t('breakInfo')}</p>
+        <p className="mb-4 text-xs text-slate-500">{t('breakInfo')}</p>
       )}
 
       {openBreak ? (

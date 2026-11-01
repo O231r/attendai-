@@ -200,7 +200,7 @@ export function BiometricGate({
               {mode === 'demo' ? t('simulateDemo') : t('confirm')}
             </Button>
 
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-[11px] leading-relaxed text-slate-500">
               {t('caveat')}
             </p>
           </div>
@@ -237,7 +237,7 @@ export function BiometricGate({
             {t(`errors.${reason}` as never)}
           </p>
         ) : (
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t('noRawData')}
           </p>
@@ -266,7 +266,7 @@ function TabButton({
       className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
         active
           ? 'bg-brand-600 text-white'
-          : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
       }`}
     >
       <Icon className="h-4 w-4" />

@@ -189,7 +189,7 @@ function Row({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </dt>

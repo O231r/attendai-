@@ -205,7 +205,7 @@ export function LeavesView({
                 <span>
                   {effectiveBalance != null ? effectiveBalance : '—'} {t('days')}
                 </span>
-                <span className="text-[10px] font-medium text-slate-400">
+                <span className="text-[10px] font-medium text-slate-500">
                   {t('entitlementThisYear', { days: entitlement })}
                 </span>
               </div>
@@ -237,7 +237,7 @@ export function LeavesView({
           <div className="space-y-1.5">
             <Label htmlFor="reason">
               {t('reason')}{' '}
-              <span className="font-normal text-slate-400">
+              <span className="font-normal text-slate-500">
                 ({tc('optional')})
               </span>
             </Label>
@@ -271,7 +271,7 @@ export function LeavesView({
               </span>
             </div>
           )}
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
             <Info className="mt-0.5 h-3 w-3 shrink-0" />
             {t('lawDisclaimer')}
           </p>
@@ -293,7 +293,7 @@ export function LeavesView({
                     {formatDate(leave.start_date, locale)} →{' '}
                     {formatDate(leave.end_date, locale)}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-400">
+                  <p className="text-[11px] font-semibold text-slate-500">
                     {t(leave.type)} · {leave.days}{' '}
                     {t('days')}
                   </p>

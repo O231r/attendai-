@@ -142,7 +142,7 @@ function StackedBars({
               key={d.date}
               className="flex min-w-9 flex-1 flex-col items-center gap-1"
             >
-              <span className="text-[10px] font-bold tabular-nums text-slate-400">
+              <span className="text-[10px] font-bold tabular-nums text-slate-500">
                 {total || ''}
               </span>
               <div
@@ -162,7 +162,7 @@ function StackedBars({
                   />
                 ) : null}
               </div>
-              <span className="w-full truncate text-center text-[10px] font-semibold text-slate-400">
+              <span className="w-full truncate text-center text-[10px] font-semibold text-slate-500">
                 {d.label}
               </span>
             </div>

@@ -237,6 +237,7 @@ export function NotificationsView({
                       </p>
                       {unreadRow && (
                         <span
+                          role="status"
                           className="h-2 w-2 rounded-full bg-brand-500"
                           aria-label={t('unread')}
                         />
@@ -254,7 +255,7 @@ export function NotificationsView({
                     <p className="mt-1 whitespace-pre-line text-sm text-slate-600">
                       {notification.body}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500">
                       {managerView && `${recipient} · `}
                       {formatDate(notification.created_at, locale)}{' '}
                       {formatTime(notification.created_at, locale)}

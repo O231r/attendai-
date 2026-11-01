@@ -266,7 +266,7 @@ export function ReportsView({
           <h1 className="text-2xl font-extrabold text-slate-900">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-slate-400">
+          <p className="mt-0.5 text-xs font-semibold text-slate-500">
             {t('subtitle')}
           </p>
         </div>
@@ -375,7 +375,7 @@ export function ReportsView({
           </Button>
         ) : null}
         <div className="ms-auto flex items-center gap-3 pb-2">
-          <span className="hidden text-[11px] font-semibold text-slate-400 sm:inline">
+          <span className="hidden text-[11px] font-semibold text-slate-500 sm:inline">
             {tc('sortHint')}
           </span>
           <Badge variant="default">
@@ -448,7 +448,7 @@ export function ReportsView({
                             {t(`columns.${column.key}`)}
                             <SortIcon
                               className={`h-3 w-3 print:hidden ${
-                                active ? 'text-brand-600' : 'text-slate-400'
+                                active ? 'text-brand-600' : 'text-slate-500'
                               }`}
                             />
                           </button>

@@ -155,7 +155,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <Label htmlFor="email">{t('email')}</Label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <Input
                   id="email"
                   type="email"
@@ -172,7 +172,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <Label htmlFor="password">{t('password')}</Label>
               <div className="relative">
-                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <Input
                   id="password"
                   type="password"
@@ -219,7 +219,7 @@ export default function LoginPage() {
 
           <div className="my-6 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs font-bold text-slate-400">
+            <span className="text-xs font-bold text-slate-500">
               {t('demoSection')}
             </span>
             <span className="h-px flex-1 bg-slate-200" />
@@ -254,7 +254,7 @@ export default function LoginPage() {
       )}
 
       {configured ? (
-        <p className="mb-3 text-center text-[11px] text-slate-400">
+        <p className="mb-3 text-center text-[11px] text-slate-500">
           {t('demoDescription')}
         </p>
       ) : null}
@@ -279,7 +279,7 @@ export default function LoginPage() {
         </Button>
       </div>
       {!configured ? (
-        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
           {t('demoDescription')}
         </p>
       ) : null}

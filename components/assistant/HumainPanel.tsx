@@ -169,7 +169,7 @@ export function HumainPanel() {
               <button
                 type="button"
                 onClick={() => setMessages([])}
-                className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                 aria-label={t('clear')}
                 disabled={messages.length === 0}
               >
@@ -178,7 +178,7 @@ export function HumainPanel() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                 aria-label={t('close')}
               >
                 <X className="h-4 w-4" />

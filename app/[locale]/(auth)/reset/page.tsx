@@ -64,7 +64,7 @@ export default function ResetPage() {
           <div className="space-y-1.5">
             <Label htmlFor="email">{t('email')}</Label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <Input
                 id="email"
                 type="email"

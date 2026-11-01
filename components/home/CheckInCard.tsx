@@ -315,7 +315,7 @@ export function CheckInCard({
             <p className="mt-1 text-3xl font-extrabold tabular-nums text-emerald-800">
               {formatCountdown(elapsedMs, locale)}
             </p>
-            <p className="text-[11px] font-semibold text-emerald-600">
+            <p className="text-[11px] font-semibold text-emerald-700">
               {t('elapsed')}
             </p>
           </div>
@@ -364,7 +364,7 @@ export function CheckInCard({
           </p>
         ) : null}
 
-        <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
           <Fingerprint className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {t('biometricNote')}
         </p>

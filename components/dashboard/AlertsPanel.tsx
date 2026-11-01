@@ -170,7 +170,7 @@ export function AlertsPanel({
           </CardTitle>
         </CardHeader>
         {alerts.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-slate-400">
+          <p className="px-5 pb-5 text-sm text-slate-500">
             {t('noAlerts')}
           </p>
         ) : (
@@ -211,7 +211,7 @@ export function AlertsPanel({
                     <p className="text-xs text-slate-500">
                       {leave.days} {tl('days')}
                     </p>
-                    <p className="mt-1 text-[11px] font-semibold text-slate-400">
+                    <p className="mt-1 text-[11px] font-semibold text-slate-500">
                       {tl(leave.type)} ·{' '}
                       {formatDate(leave.start_date, locale)} →{' '}
                       {formatDate(leave.end_date, locale)}
@@ -266,7 +266,7 @@ export function AlertsPanel({
         <p className="text-sm font-bold text-slate-500">
           {t('attendanceTrend')}
         </p>
-        <p className="text-xs text-slate-400">{t('chartsPhase2')}</p>
+        <p className="text-xs text-slate-500">{t('chartsPhase2')}</p>
       </Card>
     </div>
   );

@@ -54,7 +54,11 @@ export default function MapInner({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
-      <Marker position={center} icon={branchPin} />
+      {/* Picking happens on the map click; the pin itself is a
+          decorative indicator. Leaflet gives keyboard-marker
+          role="button" (interactive and keyboard are separate
+          options), which axe flags as a nameless button. */}
+      <Marker position={center} icon={branchPin} interactive={false} keyboard={false} />
       <ClickHandler onPick={onPick} />
     </MapContainer>
   );

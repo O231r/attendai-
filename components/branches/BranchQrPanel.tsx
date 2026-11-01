@@ -96,13 +96,13 @@ export function BranchQrPanel({
               style={{ width: `${ratio * 100}%` }}
             />
           </div>
-          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400">
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500">
             <TimerReset className="h-3 w-3" />
             {t('rotatesIn', { seconds: secondsLeft })}
           </p>
         </div>
 
-        <p className="text-center text-[11px] leading-relaxed text-slate-400">
+        <p className="text-center text-[11px] leading-relaxed text-slate-500">
           {t('branchLabel')}: {branchName}
           <br />
           {t('hint')}

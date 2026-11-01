@@ -27,7 +27,7 @@ export function EmptyState({
         <Icon className="h-7 w-7" />
       </span>
       <p className="text-sm font-bold text-slate-700">{title}</p>
-      {hint ? <p className="max-w-xs text-xs text-slate-400">{hint}</p> : null}
+      {hint ? <p className="max-w-xs text-xs text-slate-500">{hint}</p> : null}
       {action}
     </Card>
   );

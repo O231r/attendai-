@@ -61,7 +61,7 @@ export function AttendanceHistoryView({
                 <p className="text-sm font-bold text-slate-800">
                   {formatDate(log.work_date, locale)}
                 </p>
-                <p className="text-[11px] font-semibold text-slate-400">
+                <p className="text-[11px] font-semibold text-slate-500">
                   {t('checkIn')}:{' '}
                   {formatTime(log.check_in_at, locale)}{' '}
                   · {t('checkOut')}:{' '}

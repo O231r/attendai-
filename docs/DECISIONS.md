@@ -404,6 +404,27 @@ left open by the spec and are recorded here.
   compile routes lazily. `timeout: 60s` and
   `expect.timeout: 15s` in `playwright.config.ts` keep the
   suite deterministic on a cold compiler.
+59. **Phase 6 accessibility: axe-core crawl, not manual.**
+  `npm run check:a11y` drives every screen in both locales
+  through axe-core (WCAG 2 A/AA tags) and exits non-zero on
+  violations — 0 across 17 routes now. Fixes: body-text
+  contrast raised (`text-slate-400` → `text-slate-500`,
+  chips and the danger button darkened), the notification
+  unread dot got `role="status"` (labelled but non-interactive),
+  and the branch-map pin is `interactive={false}
+  keyboard={false}` — Leaflet gives markers
+  `role="button"` via the separate `keyboard` option, which
+  axe flags as a nameless button; picking happens on the map
+  click, so the pin is decorative.
+60. **Phase 6 performance: lazy Leaflet + reduced motion.**
+  Settings eagerly bundled Leaflet (~45 kB on first load).
+  The branch form — and with it `MapPicker` — now renders
+  only after "Add branch" is pressed, flattening first-load
+  to ~381 kB total / 307 kB JS on every workspace screen
+  (`npm run perf`, measured by transferSize against the
+  production server). `globals.css` gained a
+  `prefers-reduced-motion: reduce` guard killing smooth
+  scroll, transitions and animations (WCAG 2.3.3).
 
 ## Known limitations (by design)
 
@@ -421,6 +442,8 @@ left open by the spec and are recorded here.
   notifications center are built (Phase 5) — live delivery
   needs `WHATSAPP_TOKEN`/`WHATSAPP_PHONE_ID`; without them
   every alert logs "disabled" as the spec requires.
-- PWA manifest/service worker/icons are built; the Phase 6
-  accessibility/performance passes and the production
-  deploy smoke test remain.
+- PWA manifest/service worker/icons are built and the
+  Phase 6 accessibility (0 axe-core violations, 17 routes ×
+  2 locales) and performance passes (lazy Leaflet, reduced
+  motion) are complete. Only the production deploy smoke
+  test remains.

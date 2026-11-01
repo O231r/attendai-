@@ -97,7 +97,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="fullName">{t('fullName')}</Label>
           <div className="relative">
-            <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               id="fullName"
               autoComplete="name"
@@ -130,7 +130,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="email">{t('email')}</Label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               id="email"
               type="email"
@@ -147,7 +147,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="password">{t('password')}</Label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               id="password"
               type="password"

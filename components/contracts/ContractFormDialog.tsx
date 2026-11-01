@@ -208,7 +208,7 @@ export function ContractFormDialog({
                 className={`rounded-xl px-3 py-2.5 text-xs font-bold transition ${
                   type === value
                     ? 'bg-brand-600 text-white'
-                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 {t(value)}

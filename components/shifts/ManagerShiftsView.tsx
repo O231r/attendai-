@@ -402,7 +402,7 @@ export function ManagerShiftsView({
             <p className="text-sm text-slate-500">{t('noTemplates')}</p>
           )}
         </div>
-        <p className="text-xs text-slate-400">{t('dragHint')}</p>
+        <p className="text-xs text-slate-500">{t('dragHint')}</p>
       </Card>
 
       <FilterBar>
@@ -451,7 +451,7 @@ export function ManagerShiftsView({
               <caption className="sr-only">{t('plannerSubtitle')}</caption>
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80">
-                  <th className="sticky start-0 z-20 min-w-52 bg-slate-50 px-4 py-3 text-start text-xs font-bold uppercase tracking-wide text-slate-400">
+                  <th className="sticky start-0 z-20 min-w-52 bg-slate-50 px-4 py-3 text-start text-xs font-bold uppercase tracking-wide text-slate-500">
                     {t('employee')}
                   </th>
                   {dates.map((date) => {
@@ -461,7 +461,7 @@ export function ManagerShiftsView({
                         key={date}
                         className={`min-w-32 px-2 py-3 text-center text-xs font-bold ${
                           isWeekend(date, weekend)
-                            ? 'bg-slate-100/70 text-slate-400'
+                            ? 'bg-slate-100/70 text-slate-500'
                             : 'text-slate-500'
                         }`}
                       >
@@ -470,7 +470,7 @@ export function ManagerShiftsView({
                         </span>
                         <span
                           className={`mt-0.5 block text-[11px] font-medium ${
-                            isToday ? 'text-brand-600' : 'text-slate-400'
+                            isToday ? 'text-brand-600' : 'text-slate-500'
                           }`}
                         >
                           {Number(date.slice(8, 10))}
@@ -494,7 +494,7 @@ export function ManagerShiftsView({
                           <p className="truncate text-sm font-semibold text-slate-800">
                             {nameOf(row)}
                           </p>
-                          <p className="truncate text-[11px] text-slate-400">
+                          <p className="truncate text-[11px] text-slate-500">
                             {row.employee.position ?? row.employee.department ?? '—'}
                           </p>
                         </div>
@@ -557,7 +557,7 @@ export function ManagerShiftsView({
                                   {shiftTimeLabel(shift)}
                                 </span>
                                 {shiftDurationMinutes(shift) >= 0 && (
-                                  <span className="block text-[10px] text-slate-400">
+                                  <span className="block text-[10px] text-slate-500">
                                     {formatMinutes(shiftDurationMinutes(shift), locale)}
                                   </span>
                                 )}
@@ -646,7 +646,7 @@ export function ManagerShiftsView({
               ))}
             </Select>
           </div>
-          <p className="text-xs text-slate-400">{t('conflictHint')}</p>
+          <p className="text-xs text-slate-500">{t('conflictHint')}</p>
         </form>
       </Dialog>
 
@@ -728,7 +728,7 @@ export function ManagerShiftsView({
               }
             />
           </div>
-          <p className="text-xs text-slate-400">{t('overnightHint')}</p>
+          <p className="text-xs text-slate-500">{t('overnightHint')}</p>
         </form>
       </Dialog>
     </div>

@@ -7,7 +7,13 @@ engine, WhatsApp alerts, and an in-app AI assistant
 
 ## Status
 
-**Phases 1, 2, 3 and 4 are complete.** Gates green:
+**Phases 1, 2, 3 and 4 are complete.** Phase 5 features are
+built (WhatsApp delivery only needs credentials) and the
+Phase 6 accessibility + performance passes are done: axe-core
+reports 0 WCAG 2 A/AA violations across 17 routes in both
+locales, and the Leaflet map now lazy-loads behind the
+"Add branch" toggle so every screen ships ~307 kB of JS.
+Gates green:
 typecheck, ESLint, 295 unit tests (including 79 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key check, production build, screen/locale
@@ -228,6 +234,8 @@ npm test             # Vitest unit tests (295, incl. real-Postgres migration tes
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema
+npm run check:a11y [BASE]  # axe-core WCAG 2 A/AA crawl of all screens in Local Mode (default http://localhost:3000)
+npm run perf [BASE]  # per-route transfer sizes against a production server (default http://localhost:3210)
 npm run smoke -- <file.html> <locale>   # verify rendered translations + dir attribute
 npm run e2e          # Playwright (10 scenarios across 2 specs; first run: npx playwright install chromium)
 ```

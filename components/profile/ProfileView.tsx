@@ -111,7 +111,7 @@ export function ProfileView({
           </CardHeader>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('personalInfo')}
               </dt>
               <dd className="text-sm font-bold text-slate-800">
@@ -119,7 +119,7 @@ export function ProfileView({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('email')}
               </dt>
               <dd
@@ -130,7 +130,7 @@ export function ProfileView({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('phone')}
               </dt>
               <dd className="text-sm font-bold text-slate-800" dir="ltr">
@@ -138,7 +138,7 @@ export function ProfileView({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('department') ?? 'Department'}
               </dt>
               <dd className="text-sm font-bold text-slate-800">
@@ -146,7 +146,7 @@ export function ProfileView({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('position') ?? 'Position'}
               </dt>
               <dd className="text-sm font-bold text-slate-800">
@@ -154,7 +154,7 @@ export function ProfileView({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-400">
+              <dt className="text-xs font-semibold text-slate-500">
                 {t('leaveBalance')}
               </dt>
               <dd className="text-sm font-bold text-slate-800">
@@ -170,7 +170,7 @@ export function ProfileView({
               <Wallet className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-xs font-semibold text-slate-400">
+              <p className="text-xs font-semibold text-slate-500">
                 {t('leaveBalance')}
               </p>
               <p className="text-2xl font-extrabold text-slate-900">
@@ -199,7 +199,7 @@ export function ProfileView({
                 aria-label={t('whatsapp')}
               />
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">
+            <p className="mt-2 text-[11px] text-slate-500">
               {optOut ? t('whatsappOff') : t('whatsappOn')}
             </p>
           </Card>
@@ -214,7 +214,7 @@ export function ProfileView({
           </CardTitle>
         </CardHeader>
         {contracts.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-slate-400">
+          <p className="px-5 pb-5 text-sm text-slate-500">
             {t('noContract')}
           </p>
         ) : (
@@ -225,7 +225,7 @@ export function ProfileView({
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
                 <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-slate-400" />
+                  <CalendarDays className="h-4 w-4 text-slate-500" />
                   <span className="text-sm font-bold text-slate-800">
                     {tc(c.type)}
                   </span>
@@ -293,7 +293,7 @@ export function ProfileView({
         )}
       </Card>
 
-      <p className="text-[11px] text-slate-400">
+      <p className="text-[11px] text-slate-500">
         {tf('sar')} · {t('salary')}:{' '}
         {formatCurrency(profile.base_salary ?? 0, locale)}
       </p>
