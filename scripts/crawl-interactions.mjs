@@ -680,6 +680,57 @@ async function managerFlow(browser) {
     if (rows === 0) throw new Error('payroll report rendered no rows');
   });
 
+  await check('manager: F3 report summary is local, bulleted and RTL-aware', async () => {
+    const summaryText = async () =>
+      (await page.locator('#report-summary').innerText()).replace(/\s+/g, ' ');
+
+    await page.goto(`${BASE}/en/reports`, { waitUntil: 'networkidle' });
+    await waitForText(page, /Report summary/);
+    const en = await summaryText();
+    if (!/Computed on this device/.test(en)) {
+      throw new Error(`F3 local badge missing: ${en.slice(0, 140)}`);
+    }
+    const bullets = await page.locator('#report-summary li').count();
+    if (bullets < 3) throw new Error(`F3 summary showed only ${bullets} bullets`);
+    // Spec F3: the narrative talks about the period, never about a person.
+    const names = await page
+      .locator('#report-print tbody tr td:first-child')
+      .allInnerTexts();
+    for (const name of names.map((n) => n.trim())) {
+      if (name.length > 3 && en.includes(name)) {
+        throw new Error(`F3 summary named an employee: ${name}`);
+      }
+    }
+    const enIndent = await page
+      .locator('#report-summary ul')
+      .first()
+      .evaluate((el) => globalThis.getComputedStyle(el).paddingLeft);
+    await page.getByRole('button', { name: /rewrite summary/i }).click();
+    await page.waitForTimeout(600);
+    await noErrorToast(page, 'F3 regenerate');
+    await waitForText(page, /Report summary/);
+
+    await page.goto(`${BASE}/ar/reports`, { waitUntil: 'networkidle' });
+    await waitForText(page, /ملخص التقرير/);
+    const ar = await summaryText();
+    if (!/حُسب على هذا الجهاز/.test(ar)) {
+      throw new Error(`F3 Arabic badge missing: ${ar.slice(0, 140)}`);
+    }
+    const arIndent = await page
+      .locator('#report-summary ul')
+      .first()
+      .evaluate((el) => globalThis.getComputedStyle(el).paddingRight);
+    if (enIndent === '0px' || arIndent === '0px') {
+      throw new Error(
+        `F3 summary is not direction-aware (en padding-left ${enIndent}, ar padding-right ${arIndent})`
+      );
+    }
+
+    // Spec §0.1.5: every AI call is logged, including a local fallback.
+    await page.goto(`${BASE}/en/ai`, { waitUntil: 'networkidle' });
+    await waitForText(page, /F3/);
+  });
+
   await check('manager: filters and sorts a report', async () => {
     await page.goto(`${BASE}/en/reports`, { waitUntil: 'networkidle' });
     const rows = page.locator('#report-print tbody tr');

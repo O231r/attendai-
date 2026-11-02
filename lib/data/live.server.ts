@@ -368,6 +368,25 @@ export async function getCompanyAttendanceRange(
   );
 }
 
+/** Breaks in a period range, for the F3 average-break aggregate. */
+export async function getCompanyBreaksRange(
+  companyId: string,
+  from: string,
+  to: string
+): Promise<BreakRow[]> {
+  const supabase = await createServer();
+  return req(
+    supabase
+      .from('breaks')
+      .select('*')
+      .eq('company_id', companyId)
+      .gte('work_date', from)
+      .lte('work_date', to)
+      .order('work_date', { ascending: true })
+      .limit(20_000)
+  );
+}
+
 /** Payslips in a period range, for the payroll screen and reports. */
 export async function getCompanyPayslips(
   companyId: string,

@@ -6,7 +6,9 @@ import { DemoReports } from '@/components/demo/DemoScreens';
 import { ReportsView } from '@/components/reports/ReportsView';
 import {
   getCompany,
+  getCompanyAiSettings,
   getCompanyAttendanceRange,
+  getCompanyBreaksRange,
   getCompanyContracts,
   getCompanyEmployees,
   getCompanyLeaves,
@@ -48,7 +50,7 @@ export default async function ReportsPage({
     const today = todayInZone();
     const from = oneYearBefore(today);
 
-    const [company, employees, logs, leaves, contracts, payslips] =
+    const [company, employees, logs, leaves, contracts, payslips, breaks, aiSettings] =
       await Promise.all([
         getCompany(profile.company_id),
         getCompanyEmployees(profile.company_id),
@@ -56,6 +58,8 @@ export default async function ReportsPage({
         getCompanyLeaves(profile.company_id),
         getCompanyContracts(profile.company_id),
         getCompanyPayslips(profile.company_id, from, today),
+        getCompanyBreaksRange(profile.company_id, from, today),
+        getCompanyAiSettings(profile.company_id),
       ]);
 
     return (
@@ -64,11 +68,16 @@ export default async function ReportsPage({
         employees={employees}
         logs={logs}
         leaves={leaves}
+        breaks={breaks}
         contracts={contracts}
         payslips={payslips}
         weekendDays={company?.weekend_days ?? [5, 6]}
         companyName={company?.name ?? ''}
         locale={activeLocale}
+        aiSettings={aiSettings}
+        aiCompanyId={null}
+        aiUserId={null}
+        aiUserRole={null}
       />
     );
   } catch (e) {

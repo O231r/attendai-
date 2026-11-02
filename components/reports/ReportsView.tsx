@@ -8,8 +8,11 @@
  * dates and numbers — and this component formats them for the
  * screen. That way the CSV keeps dates and amounts machine-readable
  * while the table shows them the way the locale expects.
+ *
+ * The F3 summary card is generated from period aggregates, never from
+ * the rows below it, and it prints on page 1 of the PDF.
  */
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowDown,
@@ -30,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ReportSummaryCard } from '@/components/ai/ReportSummaryCard';
 import {
   FilterBar,
   FilterField,
@@ -51,10 +55,29 @@ import {
   formatTime,
   todayInZone,
 } from '@/lib/dates';
+import { monthEnd } from '@/lib/analytics/attendance';
 import { tableCsv } from '@/lib/export/csv';
 import { downloadCsv, safeFilename } from '@/lib/export/download';
+import { useDemo } from '@/lib/demo/context';
+import { demoId } from '@/lib/demo/seed';
+import { demoLogAiAudit } from '@/lib/demo/store';
+import {
+  aiFeatureEnabled,
+  thresholdsFor,
+} from '@/lib/ai/rules';
 import type {
+  ReportSummary,
+  ReportSummaryNote,
+} from '@/lib/ai/report-summary';
+import {
+  computeReportAggregates,
+  generateReportSummary,
+} from '@/lib/ai/report-summary';
+import { reportSummaryAction } from '@/app/actions/ai';
+import type {
+  AiSettingRow,
   AttendanceLog,
+  BreakRow,
   Contract,
   Employee,
   LeaveRequest,
@@ -108,24 +131,38 @@ export function ReportsView({
   employees,
   logs,
   leaves,
+  breaks,
   contracts,
   payslips,
   weekendDays,
   companyName,
   locale,
+  aiSettings,
+  aiCompanyId,
+  aiUserId,
+  aiUserRole,
 }: {
   mode: 'demo' | 'live';
   employees: Employee[];
   logs: AttendanceLog[];
   leaves: LeaveRequest[];
+  breaks: BreakRow[];
   contracts: Contract[];
   payslips: Payslip[];
   weekendDays: number[];
   companyName: string;
   locale: string;
+  aiSettings: AiSettingRow[];
+  /** Only Local Mode writes its own audit row, so only Local Mode
+   *  needs the actor: Live Mode derives it from the session
+   *  (AI Features Spec §0.1.4). */
+  aiCompanyId: string | null;
+  aiUserId: string | null;
+  aiUserRole: string | null;
 }) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
+  const { refreshDemo } = useDemo();
   const today = todayInZone();
 
   const [kind, setKind] = useState<ReportKind>('monthly');
@@ -134,8 +171,6 @@ export function ReportsView({
   const [month, setMonth] = useState(() => monthInput(today, -1));
   const [employeeFilter, setEmployeeFilter] = useState('all');
   const [sort, setSort] = useState<ReportSort | null>(null);
-
-  void mode;
 
   function pickKind(next: ReportKind): void {
     setKind(next);
@@ -181,6 +216,136 @@ export function ReportsView({
   );
   const selectedEmployee =
     employeeFilter === 'all' ? null : employeeById.get(employeeFilter);
+
+  /* F3 — summary over the same window the table shows. */
+  const aiEnabled = aiFeatureEnabled(aiSettings, 'F3');
+  const summaryFrom =
+    kind === 'payroll' ? payrollMonth : kind === 'daily' ? to : from;
+  const summaryTo = kind === 'payroll' ? monthEnd(payrollMonth) : to;
+
+  const aggregates = useMemo(
+    () =>
+      aiEnabled
+        ? computeReportAggregates({
+            kind,
+            employees: selectedEmployee ? [selectedEmployee] : employees,
+            logs,
+            leaves,
+            breaks,
+            contracts,
+            payroll,
+            from: summaryFrom,
+            to: summaryTo,
+            todayIso: today,
+            weekendDays,
+            thresholds: thresholdsFor(aiSettings, 'F3'),
+          })
+        : null,
+    [
+      aiEnabled,
+      kind,
+      employees,
+      logs,
+      leaves,
+      breaks,
+      contracts,
+      payroll,
+      selectedEmployee,
+      summaryFrom,
+      summaryTo,
+      today,
+      weekendDays,
+      aiSettings,
+    ]
+  );
+
+  // The arrays above are rebuilt on every render, but this string only
+  // changes when a reported number does — so it is what the effect
+  // watches instead of the aggregates object.
+  const aggregateKey = aggregates ? JSON.stringify(aggregates) : '';
+  const aggregatesRef = useRef(aggregates);
+  useEffect(() => {
+    aggregatesRef.current = aggregates;
+  });
+
+  const [summary, setSummary] = useState<ReportSummary | null>(null);
+  const [summaryNote, setSummaryNote] = useState<ReportSummaryNote>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryNonce, setSummaryNonce] = useState(0);
+
+  useEffect(() => {
+    if (!aiEnabled || !aggregateKey) {
+      setSummary(null);
+      setSummaryNote(null);
+      return;
+    }
+    const current = aggregatesRef.current;
+    if (!current) return;
+
+    let active = true;
+    setSummaryBusy(true);
+    void (async () => {
+      const language: 'ar' | 'en' = locale === 'ar' ? 'ar' : 'en';
+      try {
+        let result: {
+          summary: ReportSummary | null;
+          note: ReportSummaryNote;
+        };
+        if (mode === 'demo' && aiCompanyId && aiUserId && aiUserRole) {
+          const local = await generateReportSummary(current, {
+            id: demoId(),
+            companyId: aiCompanyId,
+            userId: aiUserId,
+            role: aiUserRole,
+            language,
+          });
+          // §0.1.5: Local Mode logs the call it just made, in this
+          // browser. Nothing to say means nothing was summarised.
+          if (local.summary) {
+            demoLogAiAudit(local.audit);
+            refreshDemo();
+          }
+          result = local;
+        } else {
+          result = await reportSummaryAction({
+            kind,
+            from: summaryFrom,
+            to: summaryTo,
+            language,
+            employeeId: employeeFilter === 'all' ? null : employeeFilter,
+          });
+        }
+        if (!active) return;
+        setSummary(result.summary);
+        setSummaryNote(result.note);
+      } catch {
+        if (active) {
+          setSummary(null);
+          setSummaryNote('provider_fallback');
+        }
+      } finally {
+        if (active) setSummaryBusy(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    aggregateKey,
+    aiEnabled,
+    summaryNonce,
+    kind,
+    summaryFrom,
+    summaryTo,
+    employeeFilter,
+    locale,
+    mode,
+    aiCompanyId,
+    aiUserId,
+    aiUserRole,
+    refreshDemo,
+  ]);
 
   // Every report's first column is the employee name, so one filter
   // works across all seven report kinds.
@@ -399,6 +564,15 @@ export function ReportsView({
               : ''}
           </p>
         </div>
+
+        {aiEnabled ? (
+          <ReportSummaryCard
+            summary={summary}
+            note={summaryNote}
+            busy={summaryBusy}
+            onRegenerate={() => setSummaryNonce((value) => value + 1)}
+          />
+        ) : null}
 
         {table.rows.length === 0 ? (
           <EmptyState

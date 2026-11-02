@@ -245,11 +245,16 @@ export function DemoReports() {
       employees={state.employees}
       logs={state.attendance}
       leaves={state.leaves}
+      breaks={state.breaks}
       contracts={state.contracts}
       payslips={state.payslips}
       weekendDays={state.company.weekend_days ?? [5, 6]}
       companyName={state.company.name}
       locale={locale}
+      aiSettings={state.ai_settings}
+      aiCompanyId={state.company.id}
+      aiUserId={state.profile.id}
+      aiUserRole={state.role}
     />
   );
 }

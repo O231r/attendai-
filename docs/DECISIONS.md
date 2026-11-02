@@ -482,6 +482,33 @@ left open by the spec and are recorded here.
   `???` run — verified by re-corrupting a key and watching it
   exit non-zero.
 
+64. **F3 report summaries: the rules engine is the feature,
+  the model is the polish.** The spec asks for one LLM call over
+  report aggregates and says "if the LLM fails, the report is
+  generated without the summary"; §0.1.3 says a feature must
+  degrade to its rule-based answer, and Local Mode has no model at
+  all. So F3 ships as `lib/ai/report-summary.ts`:
+  `computeReportAggregates()` reduces the same helpers the visible
+  tables use (rates, lateness, hours, breaks, leave, department
+  rates, contract expiry, payroll totals, plus the identical
+  previous window) into numbers only — no names, no raw records —
+  and `deterministicSummary()` writes the bilingual narrative from
+  them. When a provider is configured it is asked with the spec's
+  own system prompt, and its answer must pass
+  `validateSummaryParts()`: every digit run in the text (after
+  Arabic-Indic normalisation, with a rounding tolerance) has to
+  exist in the aggregates JSON, or the answer is rejected, retried
+  once with the offending values listed, and otherwise replaced by
+  the local narrative. The card always says which it is — the
+  model's name when it answered, "Computed on this device" when it
+  did not — so rule-based text is never read as AI output, and the
+  report itself is never blocked. Every attempt writes an
+  `ai_audit_log` row in both modes. The summary sits inside
+  `#report-print` so it lands on page 1 of the PDF. The English
+  narrative spells counts out ("1 working day", "2 late starts")
+  because it is read as prose; Arabic keeps the digit + singular
+  convention used across the app.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
@@ -504,8 +531,9 @@ left open by the spec and are recorded here.
   and production smoke passes are complete — crawls, e2e
   and SW registration were all re-run against the real
   `next start` build. Only publishing to a host remains.
-- The AI feature set is at foundation stage: the shared
-  tables, the review queue, the per-company switches and the
-  provider seam are built and tested; the eight features
-  (F1–F8) land one at a time on top of them, and the sample
-  company ships with three flags so the queue is never empty.
+- The AI feature set: the foundation (shared tables, review
+  queue, per-company switches, provider seam) and F3 report
+  summaries are built and tested, with the rule engine working
+  in Local Mode and the model only as polish. F1–F2 and F4–F8
+  land one at a time on top of them, and the sample company
+  ships with three flags so the queue is never empty.

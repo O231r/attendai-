@@ -17,9 +17,10 @@ behind "Add branch", and the production smoke test (real
 service-worker registration) is green.
 The AI feature set (AI Features Spec, Phase 1 & 2) is
 building on top: the shared tables, the review queue
-screen and the provider seam are in, and the features are
-switchable per company. Gates green:
-typecheck, ESLint, 318 unit tests (including 86 run
+screen, the provider seam and the F3 report summary are
+in, and the features are switchable per company. Gates
+green:
+typecheck, ESLint, 342 unit tests (including 85 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key + value-integrity check, production
 build, screen/locale crawls and interaction crawls in
@@ -71,6 +72,29 @@ three flags to review. When a provider is configured
 takes longer than 5 s is treated as down, and the feature
 falls back to its rule-based wording — the screen never
 goes blank.
+
+### Report summary (Manager workspace → التقارير / Reports)
+
+Every report screen shows a **Report summary** card above
+the table, inside the printable area so it lands on page 1
+of the PDF: a headline, 3–5 key findings, up to 3 risks and
+up to 3 suggested actions, in the screen's language.
+
+- It is written from **period aggregates only** — rates,
+  counts, averages, the previous period, best and worst
+  department. No employee name or raw record is ever sent
+  to a model or printed in the summary.
+- **Local Mode needs no provider**: the same numbers are
+  read by a deterministic rule engine, and the card is
+  labelled *Computed on this device* (حُسب على هذا الجهاز).
+- With a provider configured, an answer that quotes a
+  number which is not in the aggregates is **rejected and
+  retried once**; if it happens again the local summary is
+  kept and the card says so. A provider that is missing,
+  slow or unparseable does the same. Either way the report
+  itself is never blocked, and the attempt is written to
+  the AI audit log on `/ai`.
+- Switched off for the company (F3 on `/ai`) → no card.
 
 ## Quick start — Local Mode (zero setup)
 
@@ -259,7 +283,7 @@ npm run start        # production server
 npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (295, incl. real-Postgres migration tests)
+npm test             # Vitest unit tests (342, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema

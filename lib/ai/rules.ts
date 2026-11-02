@@ -33,7 +33,13 @@ const DEFAULT_THRESHOLDS: Record<AiFeatureCode, AiThresholds> = {
     edge_distance_m: 15,
     risk_threshold: 60,
   },
-  F3: {},
+  F3: {
+    attendance_target_pct: 90,
+    late_avg_target_minutes: 15,
+    break_max_minutes: 60,
+    overtime_share_max_pct: 10,
+    renewal_alert_days: 90,
+  },
   F4: { low_confidence: 0.7, renewal_alert_days: '90,60,30' },
   F5: {},
   F6: {
