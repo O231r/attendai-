@@ -1,7 +1,12 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getCompanyContracts, getCompanyEmployees, getMyProfile } from '@/lib/data/live.server';
+import {
+  getCompanyAiSettings,
+  getCompanyContracts,
+  getCompanyEmployees,
+  getMyProfile,
+} from '@/lib/data/live.server';
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyContracts } from '@/components/demo/DemoScreens';
 import { ContractsView } from '@/components/contracts/ContractsView';
@@ -32,9 +37,10 @@ export default async function ContractsPage({
   try {
     const profile = await getMyProfile();
     if (!profile?.company_id) throw new Error('profile_missing');
-    const [contracts, employees] = await Promise.all([
+    const [contracts, employees, aiSettings] = await Promise.all([
       getCompanyContracts(profile.company_id),
       getCompanyEmployees(profile.company_id),
+      getCompanyAiSettings(profile.company_id),
     ]);
     return (
       <ContractsView
@@ -42,6 +48,8 @@ export default async function ContractsPage({
         serverContracts={contracts}
         locale={activeLocale}
         serverEmployees={employees}
+        serverAiSettings={aiSettings}
+        serverViewerRole={profile.role ?? 'employee'}
       />
     );
   } catch (e) {

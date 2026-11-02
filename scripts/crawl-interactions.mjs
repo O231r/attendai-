@@ -510,6 +510,70 @@ async function managerFlow(browser) {
     await noErrorToast(page, 'add contract');
   });
 
+  await check('manager: extracts terms from a contract text, then saves on confirm', async () => {
+    await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
+    await page
+      .getByRole('button', { name: /extract contract terms/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 8000 });
+
+    await dialog.getByLabel(/employee/i).first().selectOption({ index: 1 });
+    await dialog
+      .getByLabel(/contract text/i)
+      .first()
+      .fill(
+        [
+          'This fixed-term employment agreement is made between the Company and the Employee.',
+          'Start Date: 05/01/2026',
+          'End Date: 04/01/2027',
+          'Probation Period: 90 days',
+          'Notice Period: 30 days',
+          'Monthly Salary: 8,500 SAR',
+          'Working hours per week: 40',
+          'The contract may be renewed by mutual written agreement of both parties.',
+        ].join('\n')
+      );
+
+    await dialog.getByRole('button', { name: /^extract$/i }).click();
+    await waitForText(page, /computed on this device/i, 12000);
+
+    // The review screen arrives prefilled from the document, in the
+    // order the contract wrote them: 05/01/2026 is 5 January.
+    const valueOf = async (re) => dialog.getByLabel(re).first().inputValue();
+    if ((await valueOf(/^start/i)) !== '2026-01-05') {
+      throw new Error(`start date read as ${await valueOf(/^start/i)}`);
+    }
+    if ((await valueOf(/^end/i)) !== '2027-01-04') {
+      throw new Error(`end date read as ${await valueOf(/^end/i)}`);
+    }
+    if ((await valueOf(/probation/i)) !== '90') {
+      throw new Error('probation was not converted to days');
+    }
+    if ((await valueOf(/notice/i)) !== '30') {
+      throw new Error('notice period not read');
+    }
+    if ((await valueOf(/salary/i)) !== '8500') {
+      throw new Error('salary not read for the owner persona');
+    }
+
+    // Every value shows the sentence it came from, so the review does
+    // not need the contract reopened.
+    const quoted = await dialog.getByText(/from the document/i).count();
+    if (quoted < 4) throw new Error(`only ${quoted} fields show their quote`);
+
+    // HR corrects one value; the extraction is a draft, not a decision.
+    await dialog.getByLabel(/^end/i).first().fill('2027-01-31');
+    await dialog.getByRole('button', { name: /confirm and save/i }).click();
+    await waitForText(page, /contract added|تمت إضافة العقد/i, 15000);
+    await noErrorToast(page, 'extract and confirm');
+
+    // §0.1.5: Local Mode logs the AI call it just made, in this browser.
+    await page.goto(`${BASE}/en/ai`, { waitUntil: 'networkidle' });
+    await waitForText(page, /F4 rules/, 10000);
+  });
+
   await check('manager: refuses a fixed contract with no end date', async () => {
     await page.goto(`${BASE}/en/contracts`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /add contract/i }).first().click();

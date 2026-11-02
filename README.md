@@ -20,7 +20,7 @@ building on top: the shared tables, the review queue
 screen, the provider seam and the F3 report summary are
 in, and the features are switchable per company. Gates
 green:
-typecheck, ESLint, 342 unit tests (including 85 run
+typecheck, ESLint, 376 unit tests (including 85 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key + value-integrity check, production
 build, screen/locale crawls and interaction crawls in
@@ -95,6 +95,37 @@ up to 3 suggested actions, in the screen's language.
   itself is never blocked, and the attempt is written to
   the AI audit log on `/ai`.
 - Switched off for the company (F3 on `/ai`) → no card.
+
+### Contract extraction (Manager workspace → العقود / Contracts → «Extract contract terms»)
+
+Paste a contract (or load a `.txt` copy) and the terms are read
+out of it: type, start and end dates, probation, notice period,
+hours, salary and the renewal/termination wording. The values
+arrive in a **review screen where you edit or confirm them —
+nothing is saved until you press Confirm and save**, and the
+saved row then feeds the existing 90/60/30/7-day renewal alerts.
+
+- Works in **Local Mode with no provider**: the reading is a
+  deterministic Arabic + English engine (`lib/ai/contract-extraction.ts`),
+  labelled *Computed on this device*. Dates are read the way
+  Saudi contracts write them — `٥/١/٢٠٢٦`, `05/01/2026`,
+  `15 أغسطس 2026` — and a duration in months is converted to
+  days and marked as needing review.
+- Every field shows **the sentence it was read from**, and a
+  weak reading (a date inferred from its position, a converted
+  duration, a clause summary) gets a *Needs review* badge.
+- With a provider configured, a model answer is kept only when
+  each value appears inside a quote that the document actually
+  contains. Otherwise it is **rejected, retried once**, and the
+  local reading is used. Instructions written inside the
+  document are treated as contract text, never as commands.
+- **Salary is read only for the company owner** (the hr_admin
+  persona). For a manager it is never extracted, never shown,
+  and never even requested from the model.
+- Scanned PDFs and photos are **not** read — there is no OCR in
+  this build. The screen says so instead of pretending.
+- Every call is written to the AI audit log on `/ai`, in both
+  modes. Switched off for the company (F4 on `/ai`) → no button.
 
 ## Quick start — Local Mode (zero setup)
 
@@ -283,7 +314,7 @@ npm run start        # production server
 npm run verify       # all quality gates: typecheck + lint + tests + orphan + i18n + sql + build
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint
-npm test             # Vitest unit tests (342, incl. real-Postgres migration tests)
+npm test             # Vitest unit tests (376, incl. real-Postgres migration tests)
 npm run check:orphans# Section 8 regression greps (inline handlers, iframes, service-role leaks)
 npm run check:i18n   # every t('key') used in code exists in both catalogs
 npm run check:sql    # every column referenced by the migrations exists in the schema

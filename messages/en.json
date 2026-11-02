@@ -365,6 +365,39 @@
       "expiring": "Expiring",
       "expired": "Expired",
       "terminated": "Terminated"
+    },
+    "extract": {
+      "title": "Extract contract terms",
+      "addHint": "Paste the contract text and its terms are read out of it. You review and edit them before anything is saved.",
+      "reviewing": "These values were read from the text. Check and edit them — nothing is saved until you confirm.",
+      "run": "Extract",
+      "reading": "Reading…",
+      "confirm": "Confirm and save",
+      "back": "Back to the text",
+      "disabled": "Contract extraction is switched off for this company.",
+      "needText": "Paste the contract text first — a single line is not enough to read.",
+      "localBadge": "Computed on this device",
+      "needsReview": "{count} fields need your review",
+      "extraTermsNote": "Notice period, hours, salary and the renewal terms are shown for review only. Saving covers the contract type, its start and end dates and the probation period.",
+      "document": "Contract text",
+      "documentPlaceholder": "Paste the contract as written, in Arabic or English…",
+      "fileButton": "Upload a text file (.txt)",
+      "chars": "{count} characters",
+      "scanHint": "Scanned PDFs and photos are not read here: type the terms instead, or use a text copy.",
+      "check": "Needs review",
+      "fromDocument": "From the document",
+      "fields": {
+        "notice_period_days": "Notice period (days)",
+        "working_hours_per_week": "Working hours per week",
+        "salary_amount": "Salary",
+        "renewal_terms": "Renewal terms",
+        "termination_clauses_summary": "Termination clauses"
+      },
+      "notes": {
+        "provider_fallback": "The AI model could not be used, so the contract was read on this device.",
+        "values_rejected": "The model answer was rejected because it stated values the document does not contain. The local reading is shown instead.",
+        "no_text": "That text is too short to read a contract from."
+      }
     }
   },
   "payroll": {

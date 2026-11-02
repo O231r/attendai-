@@ -10,7 +10,7 @@
  */
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { FileText, Pencil, Plus, SearchX } from 'lucide-react';
+import { FileText, Pencil, Plus, SearchX, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,10 +23,16 @@ import {
   SearchField,
 } from '@/components/shared/FilterControls';
 import { ContractFormDialog } from '@/components/contracts/ContractFormDialog';
+import { ContractExtractDialog } from '@/components/contracts/ContractExtractDialog';
 import { useDemo } from '@/lib/demo/context';
+import { aiFeatureEnabled } from '@/lib/ai/rules';
 import { derivedStatus, probationEndDate } from '@/lib/contracts/rules';
 import { formatDate, todayInZone } from '@/lib/dates';
-import type { Contract, Employee } from '@/lib/supabase/types';
+import type {
+  AiSettingRow,
+  Contract,
+  Employee,
+} from '@/lib/supabase/types';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'default'> =
   {
@@ -41,16 +47,23 @@ export function ContractsView({
   serverContracts,
   locale,
   serverEmployees = [],
+  serverAiSettings = [],
+  serverViewerRole = 'employee',
 }: {
   mode: 'demo' | 'live';
   serverContracts: Contract[];
   locale: string;
   serverEmployees?: Employee[];
+  /** Live Mode gets the feature switches from the page; Local Mode
+   *  reads them from the browser store. */
+  serverAiSettings?: AiSettingRow[];
+  serverViewerRole?: string;
 }) {
   const t = useTranslations('contracts');
   const tc = useTranslations('common');
   const { demo } = useDemo();
   const [adding, setAdding] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -60,6 +73,12 @@ export function ContractsView({
 
   const contracts = mode === 'demo' && demo ? demo.contracts : serverContracts;
   const employees = mode === 'demo' && demo ? demo.employees : serverEmployees;
+  const aiSettings =
+    mode === 'demo' && demo ? demo.ai_settings : serverAiSettings;
+  // Spec F4: salary is hr_admin only, and in this app the company
+  // `owner` plays that role. Anyone else never has the field read.
+  const salaryVisible =
+    mode === 'demo' && demo ? demo.profile.role === 'owner' : serverViewerRole === 'owner';
 
   const empById = new Map(employees.map((e) => [e.id, e]));
   const today = todayInZone();
@@ -107,6 +126,12 @@ export function ContractsView({
           <p className="text-xs font-bold text-slate-500">
             {tc('showing', { shown: visible.length, total: contracts.length })}
           </p>
+          {aiFeatureEnabled(aiSettings, 'F4') ? (
+            <Button variant="ghost" onClick={() => setExtracting(true)}>
+              <Sparkles className="h-4 w-4" />
+              {t('extract.title')}
+            </Button>
+          ) : null}
           <Button onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" />
             {t('addContract')}
@@ -235,6 +260,16 @@ export function ContractsView({
         mode={mode}
         contract={null}
         employees={employees}
+      />
+
+      <ContractExtractDialog
+        open={extracting}
+        onClose={() => setExtracting(false)}
+        mode={mode}
+        employees={employees}
+        aiSettings={aiSettings}
+        locale={locale}
+        salaryVisible={salaryVisible}
       />
 
       {editing ? (

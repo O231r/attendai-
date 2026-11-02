@@ -40,6 +40,15 @@ import {
   computeReportAggregates,
   generateReportSummary,
 } from '@/lib/ai/report-summary';
+import type {
+  ContractExtractField,
+  ContractExtraction,
+  ContractExtractionNote,
+} from '@/lib/ai/contract-extraction';
+import {
+  generateContractExtraction,
+  lowConfidenceFields,
+} from '@/lib/ai/contract-extraction';
 
 const REVIEW_STATUSES: AiFlagStatus[] = ['reviewed', 'dismissed', 'confirmed'];
 
@@ -220,4 +229,68 @@ export async function reportSummaryAction(input: {
   if (error) throw new Error(error.message);
 
   return { summary: result.summary, note: result.note };
+}
+
+/**
+ * Live Mode F4 (AI Features Spec F4).
+ *
+ * The document text is what the browser already has — this action adds
+ * the parts only the server can add: the company's own thresholds, the
+ * session's role (salary is hr_admin only, §0.1.4) and the audit row.
+ * Saving the contract is a separate call, made only after HR confirms.
+ */
+export async function contractExtractionAction(input: {
+  documentText: string;
+  language: string;
+}): Promise<{
+  extraction: ContractExtraction | null;
+  source: 'ai' | 'rules' | null;
+  model: string;
+  note: ContractExtractionNote;
+  lowConfidence: ContractExtractField[];
+}> {
+  if (!isLanguage(input.language)) throw new Error('invalid_language');
+  const documentText = String(input.documentText ?? '').slice(0, 200_000);
+
+  const profile = await getMyProfile();
+  if (!profile?.company_id || !isManagerRole(profile.role)) {
+    throw new Error('forbidden');
+  }
+
+  const settings = await getCompanyAiSettings(profile.company_id);
+  if (!aiFeatureEnabled(settings, 'F4')) {
+    return {
+      extraction: null,
+      source: null,
+      model: 'rules',
+      note: 'disabled',
+      lowConfidence: [],
+    };
+  }
+
+  const result = await generateContractExtraction(documentText, {
+    id: crypto.randomUUID(),
+    companyId: profile.company_id,
+    userId: profile.id,
+    role: profile.role,
+    language: input.language,
+    includeSalary: profile.role === 'owner',
+    thresholds: thresholdsFor(settings, 'F4'),
+  });
+
+  const supabase = await createServer();
+  const { error } = await supabase
+    .from('ai_audit_log')
+    .insert({ ...result.audit });
+  if (error) throw new Error(error.message);
+
+  return {
+    extraction: result.extraction,
+    source: result.source,
+    model: result.model,
+    note: result.note,
+    lowConfidence: result.extraction
+      ? lowConfidenceFields(result.extraction, thresholdsFor(settings, 'F4'))
+      : [],
+  };
 }
