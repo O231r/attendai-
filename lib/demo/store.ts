@@ -18,6 +18,11 @@ import {
 } from '@/lib/ai/rules';
 import { trimAuditLog } from '@/lib/ai/audit';
 import {
+  payrollAccrual,
+  payrollPayment,
+  type JournalEntry,
+} from '@/lib/accounting/ledger';
+import {
   readNotificationSettings,
   writeNotificationSettings,
   type NotificationSettings,
@@ -851,6 +856,37 @@ export function demoUpdateContract(
  * no longer in the run are removed so the month's total does not
  * include someone twice.
  */
+/**
+ * Posts the ledger entry for a payslip that just moved to approved or
+ * paid. One entry per payslip per event, so re-running a month cannot
+ * bill the company twice.
+ */
+function postPayrollEvent(
+  state: DemoState,
+  payslip: DemoState['payslips'][number],
+  source: 'payroll_accrual' | 'payroll_payment'
+): void {
+  if (
+    state.journal.some(
+      (entry) => entry.source === source && entry.source_id === payslip.id
+    )
+  ) {
+    return;
+  }
+  const options = {
+    id: demoId(),
+    employeeName:
+      state.employees.find((e) => e.id === payslip.employee_id)?.full_name ??
+      'Employee',
+    occurredOn: todayInZone(),
+  };
+  const entry: JournalEntry =
+    source === 'payroll_accrual'
+      ? payrollAccrual(payslip, options)
+      : payrollPayment(payslip, options);
+  state.journal = [...state.journal, entry];
+}
+
 export function demoGeneratePayroll(
   periodMonth: string,
   rows: Array<{
@@ -934,9 +970,14 @@ export function demoSetPayslipStatus(
         paid_at: status === 'paid' ? new Date().toISOString() : p.paid_at,
       };
     });
+    if (status === 'approved') {
+      const approved = state.payslips.find((p) => p.id === id);
+      if (approved) postPayrollEvent(state, approved, 'payroll_accrual');
+    }
     if (status === 'paid') {
       const paid = state.payslips.find((p) => p.id === id);
       if (paid) {
+        postPayrollEvent(state, paid, 'payroll_payment');
         notifyLocalEmployee(state, paid.employee_id, {
           kind: 'payslip_ready',
           title: 'Payslip paid',
@@ -956,6 +997,11 @@ export function demoApprovePayroll(periodMonth: string): DemoState {
         ? { ...p, status: 'approved' as const }
         : p
     );
+    for (const payslip of state.payslips) {
+      if (payslip.period_month === periodMonth && payslip.status === 'approved') {
+        postPayrollEvent(state, payslip, 'payroll_accrual');
+      }
+    }
     return state;
   });
 }
@@ -977,6 +1023,7 @@ export function demoPayPayroll(periodMonth: string): DemoState {
     for (const paidId of paidIds) {
       const paid = state.payslips.find((p) => p.id === paidId);
       if (!paid) continue;
+      postPayrollEvent(state, paid, 'payroll_payment');
       notifyLocalEmployee(state, paid.employee_id, {
         kind: 'payslip_ready',
         title: 'Payslip paid',

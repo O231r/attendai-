@@ -18,6 +18,15 @@ function* walk(dir) {
 const files = [...walk('app'), ...walk('components'), ...walk('lib')];
 const missing = [];
 
+/** `useTranslations('finance.ledger')` reads the nested object, not a
+ *  top-level key — resolving it as `en[ns]` would call every nested
+ *  namespace a false positive and hide the real misses inside it. */
+function bucketFor(catalog, ns) {
+  return ns.split('.').reduce((node, part) => {
+    return node && typeof node === 'object' ? node[part] : undefined;
+  }, catalog);
+}
+
 for (const file of files) {
   const src = readFileSync(file, 'utf8');
   // Bind each translation variable to ITS OWN namespace:
@@ -37,7 +46,7 @@ for (const file of files) {
   ].filter(([, fn]) => varNs.has(fn));
   for (const [, fn, key] of calls) {
     const ns = varNs.get(fn);
-    const bucket = en[ns];
+    const bucket = bucketFor(en, ns);
     if (!bucket || !Object.prototype.hasOwnProperty.call(bucket, key)) {
       missing.push(`${file}: ${fn}('${key}') -> ${ns}.${key} is missing`);
     }
@@ -67,7 +76,7 @@ for (const file of files) {
     const [, fn, prefix] = m;
     const ns = varNs.get(fn);
     if (!ns) continue;
-    const bucket = en[ns];
+    const bucket = bucketFor(en, ns);
     if (!bucket) continue;
     const nestedValue = bucket[prefix];
     if (

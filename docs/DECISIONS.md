@@ -561,6 +561,27 @@ left open by the spec and are recorded here.
   needs an HR edit-and-approve step on that document's own screen
   first.
 
+67. **Payroll is booked, not just paid.** The owner asked for an
+  accounting rule behind payroll and the reports (2026-11-02) and chose
+  "books: journal entries + a chart of accounts" with one hard limit: it
+  must never change what anyone is paid. So `lib/accounting/ledger.ts`
+  reads a payslip and writes nothing to it. Approving a run posts the
+  cost (Dr basic salary, allowances, overtime) against what the company
+  now owes (Cr net salaries payable, Cr GOSI withheld); paying it posts
+  the cash (`Dr net payable, Cr bank`). Unpaid absence is credited
+  against the expense instead of sitting in a payable — a day nobody
+  worked is not money owed to somebody. Every entry must balance to the
+  halala, and one accrual plus one payment per payslip is checked before
+  posting, so re-approving or re-paying a run cannot bill the company
+  twice. Two choices to keep: employer-side GOSI is *not* booked, because
+  a payslip carries no such figure and inventing a rate would put an
+  invented number on a financial document; and the books are Local Mode
+  only for now, so Live Mode keeps its existing reporting until
+  `010_accounting.sql` lands with RLS. How to apply: a new money report
+  reads the journal (`trialBalance`, `salaryCost`, `cashOut`, `owed`)
+  instead of summing payslips a second time, which is what keeps the two
+  from ever drifting apart.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +

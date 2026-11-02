@@ -725,6 +725,54 @@ async function managerFlow(browser) {
     }
   });
 
+  await check('manager: the finance ledger books the run just paid', async () => {
+    await page.goto(`${BASE}/en/finance`, { waitUntil: 'networkidle' });
+    await page.locator('#finance-ledger').waitFor({ timeout: 8000 });
+
+    const accruals = await page
+      .locator('[data-entry="payroll_accrual"]')
+      .count();
+    const payments = await page
+      .locator('[data-entry="payroll_payment"]')
+      .count();
+    if (accruals < 2) {
+      throw new Error(`ledger booked ${accruals} accruals for the run`);
+    }
+    if (payments < accruals) {
+      throw new Error(
+        `ledger paid ${payments} of ${accruals} accrued payslips`
+      );
+    }
+
+    // Double-entry: the trial balance must close on itself.
+    const [debit, credit] = await Promise.all([
+      page.locator('[data-total="debit"]').innerText(),
+      page.locator('[data-total="credit"]').innerText(),
+    ]);
+    if (debit !== credit) {
+      throw new Error(`trial balance does not close: ${debit} vs ${credit}`);
+    }
+    const balance = await page.locator('#ledger-balance').innerText();
+    if (!/agree/i.test(balance)) {
+      throw new Error(`ledger reports an unbalanced month: ${balance}`);
+    }
+    const tiles = await Promise.all(
+      ['#ledger-accrued', '#ledger-paid', '#ledger-owed'].map((id) =>
+        page.locator(id).innerText()
+      )
+    );
+    if (tiles.some((text) => !text.trim())) {
+      throw new Error('a ledger total rendered empty');
+    }
+
+    await page.goto(`${BASE}/ar/finance`, { waitUntil: 'networkidle' });
+    await page.locator('#ledger-entries').waitFor({ timeout: 8000 });
+    await waitForText(page, /دفتر الرواتب/);
+    await waitForText(page, /المدين والدائن متطابقان/);
+    // Arabic account names, not the English fallback.
+    await waitForText(page, /مصروف الراتب الأساسي/);
+  });
+
   await check('manager: switches every report', async () => {
     await page.goto(`${BASE}/en/reports`, { waitUntil: 'networkidle' });
     for (const name of [

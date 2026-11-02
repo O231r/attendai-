@@ -480,7 +480,28 @@
     "added": "Bill added.",
     "paidToast": "Bill marked as paid.",
     "sar": "SAR",
-    "searchBills": "Search title or category…"
+    "searchBills": "Search title or category…",
+    "ledger": {
+      "title": "Payroll ledger",
+      "hint": "Approving a payroll run books what the company owes; paying it books what left the bank. The reports read these entries, and no entry ever changes a payslip.",
+      "month": "Month",
+      "accrued": "Salary cost booked",
+      "paid": "Paid from the bank",
+      "owed": "Still owed",
+      "trialBalance": "Trial balance",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "total": "Total",
+      "entries": "Journal entries",
+      "noEntries": "No payroll booked in this month yet.",
+      "accrual": "Approval",
+      "payment": "Payment",
+      "balanced": "Debits and credits agree.",
+      "unbalanced": "One entry does not balance — a payslip and the books disagree.",
+      "unbalancedShort": "Does not balance",
+      "missingChart": "The chart of accounts is incomplete, so the ledger cannot be read."
+    }
   },
   "reports": {
     "title": "Reports",

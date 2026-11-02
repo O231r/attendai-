@@ -214,6 +214,25 @@ payroll). Pick an employee from the filter and click any
 column header to sort; the table, the printed PDF and the
 CSV export all follow the same filtered order.
 
+### The payroll ledger (Manager workspace → المالية / Finance)
+
+Under the bills, Finance keeps double-entry books for payroll:
+
+1. **Approving** a run books the salary cost and what the
+   company now owes — net pay to staff plus the GOSI share
+   withheld from them.
+2. **Paying** a run books the cash that left the bank.
+3. The **trial balance** lists every account the month
+   touched, and its debit and credit totals must be equal.
+   An entry that does not balance is shown as an error
+   instead of being quietly fixed.
+
+The books read the payslip and never write to it, so no entry
+can change what anybody is paid. One accrual and one payment
+per payslip means re-approving or re-paying a run cannot bill
+the company twice. Employer-side GOSI is deliberately not
+booked: a payslip carries no such figure to post.
+
 ## Quick start — Live Mode (Supabase, optional)
 
 Local Mode needs none of this. Use it only if you want

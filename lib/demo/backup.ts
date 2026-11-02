@@ -24,6 +24,9 @@ const ARRAY_FIELDS = [
   'leaves',
   'contracts',
   'payslips',
+  // Money data: a backup without the ledger is not a backup of this app.
+  'accounts',
+  'journal',
   'bills',
   'notifications',
 ] as const;

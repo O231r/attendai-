@@ -41,6 +41,7 @@ import { ProfileView } from '@/components/profile/ProfileView';
 import { EmployeesView } from '@/components/employees/EmployeesView';
 import { ContractsView } from '@/components/contracts/ContractsView';
 import { FinanceView } from '@/components/finance/FinanceView';
+import { PayrollLedger } from '@/components/finance/PayrollLedger';
 import { PayrollView } from '@/components/payroll/PayrollView';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { SettingsView } from '@/components/settings/SettingsView';
@@ -256,12 +257,22 @@ export function DemoReports() {
 
 export function DemoCompanyFinance() {
   const locale = useLocale();
+  const state = useDemoState();
   return (
-    <FinanceView
-      mode="demo"
-      bills={selectDemoBills(useDemoState())}
-      locale={locale}
-    />
+    <>
+      <FinanceView
+        mode="demo"
+        bills={selectDemoBills(state)}
+        locale={locale}
+      />
+      <div className="mt-8">
+        <PayrollLedger
+          accounts={state.accounts}
+          journal={state.journal}
+          locale={locale}
+        />
+      </div>
+    </>
   );
 }
 

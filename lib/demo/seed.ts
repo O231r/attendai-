@@ -21,6 +21,14 @@ import {
   reviewAiFlag,
 } from '@/lib/ai/rules';
 import { buildAiAuditEntry } from '@/lib/ai/audit';
+import {
+  buildChartOfAccounts,
+  payrollAccrual,
+  payrollPayment,
+  type Account,
+  type JournalEntry,
+} from '@/lib/accounting/ledger';
+import { monthEndOf } from '@/lib/payroll/calculate';
 import { addDays, toDateInputValue, todayInZone } from '@/lib/dates';
 import { startOfWeekIso, weekDates } from '@/lib/shifts/rules';
 
@@ -65,6 +73,9 @@ export interface DemoState {
   leaves: LeaveRequest[];
   contracts: Contract[];
   payslips: Payslip[];
+  /** Payroll ledger: the chart of accounts and every posted entry. */
+  accounts: Account[];
+  journal: JournalEntry[];
   bills: Bill[];
   notifications: NotificationRow[];
   /** AI Features Spec §0.3 shared tables, local editions. */
@@ -76,7 +87,7 @@ export interface DemoState {
 const AR = 'ar';
 
 /** Bump when a seed change makes older demo data misleading. */
-export const DEMO_SEED_VERSION = 2;
+export const DEMO_SEED_VERSION = 3;
 
 function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -550,6 +561,29 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     },
   ];
 
+  // The books open with the runs the seed already paid, so the ledger
+  // and the payslip list agree from the first look.
+  const accounts = buildChartOfAccounts(demoId);
+  const journal: JournalEntry[] = payslips.flatMap((payslip) => {
+    const employeeName =
+      employees.find((e) => e.id === payslip.employee_id)?.full_name ??
+      'Employee';
+    const accrual = payrollAccrual(payslip, {
+      id: demoId(),
+      employeeName,
+      occurredOn: monthEndOf(payslip.period_month),
+    });
+    if (!payslip.paid_at) return [accrual];
+    return [
+      accrual,
+      payrollPayment(payslip, {
+        id: demoId(),
+        employeeName,
+        occurredOn: toDateInputValue(new Date(payslip.paid_at)),
+      }),
+    ];
+  });
+
   const bills: Bill[] = [
     {
       id: demoId(),
@@ -722,6 +756,8 @@ export function buildDemoSeed(role: DemoRole): DemoState {
     leaves,
     contracts,
     payslips,
+    accounts,
+    journal,
     bills,
     notifications,
     ai_flags: aiFlags,
