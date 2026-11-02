@@ -53,8 +53,8 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-white/60 bg-white/50 backdrop-blur-xl lg:flex">
+      {/* Desktop sidebar — stays put while the page scrolls. */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-e border-white/60 bg-white/50 backdrop-blur-xl lg:flex">
         <Link
           href="/dashboard"
           className="flex items-center gap-2.5 px-6 py-6"
