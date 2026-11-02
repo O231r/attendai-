@@ -25,6 +25,7 @@ import {
   reviewAiFlagAction,
   setAiFeatureAction,
 } from '@/app/actions/ai';
+import { ReportSummaryPanel } from '@/components/ai/ReportSummaryPanel';
 import { useRouter } from '@/lib/navigation';
 import { AI_FEATURE_CODES } from '@/lib/ai/rules';
 import type { AiFeatureCode, AiFlagStatus, AiSeverity } from '@/lib/ai/rules';
@@ -171,6 +172,8 @@ export function AiFlagsView({
           })}
         </ul>
       </Card>
+
+      <ReportSummaryPanel mode={mode} settings={settings} />
 
       {flags.length === 0 ? (
         <EmptyState

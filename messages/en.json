@@ -495,21 +495,6 @@
     "noRows": "Nothing to report for this period.",
     "hours": "h",
     "minutes": "min",
-    "summary": {
-      "title": "Report summary",
-      "localBadge": "Computed on this device",
-      "generating": "Writing the summary…",
-      "regenerate": "Rewrite summary",
-      "findings": "Key findings",
-      "risks": "Risks",
-      "actions": "Suggested actions"
-    },
-    "summaryNotes": {
-      "provider_fallback": "The AI service did not answer, so the summary was computed from the numbers on this page. The attempt is logged in the AI review screen.",
-      "numbers_rejected": "The AI answer used numbers that are not in this report. It was retried once, then replaced by the local summary and logged.",
-      "disabled": "Report summaries are switched off for this company.",
-      "no_data": "There is nothing to summarise for this period."
-    },
     "kinds": {
       "daily": "Daily attendance",
       "monthly": "Monthly attendance",
@@ -979,6 +964,26 @@
     "cancel": "Cancel",
     "save": "Save",
     "noteLabel": "Note (optional)",
-    "notePlaceholder": "Why are you dismissing or confirming this?"
+    "notePlaceholder": "Why are you dismissing or confirming this?",
+    "summary": {
+      "title": "Report summary",
+      "localBadge": "Computed on this device",
+      "generating": "Writing the summary…",
+      "regenerate": "Rewrite summary",
+      "findings": "Key findings",
+      "risks": "Risks",
+      "actions": "Suggested actions",
+      "hint": "Written from the period’s numbers only — rates, counts and averages, never an employee name.",
+      "generate": "Write summary",
+      "kindLabel": "Report",
+      "fromLabel": "From",
+      "toLabel": "To"
+    },
+    "summaryNotes": {
+      "provider_fallback": "The AI service did not answer, so the summary was computed from the numbers on this page. The attempt is logged in the AI review screen.",
+      "numbers_rejected": "The AI answer used numbers that are not in this report. It was retried once, then replaced by the local summary and logged.",
+      "disabled": "Report summaries are switched off for this company.",
+      "no_data": "There is nothing to summarise for this period."
+    }
   }
 }

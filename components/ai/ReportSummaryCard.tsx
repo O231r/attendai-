@@ -3,11 +3,11 @@
 /**
  * F3 summary card (AI Features Spec F3).
  *
- * It sits inside the printable block so the narrative lands on page 1
- * of the PDF, and it always says which numbers came from where: a
- * rules-based summary is labelled as computed on this device, and a
- * rejected or missing model answer is shown as a logged note instead
- * of silently changing the report.
+ * It renders on the AI review screen, not inside a report, and it
+ * always says which numbers came from where: a rules-based summary is
+ * labelled as computed on this device, and a rejected or missing model
+ * answer is shown as a logged note instead of silently changing the
+ * summary.
  */
 import { useTranslations } from 'next-intl';
 import { Sparkles } from 'lucide-react';
@@ -51,12 +51,12 @@ export function ReportSummaryCard({
   busy: boolean;
   onRegenerate: () => void;
 }) {
-  const t = useTranslations('reports');
+  const t = useTranslations('ai');
 
   if (!summary && !busy) return null;
 
   return (
-    <Card id="report-summary" className="mb-4 break-inside-avoid p-5">
+    <Card id="report-summary" className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <Sparkles className="h-4 w-4 text-brand-500" />

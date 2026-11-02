@@ -51,6 +51,16 @@ export type ReportKind =
   | 'contracts'
   | 'payroll';
 
+export const REPORT_KINDS: ReportKind[] = [
+  'daily',
+  'monthly',
+  'lateness',
+  'leave',
+  'overtime',
+  'contracts',
+  'payroll',
+];
+
 const HOURS_PER_DAY = 8;
 
 function active(employees: Employee[]): Employee[] {

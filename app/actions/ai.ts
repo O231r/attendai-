@@ -25,7 +25,7 @@ import { todayInZone } from '@/lib/dates';
 import { daysBefore } from '@/lib/analytics/attendance';
 import { computePayroll, periodMonthFromInput } from '@/lib/payroll/calculate';
 import { mergePayroll, type PayrollRow } from '@/lib/payroll/rows';
-import type { ReportKind } from '@/lib/reports/build';
+import { REPORT_KINDS, type ReportKind } from '@/lib/reports/build';
 import type { AiFeatureCode, AiFlagStatus } from '@/lib/ai/rules';
 import {
   AI_FEATURE_CODES,
@@ -104,16 +104,6 @@ export async function setAiFeatureAction(input: {
   if (error) throw new Error(error.message);
   revalidatePath('/ai');
 }
-
-const REPORT_KINDS: ReportKind[] = [
-  'daily',
-  'monthly',
-  'lateness',
-  'leave',
-  'overtime',
-  'contracts',
-  'payroll',
-];
 
 function isIsoDate(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -227,6 +217,8 @@ export async function reportSummaryAction(input: {
     .from('ai_audit_log')
     .insert({ ...result.audit });
   if (error) throw new Error(error.message);
+  // The attempt is listed on the same screen that made it.
+  revalidatePath('/ai');
 
   return { summary: result.summary, note: result.note };
 }

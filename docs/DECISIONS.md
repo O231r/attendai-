@@ -544,6 +544,23 @@ left open by the spec and are recorded here.
   hours, salary, clause summaries) stay on the review screen and in
   the audit row, which is why F4 needs no migration.
 
+66. **AI prose lives on the AI screen, never inside a document.** F3
+  first printed its summary above the report table, inside the
+  printable area, so it landed on page 1 of the PDF. The owner asked
+  for reports back the way they were before it, with AI output kept
+  in the AI area (2026-11-02). The reason is audience: a report goes
+  to an employee, to payroll and sometimes to the labour office, and
+  a sentence that reads like a finding is mistaken for a measurement
+  whoever wrote it. So `components/ai/ReportSummaryPanel.tsx` asks
+  for the report and the period on `/ai`, and `ReportsView` is the
+  pre-F3 file again, byte for byte. What did not move is the part
+  that made the summary trustworthy: aggregates only, no employee
+  name, an invented number rejected and retried once, every attempt
+  audited. How to apply: for F5-F8 keep exports, PDFs and payslips
+  free of generated prose; if a document has to carry AI text, it
+  needs an HR edit-and-approve step on that document's own screen
+  first.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +

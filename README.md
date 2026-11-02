@@ -73,12 +73,15 @@ takes longer than 5 s is treated as down, and the feature
 falls back to its rule-based wording — the screen never
 goes blank.
 
-### Report summary (Manager workspace → التقارير / Reports)
+### Report summary (Manager workspace → الذكاء الاصطناعي / AI)
 
-Every report screen shows a **Report summary** card above
-the table, inside the printable area so it lands on page 1
-of the PDF: a headline, 3–5 key findings, up to 3 risks and
-up to 3 suggested actions, in the screen's language.
+The summary is written **on the AI screen**, not inside a report:
+pick the report and the period, press **Write summary**, and you
+get a headline, 3–5 key findings, up to 3 risks and up to 3
+suggested actions, in the screen's language. Reports themselves —
+on screen, in the PDF and in the CSV — carry numbers only, so an
+AI sentence can never reach an employee or the labour office
+looking like a fact the app measured.
 
 - It is written from **period aggregates only** — rates,
   counts, averages, the previous period, best and worst
@@ -91,10 +94,11 @@ up to 3 suggested actions, in the screen's language.
   number which is not in the aggregates is **rejected and
   retried once**; if it happens again the local summary is
   kept and the card says so. A provider that is missing,
-  slow or unparseable does the same. Either way the report
-  itself is never blocked, and the attempt is written to
-  the AI audit log on `/ai`.
-- Switched off for the company (F3 on `/ai`) → no card.
+  slow or unparseable does the same. Either way nothing on
+  the report changes, and the attempt is written to the AI
+  audit log on the same screen.
+- Switched off for the company (F3 on `/ai`) → no panel, just
+  a line saying summaries are off.
 
 ### Contract extraction (Manager workspace → العقود / Contracts → «Extract contract terms»)
 
