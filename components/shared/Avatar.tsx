@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { avatarGradient, initials } from '@/lib/images';
+import { avatarTint, initials } from '@/lib/images';
 
 /**
  * Avatar with an initials fallback.
@@ -28,7 +28,7 @@ export function Avatar({
   className?: string;
 }) {
   const sizes = {
-    xs: 'h-7 w-7 text-[10px]',
+    xs: 'h-7 w-7 text-[11px]',
     sm: 'h-9 w-9 text-xs',
     md: 'h-11 w-11 text-sm',
     lg: 'h-16 w-16 text-lg',
@@ -40,14 +40,14 @@ export function Avatar({
   const fit = shape === 'circle' ? 'object-cover' : 'object-contain p-1.5';
 
   const label = initials(name);
-  const gradient = avatarGradient(id ?? name ?? 'a');
+  const tint = avatarTint(id ?? name ?? 'a');
 
   if (src) {
     const isDataUrl = src.startsWith('data:');
     return (
       <span
         className={cn(
-          'relative block shrink-0 overflow-hidden bg-slate-100 ring-1 ring-slate-200/70',
+          'relative block shrink-0 overflow-hidden border border-line bg-raised',
           radius,
           sizes[size],
           className
@@ -83,8 +83,8 @@ export function Avatar({
       className={cn(
         // `uppercase` is a CSS decision on purpose: uppercasing in
         // JS would corrupt Arabic, which has no letter case.
-        'flex shrink-0 items-center justify-center font-bold uppercase text-white',
-        gradient,
+        'flex shrink-0 items-center justify-center font-bold uppercase',
+        tint,
         radius,
         sizes[size],
         className

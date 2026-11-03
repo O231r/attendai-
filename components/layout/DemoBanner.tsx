@@ -57,19 +57,19 @@ export function DemoBanner() {
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-cyan-50 px-4 py-2.5 shadow-sm">
-      <HardDrive className="h-4 w-4 shrink-0 text-emerald-600" />
-      <p className="min-w-0 flex-1 text-xs font-semibold leading-snug text-emerald-900">
+    <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-2xl border border-line bg-surface px-3 py-2.5">
+      <HardDrive className="h-4 w-4 shrink-0 text-data" />
+      <p className="min-w-0 flex-1 basis-44 text-xs font-semibold leading-snug text-ink">
         {t('banner')}
       </p>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:ms-0">
         <button
           type="button"
           onClick={switchRole}
           disabled={busy}
           title={t('switchRole')}
-          className="flex items-center gap-1.5 rounded-lg bg-white/70 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-white disabled:opacity-60"
+          className="flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-bold text-ink transition-colors hover:bg-raised disabled:opacity-60"
         >
           {isManager ? (
             <UserRound className="h-3.5 w-3.5" />
@@ -84,7 +84,7 @@ export function DemoBanner() {
           onClick={onReset}
           disabled={busy}
           title={t('resetHint')}
-          className="flex items-center gap-1.5 rounded-lg bg-white/70 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-white disabled:opacity-60"
+          className="flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-bold text-ink transition-colors hover:bg-raised disabled:opacity-60"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {t('reset')}
@@ -98,9 +98,9 @@ export function DemoBanner() {
           }}
           title={t('exit')}
           aria-label={t('exit')}
-          className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-raised hover:text-ink"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

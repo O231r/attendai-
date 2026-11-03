@@ -19,6 +19,12 @@
     "logout": "تسجيل الخروج",
     "notifications": "الإشعارات",
     "menu": "القائمة",
+    "more": "المزيد",
+    "skipToContent": "تخطَّ إلى المحتوى",
+    "groupToday": "اليوم",
+    "groupPeople": "الفريق",
+    "groupMoney": "الحسابات",
+    "groupWorkspace": "مساحة العمل",
     "ai": "المساعد الذكي"
   },
   "auth": {

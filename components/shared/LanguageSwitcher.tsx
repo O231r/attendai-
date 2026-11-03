@@ -37,19 +37,19 @@ export function LanguageSwitcher() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+        className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-muted transition-colors hover:bg-raised hover:text-ink"
         aria-label="Language"
       >
         <Languages className="h-4.5 w-4.5" />
         <span className="uppercase">{locale}</span>
       </button>
       {open ? (
-        <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl shadow-slate-200/60">
+        <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
           <button
             onClick={() => switchTo('ar')}
             className={cn(
-              'flex w-full items-center justify-between px-4 py-2.5 text-sm font-semibold transition hover:bg-brand-50',
-              locale === 'ar' ? 'text-brand-700' : 'text-slate-600'
+              'flex w-full items-center justify-between px-3.5 py-2.5 text-sm font-semibold transition-colors hover:bg-raised',
+              locale === 'ar' ? 'text-ink' : 'text-muted'
             )}
           >
             العربية
@@ -58,8 +58,8 @@ export function LanguageSwitcher() {
           <button
             onClick={() => switchTo('en')}
             className={cn(
-              'flex w-full items-center justify-between px-4 py-2.5 text-sm font-semibold transition hover:bg-brand-50',
-              locale === 'en' ? 'text-brand-700' : 'text-slate-600'
+              'flex w-full items-center justify-between px-3.5 py-2.5 text-sm font-semibold transition-colors hover:bg-raised',
+              locale === 'en' ? 'text-ink' : 'text-muted'
             )}
           >
             English

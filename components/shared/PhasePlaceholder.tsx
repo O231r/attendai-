@@ -43,13 +43,13 @@ export function PhasePlaceholder({
 
   return (
     <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500/10 to-cyan-500/10 text-brand-600">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-raised text-muted">
         <Icon className="h-7 w-7" />
       </span>
-      <p className="text-sm font-bold text-slate-700">
+      <p className="text-sm font-bold text-ink">
         {t('coming', { phase })}
       </p>
-      <p className="max-w-sm text-xs leading-relaxed text-slate-500">
+      <p className="max-w-sm text-xs leading-relaxed text-muted">
         {t('description', { phase })}
       </p>
     </Card>

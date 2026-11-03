@@ -19,6 +19,12 @@
     "logout": "Log out",
     "notifications": "Notifications",
     "menu": "Menu",
+    "more": "More",
+    "skipToContent": "Skip to content",
+    "groupToday": "Today",
+    "groupPeople": "People",
+    "groupMoney": "Money",
+    "groupWorkspace": "Workspace",
     "ai": "AI assistant"
   },
   "auth": {

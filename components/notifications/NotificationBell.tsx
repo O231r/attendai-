@@ -65,14 +65,14 @@ export function NotificationBell({
   return (
     <Link
       href={href as never}
-      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 ${className}`}
+      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink ${className}`}
       aria-label={
         count > 0 ? `Notifications, ${count} unread` : 'Notifications'
       }
     >
       <Bell className="h-5 w-5" />
       {count > 0 && (
-        <span className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+        <span className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-negative px-1 text-[11px] font-bold text-white">
           {count > 9 ? '9+' : count}
         </span>
       )}

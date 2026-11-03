@@ -106,26 +106,27 @@ export function initials(name: string | null | undefined): string {
 }
 
 /**
- * Deterministic gradient so each person keeps a stable colour.
+ * Deterministic flat tint so each person keeps one colour.
  *
  * The strings must be LITERAL class names — Tailwind scans source
- * text, so `from-indigo-${n}` would never exist in the CSS.
+ * text, so `bg-${n}` would never exist in the CSS. Six muted pairs,
+ * every one at 7:1 or better: a rainbow of gradients made the roster
+ * look generated, and a tint that carries no meaning is all an
+ * avatar needs.
  */
-const GRADIENTS = [
-  'from-indigo-500 to-cyan-400',
-  'from-violet-500 to-fuchsia-400',
-  'from-emerald-500 to-teal-400',
-  'from-amber-500 to-orange-400',
-  'from-rose-500 to-pink-400',
-  'from-sky-500 to-indigo-400',
-  'from-teal-500 to-emerald-400',
-  'from-fuchsia-500 to-violet-400',
+const TINTS = [
+  'bg-brand-100 text-brand-800',
+  'bg-[#e6ece9] text-[#3f5148]',
+  'bg-[#eee7dc] text-[#5c4a33]',
+  'bg-[#e7e9f2] text-[#3f4463]',
+  'bg-[#efe6ea] text-[#5d3f4c]',
+  'bg-slate-200 text-slate-700',
 ];
 
-export function avatarGradient(seed: string): string {
+export function avatarTint(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % GRADIENTS.length;
+    hash = (hash * 31 + seed.charCodeAt(i)) % TINTS.length;
   }
-  return GRADIENTS[Math.abs(hash)];
+  return TINTS[Math.abs(hash)];
 }

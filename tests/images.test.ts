@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarGradient, initials } from '@/lib/images';
+import { avatarTint, initials } from '@/lib/images';
 
 describe('initials', () => {
   it('takes the first letter of the first two words', () => {
@@ -32,18 +32,18 @@ describe('initials', () => {
   });
 });
 
-describe('avatarGradient', () => {
+describe('avatarTint', () => {
   it('is stable for the same person', () => {
-    expect(avatarGradient('emp-1')).toBe(avatarGradient('emp-1'));
+    expect(avatarTint('emp-1')).toBe(avatarTint('emp-1'));
   });
 
-  it('returns a literal Tailwind class pair', () => {
+  it('returns a literal Tailwind background/text pair', () => {
     // Tailwind scans source text, so an interpolated class name
     // would never exist in the CSS. Guard against a regression to
-    // `from-x-${n}`.
+    // `bg-${n}` — and against a tint that carries no ink with it.
     for (const seed of ['a', 'emp-1', 'سارة', 'x'.repeat(40)]) {
-      const g = avatarGradient(seed);
-      expect(g).toMatch(/^from-[a-z]+-\d{3} to-[a-z]+-\d{3}$/);
+      const g = avatarTint(seed);
+      expect(g).toMatch(/^bg-\S+ text-\S+$/);
     }
   });
 });
