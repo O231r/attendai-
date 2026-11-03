@@ -72,7 +72,7 @@ export function PayrollLedger({
   }
 
   return (
-    <section id="finance-ledger" className="space-y-5">
+    <section id="finance-ledger" data-month={month} className="space-y-5">
       <div>
         <h2 className="text-lg font-extrabold text-slate-900">
           {t('title')}

@@ -726,21 +726,35 @@ async function managerFlow(browser) {
   });
 
   await check('manager: the finance ledger books the run just paid', async () => {
+    // A salary is booked in the month it was earned and paid in the month
+    // the cash left, so the run this crawl just generated spans two
+    // months of the ledger and each one is read separately.
+    await page.goto(`${BASE}/en/payroll`, { waitUntil: 'networkidle' });
+    const salaryMonth = (
+      await page.locator('input[type="month"]').first().inputValue()
+    ).slice(0, 7);
+    const cashMonth = await page.evaluate(() => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    });
+
+    const openMonth = async (value) => {
+      await page.selectOption('#ledger-month', value);
+      await page.waitForSelector(`#finance-ledger[data-month="${value}"]`, {
+        timeout: 8000,
+      });
+    };
+
     await page.goto(`${BASE}/en/finance`, { waitUntil: 'networkidle' });
     await page.locator('#finance-ledger').waitFor({ timeout: 8000 });
+    await openMonth(salaryMonth);
 
     const accruals = await page
       .locator('[data-entry="payroll_accrual"]')
       .count();
-    const payments = await page
-      .locator('[data-entry="payroll_payment"]')
-      .count();
     if (accruals < 2) {
-      throw new Error(`ledger booked ${accruals} accruals for the run`);
-    }
-    if (payments < accruals) {
       throw new Error(
-        `ledger paid ${payments} of ${accruals} accrued payslips`
+        `ledger booked ${accruals} accruals for ${salaryMonth}`
       );
     }
 
@@ -765,8 +779,23 @@ async function managerFlow(browser) {
       throw new Error('a ledger total rendered empty');
     }
 
+    // The cash side: paying today moves money today, and approving never
+    // looks like paying.
+    await openMonth(cashMonth);
+    const payments = await page
+      .locator('[data-entry="payroll_payment"]')
+      .count();
+    if (payments < 1) {
+      throw new Error(`no payment entry in ${cashMonth}`);
+    }
+    const cashBalance = await page.locator('#ledger-balance').innerText();
+    if (!/agree/i.test(cashBalance)) {
+      throw new Error(`payment month is unbalanced: ${cashBalance}`);
+    }
+
     await page.goto(`${BASE}/ar/finance`, { waitUntil: 'networkidle' });
     await page.locator('#ledger-entries').waitFor({ timeout: 8000 });
+    await openMonth(salaryMonth);
     await waitForText(page, /دفتر الرواتب/);
     await waitForText(page, /المدين والدائن متطابقان/);
     // Arabic account names, not the English fallback.

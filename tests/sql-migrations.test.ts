@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_ACCOUNT_CODES,
+  payrollAccrual,
+  payrollPayment,
+  type PayslipLines,
+} from '@/lib/accounting/ledger';
+import { monthEndOf } from '@/lib/payroll/calculate';
 
 /**
  * Runs the real migrations against a real PostgreSQL engine
@@ -43,6 +50,10 @@ const workflowsSql = readFileSync(
   'utf8'
 );
 const aiSql = readFileSync('supabase/migrations/009_ai_tables.sql', 'utf8');
+const accountingSql = readFileSync(
+  'supabase/migrations/010_accounting.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -180,6 +191,7 @@ beforeAll(async () => {
   await exec(payrollSql);
   await exec(workflowsSql);
   await exec(aiSql);
+  await exec(accountingSql);
 }, 120_000);
 
 afterAll(async () => {
@@ -210,6 +222,9 @@ describe('migrations apply cleanly', () => {
       'ai_flags',
       'ai_settings',
       'ai_audit_log',
+      'accounts',
+      'journal_entries',
+      'journal_lines',
     ]) {
       expect(names).toContain(t);
     }
@@ -240,6 +255,9 @@ describe('migrations apply cleanly', () => {
       'pay_payroll',
       'guard_leave_overlap',
       'guard_shift_assignment',
+      'account_seed',
+      'ensure_chart_of_accounts',
+      'book_payroll_entry',
     ]) {
       expect(names).toContain(f);
     }
@@ -258,6 +276,7 @@ describe('migrations apply cleanly', () => {
       payrollSql,
       workflowsSql,
       aiSql,
+      accountingSql,
     ]) {
       await expect(exec(sql)).resolves.toBeUndefined();
     }
@@ -1483,6 +1502,249 @@ describe('payroll (FR-9.1, FR-9.2)', () => {
         'forbidden'
       )
     );
+  });
+});
+
+describe('payroll ledger (010_accounting.sql)', () => {
+  const PERIOD = '2026-02-01';
+  let companyId = '';
+
+  const draftRow = (employeeId: string) => ({
+    employee_id: employeeId,
+    base: 6000,
+    allowances: 2000,
+    overtime: 0,
+    deductions: 0,
+    gosi_employee: 731.25,
+    net: 7268.75,
+    present_days: 20,
+    absent_days: 1,
+    unpaid_leave_days: 0,
+    overtime_hours: 4.5,
+  });
+
+  type Line = { account_code: string; debit: string; credit: string };
+
+  /** numeric(12,2) comes back as text; compare money as numbers. */
+  function linesByCode(rows: Line[]) {
+    return Object.fromEntries(
+      rows.map((r) => [
+        r.account_code,
+        { debit: Number(r.debit), credit: Number(r.credit) },
+      ])
+    );
+  }
+
+  function engineByCode(entry: {
+    lines: { account_code: string; debit: number; credit: number }[];
+  }) {
+    return Object.fromEntries(
+      entry.lines.map((l) => [l.account_code, { debit: l.debit, credit: l.credit }])
+    );
+  }
+
+  async function linesOf(source: string, sourceId: string): Promise<Line[]> {
+    return sql<Line>(
+      `select l.account_code, l.debit, l.credit
+       from journal_lines l
+       join journal_entries e on e.id = l.entry_id
+       where e.source = '${source}' and e.source_id = '${sourceId}'
+       order by l.account_code`
+    );
+  }
+
+  async function slip(id: string): Promise<PayslipLines> {
+    const rows = await sql<{
+      company_id: string;
+      period_month: string;
+      base: string | null;
+      allowances: string | null;
+      overtime: string | null;
+      deductions: string | null;
+      gosi_employee: string | null;
+      net: string | null;
+      employee_id: string;
+    }>(
+      `select company_id, period_month::text as period_month, base, allowances, overtime,
+              deductions, gosi_employee, net, employee_id
+       from payslips where id = '${id}'`
+    );
+    const p = rows[0];
+    const number = (value: string | null) =>
+      value === null ? null : Number(value);
+    return {
+      id,
+      company_id: p.company_id,
+      period_month: p.period_month,
+      base: number(p.base),
+      allowances: number(p.allowances),
+      overtime: number(p.overtime),
+      deductions: number(p.deductions),
+      gosi_employee: number(p.gosi_employee),
+      net: number(p.net),
+    };
+  }
+
+  async function employeeName(payslipId: string): Promise<string> {
+    const rows = await sql<{ full_name: string }>(
+      `select e.full_name from employees e
+       join payslips p on p.employee_id = e.id where p.id = '${payslipId}'`
+    );
+    return rows[0].full_name;
+  }
+
+  beforeAll(async () => {
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = '${OWNER_ID}'`
+    );
+    companyId = rows[0].company_id;
+
+    await exec(`delete from payslips where period_month = '${PERIOD}';`);
+    await asUser(OWNER_ID, () =>
+      sql(
+        `select save_payroll_draft('${PERIOD}', '${JSON.stringify([
+          draftRow(EMP_ID),
+          draftRow(EMP2_ID),
+        ])}'::jsonb)`
+      )
+    );
+  });
+
+  it('opens every company with the chart the engine uses', async () => {
+    const rows = await sql<{
+      company_id: string;
+      code: string;
+      name_en: string;
+      name_ar: string;
+      kind: string;
+    }>(
+      `select company_id, code, name_en, name_ar, kind
+       from accounts order by company_id, code`
+    );
+    const companies = await sql<{ id: string }>(`select id from companies`);
+    expect(rows.length).toBe(companies.length * DEFAULT_ACCOUNT_CODES.length);
+
+    const byCompany = new Map<string, Map<string, (typeof rows)[0]>>();
+    for (const row of rows) {
+      const byCode =
+        byCompany.get(row.company_id) ?? new Map<string, (typeof rows)[0]>();
+      byCode.set(row.code, row);
+      byCompany.set(row.company_id, byCode);
+    }
+    // Same codes, same two names, same kind — the SQL chart and
+    // lib/accounting/ledger.ts are one definition, not two that drift.
+    for (const byCode of byCompany.values()) {
+      for (const seed of DEFAULT_ACCOUNT_CODES) {
+        const row = byCode.get(seed.code);
+        expect(row).toBeTruthy();
+        expect({
+          name_en: row?.name_en,
+          name_ar: row?.name_ar,
+          kind: row?.kind,
+        }).toEqual({
+          name_en: seed.name_en,
+          name_ar: seed.name_ar,
+          kind: seed.kind,
+        });
+      }
+    }
+  });
+
+  it('books one balanced accrual per payslip on approval', async () => {
+    const slips = await sql<{ id: string }>(
+      `select id from payslips where period_month = '${PERIOD}'
+       order by employee_id`
+    );
+    expect(slips).toHaveLength(2);
+
+    await asUser(OWNER_ID, () => sql(`select approve_payroll('${PERIOD}')`));
+
+    const id = slips[0].id;
+    const expected = payrollAccrual(await slip(id), {
+      id: 'generated-by-the-trigger',
+      employeeName: await employeeName(id),
+      occurredOn: monthEndOf(PERIOD),
+    });
+    const entry = await sql<{ occurred_on: string; memo: string }>(
+      `select occurred_on::text as occurred_on, memo from journal_entries
+       where source = 'payroll_accrual' and source_id = '${id}'`
+    );
+    expect(entry).toHaveLength(1);
+    // The cost lands in the month the salary was earned.
+    expect(entry[0].occurred_on).toBe(monthEndOf(PERIOD));
+    expect(entry[0].memo).toBe(expected.memo);
+    expect(linesByCode(await linesOf('payroll_accrual', id))).toEqual(
+      engineByCode(expected)
+    );
+    const totals = await sql<{ d: string; c: string }>(
+      `select coalesce(sum(debit), 0)::text as d,
+              coalesce(sum(credit), 0)::text as c
+       from journal_lines l
+       join journal_entries e on e.id = l.entry_id
+       where e.source = 'payroll_accrual' and e.source_id = '${id}'`
+    );
+    expect(Number(totals[0].d)).toBe(Number(totals[0].c));
+  });
+
+  it('books the cash on payment and never bills twice', async () => {
+    const slips = await sql<{ id: string }>(
+      `select id from payslips where period_month = '${PERIOD}'
+       order by employee_id`
+    );
+    const id = slips[0].id;
+
+    await asUser(OWNER_ID, () => sql(`select pay_payroll('${PERIOD}')`));
+
+    const expected = payrollPayment(await slip(id), {
+      id: 'generated-by-the-trigger',
+      employeeName: await employeeName(id),
+      occurredOn: PERIOD,
+    });
+    expect(linesByCode(await linesOf('payroll_payment', id))).toEqual(
+      engineByCode(expected)
+    );
+
+    // The whole month re-run, then a status write that moves nothing:
+    // neither may add a line, because the books already carry this run.
+    await asUser(OWNER_ID, () => sql(`select approve_payroll('${PERIOD}')`));
+    await asUser(OWNER_ID, () => sql(`select pay_payroll('${PERIOD}')`));
+    await exec(`update payslips set status = 'paid' where id = '${id}';`);
+
+    const count = await sql<{ n: number }>(
+      `select count(*)::int as n from journal_entries
+       where source_id = '${id}'`
+    );
+    expect(count[0].n).toBe(2);
+    // Four accrual lines, not six: a zero amount is not a line, and no
+    // second attempt appended anything.
+    expect(await linesOf('payroll_accrual', id)).toHaveLength(4);
+  });
+
+  it('changes nothing about what a payslip pays', async () => {
+    const rows = await sql<{ base: string; allowances: string; net: string }>(
+      `select base, allowances, net from payslips
+       where period_month = '${PERIOD}'`
+    );
+    expect(rows).toHaveLength(2);
+    // Booking the run moved no money column: the ledger only reports.
+    for (const row of rows) {
+      expect(Number(row.base)).toBe(6000);
+      expect(Number(row.allowances)).toBe(2000);
+      expect(Number(row.net)).toBe(7268.75);
+    }
+  });
+
+  it('keeps the books to the managers of their own company', async () => {
+    expect(await asUser(EMP_ID, () => sql(`select id from journal_entries`)))
+      .toEqual([]);
+    expect(await asUser(EMP_ID, () => sql(`select id from journal_lines`)))
+      .toEqual([]);
+
+    const asOwner = await asUser(OWNER_ID, () =>
+      sql<{ company_id: string }>(`select company_id from journal_entries`)
+    );
+    expect(asOwner.length).toBeGreaterThan(0);
+    expect(asOwner.every((r) => r.company_id === companyId)).toBe(true);
   });
 });
 

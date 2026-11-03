@@ -10,6 +10,12 @@
  */
 import { createServer } from '@/lib/supabase/server';
 import type {
+  Account,
+  JournalEntry,
+  JournalSource,
+} from '@/lib/accounting/ledger';
+import { round2 } from '@/lib/payroll/calculate';
+import type {
   AiAuditRow,
   AiFlagRow,
   AiSettingRow,
@@ -432,6 +438,64 @@ export async function getBills(companyId: string): Promise<Bill[]> {
       .order('due_date', { ascending: true })
       .limit(100)
   );
+}
+
+/**
+ * The payroll books for one company: the chart of accounts and every
+ * journal entry with its lines. Read-only — the database trigger in
+ * 010_accounting.sql is the only writer, so a client cannot invent an
+ * entry, and RLS hides all of this from anyone who is not a manager.
+ */
+type LedgerEntryRow = {
+  id: string;
+  company_id: string;
+  occurred_on: string;
+  source: JournalSource;
+  source_id: string;
+  memo: string;
+  journal_lines: { account_code: string; debit: number; credit: number }[] | null;
+};
+
+export async function getPayrollLedger(companyId: string): Promise<{
+  accounts: Account[];
+  journal: JournalEntry[];
+}> {
+  const supabase = await createServer();
+  const [accounts, entries] = await Promise.all([
+    req(
+      supabase
+        .from('accounts')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('code', { ascending: true })
+    ),
+    req(
+      supabase
+        .from('journal_entries')
+        .select('*, journal_lines(*)')
+        .eq('company_id', companyId)
+        .order('occurred_on', { ascending: false })
+        .limit(1000)
+    ),
+  ]);
+
+  const journal = (entries as unknown as LedgerEntryRow[]).map((entry) => ({
+    id: entry.id,
+    company_id: entry.company_id,
+    occurred_on: entry.occurred_on,
+    source: entry.source,
+    source_id: entry.source_id,
+    memo: entry.memo,
+    lines: [...(entry.journal_lines ?? [])]
+      .sort((a, b) => a.account_code.localeCompare(b.account_code))
+      .map((line) => ({
+        account_code: line.account_code,
+        debit: round2(Number(line.debit)),
+        credit: round2(Number(line.credit)),
+      })),
+  }));
+
+  return { accounts: accounts as Account[], journal };
 }
 
 export async function getCompanyNotifications(

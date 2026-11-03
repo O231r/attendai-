@@ -642,6 +642,84 @@ export interface Database {
           updated_at?: string;
         };
       };
+      accounts: {
+        Row: {
+          id: string;
+          company_id: string;
+          code: string;
+          name_en: string;
+          name_ar: string;
+          kind: 'asset' | 'liability' | 'expense';
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          code: string;
+          name_en: string;
+          name_ar: string;
+          kind: 'asset' | 'liability' | 'expense';
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          code?: string;
+          name_en?: string;
+          name_ar?: string;
+          kind?: 'asset' | 'liability' | 'expense';
+        };
+      };
+      journal_entries: {
+        Row: {
+          id: string;
+          company_id: string;
+          occurred_on: string;
+          source: 'payroll_accrual' | 'payroll_payment';
+          source_id: string;
+          memo: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          occurred_on: string;
+          source: 'payroll_accrual' | 'payroll_payment';
+          source_id: string;
+          memo: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          occurred_on?: string;
+          source?: 'payroll_accrual' | 'payroll_payment';
+          source_id?: string;
+          memo?: string;
+          created_at?: string;
+        };
+      };
+      journal_lines: {
+        Row: {
+          id: string;
+          entry_id: string;
+          account_code: string;
+          debit: number;
+          credit: number;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          account_code: string;
+          debit?: number;
+          credit?: number;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          account_code?: string;
+          debit?: number;
+          credit?: number;
+        };
+      };
       ai_audit_log: {
         Row: {
           id: string;
@@ -777,3 +855,6 @@ export type NotificationRow = Database['public']['Tables']['notifications']['Row
 export type AiFlagRow = Database['public']['Tables']['ai_flags']['Row'];
 export type AiSettingRow = Database['public']['Tables']['ai_settings']['Row'];
 export type AiAuditRow = Database['public']['Tables']['ai_audit_log']['Row'];
+export type AccountRow = Database['public']['Tables']['accounts']['Row'];
+export type JournalEntryRow = Database['public']['Tables']['journal_entries']['Row'];
+export type JournalLineRow = Database['public']['Tables']['journal_lines']['Row'];

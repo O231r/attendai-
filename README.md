@@ -233,6 +233,10 @@ per payslip means re-approving or re-paying a run cannot bill
 the company twice. Employer-side GOSI is deliberately not
 booked: a payslip carries no such figure to post.
 
+Live Mode keeps the same books in the database: a trigger on
+`payslips` posts the entry the moment a status moves, so both
+modes report from one rule rather than two implementations.
+
 ## Quick start — Live Mode (Supabase, optional)
 
 Local Mode needs none of this. Use it only if you want
@@ -279,6 +283,13 @@ safe to re-run:
    switches + thresholds), `ai_flags` (explainable,
    human-reviewed flags) and `ai_audit_log` (every AI call
    logged), all RLS-scoped to managers only.
+10. `supabase/migrations/010_accounting.sql` — the payroll
+    ledger: `accounts`, `journal_entries`, `journal_lines`,
+    the chart of accounts every company starts with, and a
+    trigger that books an accrual when a payslip is
+    approved and a payment when it is paid. It records
+    money and cannot change what a payslip pays; managers
+    read it, nothing writes it from a client.
 
 (Optional reference data: `supabase/seed.sql`.)
 

@@ -1,10 +1,11 @@
 import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
-import { getBills, getMyProfile } from '@/lib/data/live.server';
+import { getBills, getMyProfile, getPayrollLedger } from '@/lib/data/live.server';
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyFinance } from '@/components/demo/DemoScreens';
 import { FinanceView } from '@/components/finance/FinanceView';
+import { PayrollLedger } from '@/components/finance/PayrollLedger';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
@@ -32,9 +33,21 @@ export default async function FinancePage({
   try {
     const profile = await getMyProfile();
     if (!profile?.company_id) throw new Error('profile_missing');
-    const bills = await getBills(profile.company_id);
+    const [bills, ledger] = await Promise.all([
+      getBills(profile.company_id),
+      getPayrollLedger(profile.company_id),
+    ]);
     return (
-      <FinanceView mode="live" bills={bills} locale={activeLocale} />
+      <>
+        <FinanceView mode="live" bills={bills} locale={activeLocale} />
+        <div className="mt-8">
+          <PayrollLedger
+            accounts={ledger.accounts}
+            journal={ledger.journal}
+            locale={activeLocale}
+          />
+        </div>
+      </>
     );
   } catch (e) {
     const message = (e as Error).message;

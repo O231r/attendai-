@@ -575,12 +575,18 @@ left open by the spec and are recorded here.
   posting, so re-approving or re-paying a run cannot bill the company
   twice. Two choices to keep: employer-side GOSI is *not* booked, because
   a payslip carries no such figure and inventing a rate would put an
-  invented number on a financial document; and the books are Local Mode
-  only for now, so Live Mode keeps its existing reporting until
-  `010_accounting.sql` lands with RLS. How to apply: a new money report
-  reads the journal (`trialBalance`, `salaryCost`, `cashOut`, `owed`)
-  instead of summing payslips a second time, which is what keeps the two
-  from ever drifting apart.
+  invented number on a financial document; and the date an entry carries
+  is the date the money moved in accounting terms, not the day someone
+  clicked — an accrual lands on the last day of the salary month, a
+  payment on the payslip’s paid date. Both modes keep one rule:
+  `010_accounting.sql` mirrors the engine in an AFTER UPDATE trigger on
+  `payslips` (SECURITY DEFINER, unique (source, source_id), manager-read
+  RLS), and `tests/sql-migrations.test.ts` compares the trigger’s lines
+  against `payrollAccrual` / `payrollPayment` so the TypeScript and the
+  SQL cannot drift apart. How to apply: a new money report reads the
+  journal (`trialBalance`, `salaryCost`, `cashOut`, `owed`) instead of
+  summing payslips a second time, which is what keeps the two from ever
+  drifting apart.
 
 ## Known limitations (by design)
 

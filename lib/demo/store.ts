@@ -1,7 +1,7 @@
 import type { DemoRole, DemoState } from './seed';
 import { buildDemoSeed, demoId, DEMO_SEED_VERSION } from './seed';
 import { parseDemoBackup, serializeDemoBackup } from './backup';
-import { todayInZone } from '@/lib/dates';
+import { toDateInputValue, todayInZone } from '@/lib/dates';
 import type {
   AiAuditRow,
   AiFlagRow,
@@ -22,6 +22,7 @@ import {
   payrollPayment,
   type JournalEntry,
 } from '@/lib/accounting/ledger';
+import { monthEndOf } from '@/lib/payroll/calculate';
 import {
   readNotificationSettings,
   writeNotificationSettings,
@@ -848,15 +849,6 @@ export function demoUpdateContract(
 }
 
 /**
- * Saves a generated draft for one month.
- *
- * Approved and paid rows are never touched: a re-run may refresh a
- * draft because attendance changed, but an amount that has been
- * signed off must survive a recompute. Drafts for employees who are
- * no longer in the run are removed so the month's total does not
- * include someone twice.
- */
-/**
  * Posts the ledger entry for a payslip that just moved to approved or
  * paid. One entry per payslip per event, so re-running a month cannot
  * bill the company twice.
@@ -878,7 +870,12 @@ function postPayrollEvent(
     employeeName:
       state.employees.find((e) => e.id === payslip.employee_id)?.full_name ??
       'Employee',
-    occurredOn: todayInZone(),
+    // Same dates the Live Mode trigger uses: the cost belongs to the
+    // month it was earned, the cash to the day it actually left.
+    occurredOn:
+      source === 'payroll_accrual'
+        ? monthEndOf(payslip.period_month)
+        : toDateInputValue(new Date(payslip.paid_at ?? new Date())),
   };
   const entry: JournalEntry =
     source === 'payroll_accrual'
@@ -887,6 +884,15 @@ function postPayrollEvent(
   state.journal = [...state.journal, entry];
 }
 
+/**
+ * Saves a generated draft for one month.
+ *
+ * Approved and paid rows are never touched: a re-run may refresh a
+ * draft because attendance changed, but an amount that has been
+ * signed off must survive a recompute. Drafts for employees who are
+ * no longer in the run are removed so the month's total does not
+ * include someone twice.
+ */
 export function demoGeneratePayroll(
   periodMonth: string,
   rows: Array<{

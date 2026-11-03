@@ -371,7 +371,7 @@ describe('Local Mode posts payroll to the ledger', () => {
 
     const month = trialBalance(getDemoState()!.journal, state.accounts, {
       from: PERIOD,
-      to: todayInZone(),
+      to: monthEndOf(PERIOD),
     });
     expect(salaryCost(month)).toBe(6500);
     expect(owed(month)).toBe(6500);
@@ -406,7 +406,7 @@ describe('the ledger agrees with the payslips', () => {
     const withheld = run.reduce((sum, p) => sum + Number(p.gosi_employee), 0);
     const month = trialBalance(getDemoState()!.journal, getDemoState()!.accounts, {
       from: PERIOD,
-      to: todayInZone(),
+      to: monthEndOf(PERIOD),
     });
 
     // The cost is the whole salary, the bank only sees the net, and the
