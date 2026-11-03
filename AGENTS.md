@@ -7,3 +7,147 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# AttendAI — design rules
+
+These are binding for every screen, component and style change. They come from the
+`taste-skill` app-screen chapter (a study of 23 real product screens) and they
+**supersede the glassmorphism / gradient direction in `ATTENDAI_SPEC.md` §2**, which is
+what made this app look like a generated dashboard. Where a rule below and the spec
+disagree, the rule wins; the spec's functional requirements are untouched.
+
+The gate that checks these rules is "Verify the design" at the end of this file. A
+screen is done when the inspector reports 0 FAIL and every WARN is defensible in one
+sentence.
+
+## What this product is
+
+Arabic-first attendance and HR for Saudi SMBs. The manager opens the board once a day
+and works in it for an hour at payroll; the employee opens it on a phone, in Arabic, in
+sunlight, in ten seconds. Every screen is judged against both.
+
+Each screen answers one question, and the biggest thing on it must be the answer:
+
+| Screen | Its one question | Most frequent job |
+| --- | --- | --- |
+| `/dashboard` | Who is here now, and what needs a decision today? | Act on the first alert |
+| `/attendance` | Did everyone clock in on time? | Correct a day's log |
+| `/leaves` | Who is waiting on me? | Approve or reject a request |
+| `/employees` | Who works here, and is each profile complete? | Add or edit a person |
+| `/payroll` | What do I owe this month, and does it reconcile? | Run and approve the payroll |
+| `/finance` | Do the payroll books balance? | Post or inspect a journal entry |
+| `/reports` | What is the number for the labour office? | Export a period |
+| `/contracts` | Which contracts expire next? | Renew one |
+| `/ai` | Which flags do I dismiss or confirm? | Review the oldest flag |
+| `/settings` | Is the company configured correctly? | Fix one setting |
+| employee `/home` | Am I checked in right now? | Check in / check out |
+
+## The face
+
+- **Type.** Two families, one job each: `IBM Plex Sans Arabic` carries Arabic,
+  `Plus Jakarta Sans` carries Latin. That is the product's identity, since almost no
+  dashboard has an Arabic text face. Weights 400/500/600/700 only; **800 is banned**
+  (it was the loudest single tell). The h1 is a noun at 24/700. No hero type, no
+  greeting with an emoji.
+- **Scale.** 12 / 13 / 14 / 16 / 20 / 24. Body and data 14, secondary 13, meta and table
+  headers 12, card titles 16, page title and KPI values 24, the one answer figure 30.
+  **Nothing below 11px**, and Arabic needs 12px to stay legible.
+- **Figures.** `tabular-nums` on every number in a column, a KPI or a total. SAR with 2
+  decimals, rates with 1, counts with none, thousands separators always, a sign on every
+  change. Right-aligned, one right edge per row.
+- **Colour.** One hue, petrol teal `--color-data`, and it goes on **data** (the main
+  series, today's lane, the current period), not on chrome. Status keeps its own semantic
+  colours. The primary button is near-black, not coloured. About 3% of the pixels are
+  coloured; a screen with charts and no hue on its data reads as a kit.
+- **Ground.** Flat. `--color-ground` under everything, white cards, one tone step between
+  them. **Banned outright:** gradient grounds, gradient buttons, gradient KPI washes,
+  `backdrop-blur`, glass, glows, shadows on anything at rest, indigo and violet.
+
+## Structure
+
+- **Shell.** Desktop: a 240px sidebar **on the page ground**, separated by one 1px
+  hairline, `sticky top-0` (it must not move when the page scrolls, which is the owner's
+  standing requirement). The active item is a neutral grey pill, never a tinted brand
+  pill, never a left accent bar. Rows on a 40px pitch, 16px outline icons, labels 14/500.
+  Product mark and name at the top, the company (the scope) under it, the account row at
+  the bottom.
+- **Phone.** A top bar (product, screen name, bell, language) plus a bottom bar of five
+  destinations and a **More** sheet holding the rest. Never a nav strip whose last label
+  is sliced by the screen edge. Touch targets 44px or larger, margins 16px.
+- **Canvas.** One gutter (16px), one left edge shared by the title, the card titles and
+  the first column, and content that runs to the canvas's full width at desktop with no
+  dead strip on either side. A block of 5 columns or fewer, or 6 rows or fewer, is about
+  760px wide and pairs with the next block instead of spanning the canvas.
+- **Cards.** Border **or** shadow, never both; resting panels carry no shadow (only
+  menus, dialogs and popovers float). One radius family: card 16, control 10, chip a full
+  pill, nested radii stepping down. Padding 20. A card stretches to its neighbour's
+  height only when it has content to fill; otherwise `items-start`.
+- **KPIs.** One container split by 1px hairlines, label above value, no icon in a
+  coloured circle (none of the 23 studied screens has one), no sparkline, no tinted
+  tile. The answer figure leads at 30 and is at least 1.3 times its siblings.
+- **Deltas.** Optional, 12-14px, with its window in words ("vs last month"). Colour means
+  good or bad, not up or down; a zero or undefined change is grey, or "+4 (new)".
+- **Tables.** Sentence-case 12px grey headers, no header band, no zebra, 1px row rules
+  one step lighter than the card border. The identity column takes a third to a half of
+  the width and is never the one truncated. One status mark per row. Red is a signal, not
+  a texture: it marks the exception, never a normal deduction.
+- **Lists.** `main ul.divide-y > li` is the row-list contract. Rows are 44-48px
+  single-line, 72px two-line. Overview lists show 4-6 rows and end with "View all", never
+  pagination.
+- **The signature element** (this product only): the **day lane** on the live board, each
+  present employee's day as one 20px strip from clock-in through break to clock-out, in
+  and out as marks, the break hatched, an open lane while still working, lateness marked
+  in the notice ink. Nothing else on the screen may compete with it.
+
+## States
+
+- A real zero prints as `0` or `SAR 0.00`; a missing value is a grey dash, never `--` at
+  full size.
+- An empty block keeps its frame and its header and adds one sentence spanning the block;
+  an empty chart draws its zero line.
+- Loading is the final layout with flat grey bars at each value's real size: no shimmer
+  gradient, no layout shift when the data lands.
+- An error belongs inside the block that failed: what failed, when the data was last
+  good, and a Retry.
+- Local Mode is stated once, in one quiet line, and its controls never overlap its text
+  at any width.
+
+## RTL and accessibility
+
+- `<html dir>` is the mirror. Use logical utilities (`ps-`/`pe-`, `start-`/`end-`,
+  `text-start`/`text-end`, `ms-`/`me-`); a physical `left-`/`right-` has to be justified.
+- Every interactive element has a visible `:focus-visible` ring and an accessible name:
+  its label, or `aria-label` when it shows only an icon.
+- One skip link to `#main`. Every text tier reaches 4.5:1 on the surface it sits on,
+  placeholders included. No emoji as UI.
+
+## Do not break
+
+- **DOM contracts the crawls and e2e assert:** `main ul.divide-y > li`, `tbody tr`,
+  `#report-print tbody tr`, `#report-summary ul li`, `#finance-ledger`, `#ledger-month`,
+  `#ledger-accrued`, `#ledger-owed`, `#ledger-paid`, `#ledger-balance`, `#ledger-entries`,
+  `[data-entry="payroll_accrual"]`, `[data-entry="payroll_payment"]`,
+  `[data-total="debit"]`, `[data-total="credit"]`, `#report-print`, `#payslip-print`,
+  `#new-shift-form` and `button[form="new-shift-form"]`, `#assign-shift-form`,
+  `#contract-form`, `img[data-avatar]`, `data-testid="demo-skeleton"`,
+  `[data-sonner-toast]`, `.leaflet-container`, the duplicated desktop and mobile nav
+  (every nav label stays in the DOM), and `<html dir>`.
+- Styling only: **no change to backend logic, APIs, authentication or database schemas**
+  in a design task, and no new dependencies.
+- Print (`@media print` in `globals.css`), the payslip and the report export stay clean
+  A4 with correct Arabic shaping.
+
+## Verify the design
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run check:a11y
+node <taste-skill>/scripts/lint.mjs --app app components lib
+node <taste-skill>/scripts/inspect.mjs <screen> --app --out .taste-skill/after/<screen>
+```
+
+The inspector cannot log in. Serve Local Mode through the throwaway proxy that injects
+the browser store: `node taste-proxy.mjs --state demo-manager.json --role manager
+--port 3100`, then inspect `http://localhost:3100/<locale>/<screen>`. Read the
+screenshots it lists, at 1440, 768 and 390, before claiming a screen is done: a problem
+visible in a screenshot is real whatever the code says. Then run the full
+`npm run verify` with the dev server stopped.
