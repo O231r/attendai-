@@ -85,7 +85,7 @@ export function AttendanceAdminView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-900">
           {t('title')}
         </h1>
         <p className="text-xs font-bold text-slate-500">

@@ -83,7 +83,7 @@ export function Avatar({
       className={cn(
         // `uppercase` is a CSS decision on purpose: uppercasing in
         // JS would corrupt Arabic, which has no letter case.
-        'flex shrink-0 items-center justify-center font-extrabold uppercase text-white',
+        'flex shrink-0 items-center justify-center font-bold uppercase text-white',
         gradient,
         radius,
         sizes[size],

@@ -44,7 +44,7 @@ export function AttendanceHistoryView({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-slate-900">
+      <h1 className="text-2xl font-bold text-slate-900">
         {t('title')}
       </h1>
       <Card className="p-0">

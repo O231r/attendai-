@@ -215,7 +215,7 @@ export function BiometricGate({
               maxLength={7}
               placeholder="000000"
               dir="ltr"
-              className="text-center text-2xl font-extrabold tracking-[0.4em]"
+              className="text-center text-2xl font-bold tracking-[0.4em]"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') submitCode();
               }}

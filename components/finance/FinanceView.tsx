@@ -166,7 +166,7 @@ export function FinanceView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold text-slate-900">
+      <h1 className="text-2xl font-bold text-slate-900">
         {t('title')}
       </h1>
 
@@ -178,7 +178,7 @@ export function FinanceView({
               <Wallet className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-2xl font-extrabold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900">
                 {formatCurrency(unpaidTotal, locale)}
               </p>
               <p className="text-xs font-bold text-slate-500">
@@ -193,7 +193,7 @@ export function FinanceView({
               <Receipt className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-2xl font-extrabold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900">
                 {formatCurrency(overdueTotal, locale)}
               </p>
               <p className="text-xs font-bold text-slate-500">
@@ -208,7 +208,7 @@ export function FinanceView({
               <Landmark className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-2xl font-extrabold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900">
                 {formatCurrency(monthlyTotal, locale)}
               </p>
               <p className="text-xs font-bold text-slate-500">
@@ -352,7 +352,7 @@ export function FinanceView({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-slate-900">
+                  <span className="text-sm font-bold text-slate-900">
                     {formatCurrency(Number(bill.amount), locale)}
                   </span>
                   <Badge

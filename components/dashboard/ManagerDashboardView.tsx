@@ -141,7 +141,7 @@ export function ManagerDashboardView({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-900">
           {t('title')}
         </h1>
         <p className="mt-0.5 flex items-center gap-2 text-sm text-slate-500">

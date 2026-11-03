@@ -54,7 +54,7 @@ export function EmployeeShell({
               shape="square"
               className="bg-gradient-to-br from-brand-600 to-cyan-500"
             />
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+            <span className="text-lg font-bold tracking-tight text-slate-900">
               {t('app.name')}
             </span>
           </Link>

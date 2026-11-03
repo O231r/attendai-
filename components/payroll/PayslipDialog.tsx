@@ -80,7 +80,7 @@ export function PayslipDialog({
         className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl print:max-w-none print:rounded-none print:shadow-none"
       >
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 print:hidden">
-          <h2 className="text-sm font-extrabold text-slate-900">
+          <h2 className="text-sm font-bold text-slate-900">
             {t('payslip')}
           </h2>
           <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export function PayslipDialog({
         <div id="payslip-print" className="bg-white p-6 text-slate-900">
           <header className="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-3">
             <div>
-              <p className="text-lg font-extrabold leading-tight">
+              <p className="text-lg font-bold leading-tight">
                 {companyName}
               </p>
               {companyNameAr ? (
@@ -112,7 +112,7 @@ export function PayslipDialog({
               ) : null}
             </div>
             <div className="text-end">
-              <p className="text-base font-extrabold">{t('payslip')}</p>
+              <p className="text-base font-bold">{t('payslip')}</p>
               <p dir="rtl" className="text-sm font-bold text-slate-600">
                 قسيمة الراتب
               </p>
@@ -155,7 +155,7 @@ export function PayslipDialog({
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-extrabold uppercase tracking-wide text-slate-600">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600">
                 <span>{t('earnings')}</span>
                 <span dir="rtl">الاستحقاقات</span>
               </h3>
@@ -176,7 +176,7 @@ export function PayslipDialog({
                     </span>
                   </li>
                 ))}
-                <li className="flex justify-between border-t border-slate-200 pt-1 font-extrabold">
+                <li className="flex justify-between border-t border-slate-200 pt-1 font-bold">
                   <span>{t('gross')}</span>
                   <span className="tabular-nums">
                     {formatCurrency(gross, locale)}
@@ -186,7 +186,7 @@ export function PayslipDialog({
             </section>
 
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-extrabold uppercase tracking-wide text-slate-600">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600">
                 <span>{t('deductionList')}</span>
                 <span dir="rtl">الاستقطاعات</span>
               </h3>
@@ -207,7 +207,7 @@ export function PayslipDialog({
                     </span>
                   </li>
                 ))}
-                <li className="flex justify-between border-t border-slate-200 pt-1 font-extrabold">
+                <li className="flex justify-between border-t border-slate-200 pt-1 font-bold">
                   <span>{t('totalDeductions')}</span>
                   <span className="tabular-nums">
                     {formatCurrency(
@@ -222,12 +222,12 @@ export function PayslipDialog({
 
           <section className="mt-5 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3">
             <div>
-              <p className="text-sm font-extrabold">{t('net')}</p>
+              <p className="text-sm font-bold">{t('net')}</p>
               <p dir="rtl" className="text-xs font-bold text-slate-500">
                 صافي الراتب
               </p>
             </div>
-            <p className="text-xl font-extrabold tabular-nums">
+            <p className="text-xl font-bold tabular-nums">
               {formatCurrency(row.net, locale)}
             </p>
           </section>

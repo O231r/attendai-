@@ -314,7 +314,7 @@ export function CheckInCard({
                 time: formatTime(log?.check_in_at ?? null, locale),
               })}
             </p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums text-emerald-800">
+            <p className="mt-1 text-3xl font-bold tabular-nums text-emerald-800">
               {formatCountdown(elapsedMs, locale)}
             </p>
             <p className="text-[11px] font-semibold text-emerald-700">

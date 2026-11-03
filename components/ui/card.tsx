@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('glass-card p-5', className)} {...props} />
+    <div className={cn('panel p-5', className)} {...props} />
   );
 }
 
@@ -25,7 +25,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-base font-bold text-slate-900', className)}
+      className={cn('text-base font-bold text-ink', className)}
       {...props}
     />
   );
@@ -36,7 +36,7 @@ export function CardDescription({
   ...props
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn('text-sm text-slate-500', className)} {...props} />
+    <p className={cn('text-sm text-muted', className)} {...props} />
   );
 }
 

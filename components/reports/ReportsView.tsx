@@ -263,7 +263,7 @@ export function ReportsView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900">
             {t('title')}
           </h1>
           <p className="mt-0.5 text-xs font-semibold text-slate-500">
@@ -386,7 +386,7 @@ export function ReportsView({
 
       <div id="report-print">
         <div className="mb-3 hidden print:block">
-          <h2 className="text-lg font-extrabold">{t(`kinds.${kind}`)}</h2>
+          <h2 className="text-lg font-bold">{t(`kinds.${kind}`)}</h2>
           <p className="text-xs text-slate-500">
             {companyName} ·{' '}
             {kind === 'payroll'

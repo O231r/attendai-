@@ -158,7 +158,7 @@ export function SettingsView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold text-slate-900">
+      <h1 className="text-2xl font-bold text-slate-900">
         {t('title')}
       </h1>
 

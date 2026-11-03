@@ -55,7 +55,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
         downOnCard.current =
           cardRef.current?.contains(e.target as Node) ?? false;
@@ -77,24 +77,24 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl',
+          'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl sm:rounded-3xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         )}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-rule px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-slate-900">
+            <h2 className="text-base font-bold text-ink">
               {title}
             </h2>
             {description ? (
-              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+              <p className="mt-0.5 text-xs text-muted">{description}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
+            className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -105,7 +105,7 @@ export function Dialog({
         </div>
 
         {footer ? (
-          <footer className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+          <footer className="flex items-center justify-end gap-2 border-t border-rule bg-raised px-5 py-3">
             {footer}
           </footer>
         ) : null}

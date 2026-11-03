@@ -8,7 +8,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     <input
       ref={ref}
       type={type}
-      className={cn('input-glass', className)}
+      className={cn('field', className)}
       {...props}
     />
   )

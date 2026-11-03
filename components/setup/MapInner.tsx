@@ -15,8 +15,8 @@ const branchPin = L.divIcon({
   className: '',
   html:
     '<span style="display:block;width:26px;height:26px;border-radius:9999px;' +
-    'background:#4f46e5;border:3px solid #ffffff;' +
-    'box-shadow:0 4px 10px rgba(15,23,42,0.35)"></span>',
+    'background:#0b5c69;border:3px solid #ffffff;' +
+    'box-shadow:0 2px 6px rgba(21,24,27,0.3)"></span>',
   iconSize: [26, 26],
   iconAnchor: [13, 13],
   popupAnchor: [0, -13],

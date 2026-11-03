@@ -169,7 +169,7 @@ export function LeavesView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold text-slate-900">
+      <h1 className="text-2xl font-bold text-slate-900">
         {t('title')}
       </h1>
 
@@ -186,7 +186,7 @@ export function LeavesView({
               <Label htmlFor="leaveType">{t('type')}</Label>
               <select
                 id="leaveType"
-                className="input-glass"
+                className="field"
                 value={type}
                 onChange={(e) =>
                   setType(e.target.value as LeaveRequest['type'])
@@ -201,7 +201,7 @@ export function LeavesView({
             </div>
             <div className="space-y-1.5">
               <Label>{t('balance')}</Label>
-              <div className="input-glass flex flex-col items-start justify-center text-sm font-bold text-slate-700">
+              <div className="field flex flex-col items-start justify-center text-sm font-bold text-slate-700">
                 <span>
                   {effectiveBalance != null ? effectiveBalance : '—'} {t('days')}
                 </span>

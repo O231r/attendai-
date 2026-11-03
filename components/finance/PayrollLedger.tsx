@@ -61,7 +61,7 @@ export function PayrollLedger({
   if (!hasAccountFor(accounts)) {
     return (
       <section id="finance-ledger">
-        <h2 className="mb-5 text-lg font-extrabold text-slate-900">
+        <h2 className="mb-5 text-lg font-bold text-slate-900">
           {t('title')}
         </h2>
         <Card className="p-6">
@@ -74,7 +74,7 @@ export function PayrollLedger({
   return (
     <section id="finance-ledger" data-month={month} className="space-y-5">
       <div>
-        <h2 className="text-lg font-extrabold text-slate-900">
+        <h2 className="text-lg font-bold text-slate-900">
           {t('title')}
         </h2>
         <p className="mt-1 max-w-3xl text-xs font-semibold text-slate-500">
@@ -170,7 +170,7 @@ export function PayrollLedger({
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-slate-200 text-sm font-extrabold text-slate-900">
+                  <tr className="border-t-2 border-slate-200 text-sm font-bold text-slate-900">
                     <td className="pt-2.5">{t('total')}</td>
                     <td className="pt-2.5 text-end" data-total="debit">
                       {formatCurrency(totals.debit, locale)}
@@ -289,7 +289,7 @@ function SummaryTile({
           {icon}
         </span>
         <div>
-          <p id={id} className="text-2xl font-extrabold text-slate-900">
+          <p id={id} className="text-2xl font-bold text-slate-900">
             {formatCurrency(value, locale)}
           </p>
           <p className="text-xs font-bold text-slate-500">{label}</p>

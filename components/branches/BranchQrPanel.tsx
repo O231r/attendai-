@@ -83,7 +83,7 @@ export function BranchQrPanel({
           aria-label={t('scanLabel')}
         />
 
-        <p className="text-3xl font-extrabold tabular-nums tracking-[0.3em] text-slate-900">
+        <p className="text-3xl font-bold tabular-nums tracking-[0.3em] text-slate-900">
           {token.token}
         </p>
 

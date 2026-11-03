@@ -42,7 +42,7 @@ export function MyShiftsView({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-900">
           {t('myShifts')}
         </h1>
         <p className="mt-1 text-sm text-slate-500">{t('myShiftsSubtitle')}</p>
@@ -76,7 +76,7 @@ export function MyShiftsView({
                       <span className="text-[10px] font-bold uppercase">
                         {weekdayShort(assignment.work_date, locale)}
                       </span>
-                      <span className="text-sm font-extrabold">
+                      <span className="text-sm font-bold">
                         {Number(assignment.work_date.slice(8, 10))}
                       </span>
                     </span>

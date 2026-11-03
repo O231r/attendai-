@@ -321,7 +321,7 @@ export function PayrollView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900">
             {t('title')}
           </h1>
           <p className="mt-0.5 text-xs font-semibold text-slate-500">
@@ -350,7 +350,7 @@ export function PayrollView({
             <Wallet className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xl font-extrabold tabular-nums text-slate-900">
+            <p className="text-xl font-bold tabular-nums text-slate-900">
               {formatCurrency(totals.net, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">{t('net')}</p>
@@ -361,7 +361,7 @@ export function PayrollView({
             <Users className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xl font-extrabold tabular-nums text-slate-900">
+            <p className="text-xl font-bold tabular-nums text-slate-900">
               {formatNumber(filteredRows.length, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">
@@ -374,7 +374,7 @@ export function PayrollView({
             <Banknote className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xl font-extrabold tabular-nums text-slate-900">
+            <p className="text-xl font-bold tabular-nums text-slate-900">
               {formatCurrency(totals.gosiEmployee, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">
@@ -387,7 +387,7 @@ export function PayrollView({
             <FileText className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xl font-extrabold tabular-nums text-slate-900">
+            <p className="text-xl font-bold tabular-nums text-slate-900">
               {formatCurrency(totals.deductions, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">
@@ -588,7 +588,7 @@ export function PayrollView({
                       <td className="px-3 py-3 text-end tabular-nums text-red-600">
                         {formatCurrency(row.gosiEmployee, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end font-extrabold tabular-nums text-slate-900">
+                      <td className="px-3 py-3 text-end font-bold tabular-nums text-slate-900">
                         {formatCurrency(row.net, locale)}
                       </td>
                       <td className="px-3 py-3 text-center">
@@ -638,7 +638,7 @@ export function PayrollView({
               </tbody>
               <tfoot className="bg-slate-50 text-sm">
                 <tr>
-                  <td className="px-4 py-3 font-extrabold text-slate-700">
+                  <td className="px-4 py-3 font-bold text-slate-700">
                     {t('totals')}
                   </td>
                   <td className="px-3 py-3 text-end font-bold tabular-nums">
@@ -656,7 +656,7 @@ export function PayrollView({
                   <td className="px-3 py-3 text-end font-bold tabular-nums text-red-600">
                     {formatCurrency(totals.gosiEmployee, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-extrabold tabular-nums">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums">
                     {formatCurrency(totals.net, locale)}
                   </td>
                   <td colSpan={2} />

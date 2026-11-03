@@ -82,7 +82,7 @@ export function ProfileView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold text-slate-900">
+      <h1 className="text-2xl font-bold text-slate-900">
         {t('title')}
       </h1>
 
@@ -173,7 +173,7 @@ export function ProfileView({
               <p className="text-xs font-semibold text-slate-500">
                 {t('leaveBalance')}
               </p>
-              <p className="text-2xl font-extrabold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900">
                 {profile.leave_balance ?? '—'}
               </p>
             </div>
@@ -272,7 +272,7 @@ export function ProfileView({
                   {formatDate(p.period_month, locale)}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-brand-600">
+                  <span className="text-sm font-bold text-brand-600">
                     {formatCurrency(p.net ?? 0, locale)}
                   </span>
                   <Badge variant={p.status === 'paid' ? 'success' : 'default'}>

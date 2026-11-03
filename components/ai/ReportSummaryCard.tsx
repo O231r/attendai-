@@ -58,7 +58,7 @@ export function ReportSummaryCard({
   return (
     <Card id="report-summary" className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <Sparkles className="h-4 w-4 text-brand-500" />
           {t('summary.title')}
           {summary ? (

@@ -69,7 +69,7 @@ export function ReportSummaryPanel({
   if (!enabled) {
     return (
       <Card className="mb-6 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <Sparkles className="h-4 w-4 text-slate-300" />
           {t('summary.title')}
         </h2>
@@ -156,7 +156,7 @@ export function ReportSummaryPanel({
   return (
     <div className="mb-6">
       <Card className="p-5">
-        <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <Sparkles className="h-4 w-4 text-brand-500" />
           {t('summary.title')}
         </h2>

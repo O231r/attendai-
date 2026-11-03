@@ -72,7 +72,7 @@ export function ShiftCountdown({
             </span>
           </div>
           <div className="text-center">
-            <p className="text-2xl font-extrabold tabular-nums text-brand-600">
+            <p className="text-2xl font-bold tabular-nums text-brand-600">
               {formatCountdown(started ? toEnd : toStart, locale)}
             </p>
             <p className="text-[11px] font-bold text-slate-500">

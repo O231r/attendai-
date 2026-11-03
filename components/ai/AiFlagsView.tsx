@@ -118,7 +118,7 @@ export function AiFlagsView({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
+        <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
           <ScanEye className="h-5 w-5 text-brand-500" />
           {t('title')}
         </h1>

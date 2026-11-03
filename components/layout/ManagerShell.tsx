@@ -68,7 +68,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
             className="bg-gradient-to-br from-brand-600 to-cyan-500"
           />
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-slate-900">
+            <p className="text-lg font-bold tracking-tight text-slate-900">
               {t('app.name')}
             </p>
             <p className="text-[11px] font-medium text-slate-500">
@@ -140,7 +140,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                 shape="square"
                 className="h-8 w-8 bg-gradient-to-br from-brand-600 to-cyan-500"
               />
-              <span className="text-lg font-extrabold tracking-tight text-slate-900">
+              <span className="text-lg font-bold tracking-tight text-slate-900">
                 {t('app.name')}
               </span>
             </Link>

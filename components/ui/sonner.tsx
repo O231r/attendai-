@@ -15,8 +15,8 @@ export function Toaster() {
       closeButton
       toastOptions={{
         classNames: {
-          toast: 'glass-card !bg-white/90',
-          description: 'text-slate-500',
+          toast: '!rounded-xl font-bold',
+          description: '!text-muted font-normal',
         },
       }}
     />

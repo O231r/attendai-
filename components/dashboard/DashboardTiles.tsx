@@ -105,7 +105,7 @@ export function DashboardTiles({
               </span>
               <p
                 className={cn(
-                  'text-3xl font-extrabold tabular-nums',
+                  'text-3xl font-bold tabular-nums',
                   text
                 )}
               >

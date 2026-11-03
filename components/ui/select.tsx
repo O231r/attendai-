@@ -7,7 +7,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, children, ...props }, ref) => (
     <select
       ref={ref}
-      className={cn('input-glass h-11 py-0 font-bold text-slate-700', className)}
+      className={cn('field h-10 py-0 font-semibold text-ink', className)}
       {...props}
     >
       {children}

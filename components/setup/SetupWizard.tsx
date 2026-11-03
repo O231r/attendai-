@@ -303,7 +303,7 @@ export function SetupWizard({ company }: { company: Company }) {
                 id="emails"
                 dir="ltr"
                 rows={4}
-                className="input-glass resize-none ps-10"
+                className="field resize-none ps-10"
                 placeholder="sarah@company.sa, khalid@company.sa"
                 value={emails}
                 onChange={(e) => setEmails(e.target.value)}
