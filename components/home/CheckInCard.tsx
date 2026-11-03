@@ -147,6 +147,7 @@ export function CheckInCard({
             accuracy_m: 10,
             distance_m: 5,
             method: 'gps',
+            branch_id: branch?.id ?? null,
           });
         } else {
           const distance = haversineMeters(
@@ -165,6 +166,7 @@ export function CheckInCard({
             accuracy_m: position.accuracy,
             distance_m: Math.round(distance),
             method: 'gps',
+            branch_id: branch.id,
           });
         }
         refreshDemo();

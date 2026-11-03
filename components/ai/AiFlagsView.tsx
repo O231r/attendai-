@@ -26,6 +26,7 @@ import {
   setAiFeatureAction,
 } from '@/app/actions/ai';
 import { ReportSummaryPanel } from '@/components/ai/ReportSummaryPanel';
+import { LocationRiskPanel } from '@/components/ai/LocationRiskPanel';
 import { useRouter } from '@/lib/navigation';
 import { AI_FEATURE_CODES } from '@/lib/ai/rules';
 import type { AiFeatureCode, AiFlagStatus, AiSeverity } from '@/lib/ai/rules';
@@ -174,6 +175,8 @@ export function AiFlagsView({
       </Card>
 
       <ReportSummaryPanel mode={mode} settings={settings} />
+
+      {mode === 'live' ? <LocationRiskPanel settings={settings} /> : null}
 
       {flags.length === 0 ? (
         <EmptyState

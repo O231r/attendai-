@@ -1005,6 +1005,16 @@
       "numbers_rejected": "The AI answer used numbers that are not in this report. It was retried once, then replaced by the local summary and logged.",
       "disabled": "Report summaries are switched off for this company.",
       "no_data": "There is nothing to summarise for this period."
+    },
+    "location": {
+      "title": "Location risk sweep",
+      "hint": "Re-reads the last two weeks of check-ins with the same rules Local Mode applies at the tap: travel that cannot be covered in the time, the same point repeated for days, a check-in pinned to the edge of the geofence, an accuracy that is too weak to believe. It queues flags for a person to review and changes no attendance record.",
+      "run": "Check recent check-ins",
+      "running": "Checking…",
+      "disabled": "Location risk (F2) is switched off for this company.",
+      "result": "{scored} check-ins scored, {flagged} queued for review.",
+      "toast": "{scored} scored, {flagged} queued.",
+      "failed": "The sweep did not run."
     }
   }
 }

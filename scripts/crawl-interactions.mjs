@@ -88,6 +88,48 @@ async function employeeFlow(browser) {
     await page
       .getByRole('button', { name: /^Check out$/i })
       .waitFor({ timeout: 8000 });
+
+    // F2 scored that check-in in this browser (spec §0.1.5). A normal
+    // arrival at the branch is logged and stays out of the queue — the
+    // manager's review list is only for numbers that do not add up.
+    const scored = await page.evaluate(() => {
+      const state = JSON.parse(
+        globalThis.localStorage.getItem('attendai.demo.v1') ?? 'null'
+      );
+      const audits = (state?.ai_audit_log ?? []).filter(
+        (row) => row.feature_code === 'F2'
+      );
+      // The demo ships an example F2 flag for this same employee, so the
+      // finding this check-in made is the one naming its own log.
+      const mine = (state?.attendance ?? []).filter(
+        (row) => row.employee_id === state?.profile?.id
+      );
+      const newest = mine.reduce(
+        (best, row) => (best && best.work_date >= row.work_date ? best : row),
+        null
+      );
+      return {
+        logged: audits.length,
+        latest: audits[0]?.output_summary ?? '',
+        logId: newest?.id ?? '',
+        queued: (state?.ai_flags ?? []).filter(
+          (flag) =>
+            (flag.evidence_json?.attendance_log_id ?? '') === newest?.id
+        ).length,
+      };
+    });
+    if (scored.logged === 0) {
+      throw new Error('the check-in was not scored for location risk');
+    }
+    if (!/low/.test(scored.latest)) {
+      throw new Error(`a normal check-in scored: ${scored.latest}`);
+    }
+    if (!scored.logId) {
+      throw new Error(`today's check-in not found in the local store`);
+    }
+    if (scored.queued > 0) {
+      throw new Error('a normal check-in queued a review flag');
+    }
   });
 
   await check('employee: start break', async () => {
@@ -466,6 +508,9 @@ async function managerFlow(browser) {
 
   await check('manager: reviews an AI flag and toggles a feature', async () => {
     await page.goto(`${BASE}/en/ai`, { waitUntil: 'networkidle' });
+    // F2 findings land here with the numbers that produced them, so the
+    // review does not need the attendance screen opened.
+    await waitForText(page, /same coordinates were used/i, 10000);
     const row = page
       .getByRole('listitem')
       .filter({ hasText: 'Anomaly detection' });
@@ -991,8 +1036,12 @@ async function managerFlow(browser) {
 
   await check('manager: logout returns to login', async () => {
     await page.getByRole('button', { name: 'Log out' }).first().click();
-    await page.waitForTimeout(1800);
-    if (!/login/.test(page.url())) {
+    try {
+      // Wait for the redirect instead of guessing how long it takes:
+      // a dev server still compiling a route can pass a fixed sleep
+      // on one run and fail it on the next.
+      await page.waitForURL(/login/, { timeout: 15000 });
+    } catch {
       throw new Error(`expected to land on login, got ${page.url()}`);
     }
   });

@@ -11,9 +11,11 @@ import { revalidatePath } from 'next/cache';
 import { createServer } from '@/lib/supabase/server';
 import {
   getCompany,
+  getCompanyAiFlags,
   getCompanyAiSettings,
   getCompanyAttendanceRange,
   getCompanyBreaksRange,
+  getCompanyBranches,
   getCompanyContracts,
   getCompanyEmployees,
   getCompanyLeaves,
@@ -49,6 +51,7 @@ import {
   generateContractExtraction,
   lowConfidenceFields,
 } from '@/lib/ai/contract-extraction';
+import { planLocationRiskSweep } from '@/lib/ai/location-risk';
 
 const REVIEW_STATUSES: AiFlagStatus[] = ['reviewed', 'dismissed', 'confirmed'];
 
@@ -221,6 +224,61 @@ export async function reportSummaryAction(input: {
   revalidatePath('/ai');
 
   return { summary: result.summary, note: result.note };
+}
+
+/**
+ * Live Mode F2 (AI Features Spec F2).
+ *
+ * An employee's own session can neither read the company thresholds nor
+ * write the review queue — both are manager-only under RLS — so Live
+ * Mode scores on demand instead of at the tap: the same rules Local
+ * Mode applies to a check-in run here over the stored check-ins of the
+ * last `days` days, and only what a person should look at is queued.
+ * No attendance record is created or changed.
+ */
+export async function assessLocationRiskAction(days = 14): Promise<{
+  scored: number;
+  flagged: number;
+}> {
+  const window = Math.min(Math.max(Math.round(days) || 14, 1), 90);
+  const profile = await getMyProfile();
+  if (!profile?.company_id || !isManagerRole(profile.role)) {
+    throw new Error('forbidden');
+  }
+
+  const settings = await getCompanyAiSettings(profile.company_id);
+  if (!aiFeatureEnabled(settings, 'F2')) return { scored: 0, flagged: 0 };
+
+  const today = todayInZone();
+  const from = daysBefore(today, window - 1);
+  const [branches, logs, flags] = await Promise.all([
+    getCompanyBranches(profile.company_id),
+    getCompanyAttendanceRange(profile.company_id, from, today),
+    getCompanyAiFlags(profile.company_id),
+  ]);
+
+  const plan = planLocationRiskSweep({
+    companyId: profile.company_id,
+    logs,
+    branches,
+    settings,
+    existingFlags: flags,
+    idFor: () => crypto.randomUUID(),
+    nowIso: new Date().toISOString(),
+  });
+
+  const supabase = await createServer();
+  if (plan.audits.length > 0) {
+    const { error } = await supabase.from('ai_audit_log').insert(plan.audits);
+    if (error) throw new Error(error.message);
+  }
+  if (plan.flags.length > 0) {
+    const { error } = await supabase.from('ai_flags').insert(plan.flags);
+    if (error) throw new Error(error.message);
+  }
+  revalidatePath('/ai');
+
+  return { scored: plan.scored, flagged: plan.flags.length };
 }
 
 /**

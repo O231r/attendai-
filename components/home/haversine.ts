@@ -1,9 +1,11 @@
-'use client';
-
 /**
  * Haversine distance (client-side display copy of the
  * server-side SQL function — the server always
  * re-validates, FR-2.4).
+ *
+ * No 'use client' directive: this is a pure function, and the F2 risk
+ * rules import it from a server action, where a client reference would
+ * have no body.
  */
 export function haversineMeters(
   lat1: number,

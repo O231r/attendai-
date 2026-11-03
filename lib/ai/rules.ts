@@ -31,6 +31,7 @@ const DEFAULT_THRESHOLDS: Record<AiFeatureCode, AiThresholds> = {
     speed_limit_kmh: 140,
     identical_coord_days: 5,
     edge_distance_m: 15,
+    accuracy_suspect_m: 50,
     risk_threshold: 60,
   },
   F3: {

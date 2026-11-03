@@ -21,6 +21,7 @@ import {
   reviewAiFlag,
 } from '@/lib/ai/rules';
 import { buildAiAuditEntry } from '@/lib/ai/audit';
+import { LOCATION_RISK_FLAG_TYPE } from '@/lib/ai/location-risk';
 import {
   buildChartOfAccounts,
   payrollAccrual,
@@ -87,10 +88,30 @@ export interface DemoState {
 const AR = 'ar';
 
 /** Bump when a seed change makes older demo data misleading. */
-export const DEMO_SEED_VERSION = 3;
+export const DEMO_SEED_VERSION = 4;
 
 function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
+}
+
+/**
+ * A past check-in position: the head office, nudged by a believable
+ * amount. Real positioning drifts by tens of metres between days, and
+ * F2 reads a point repeated to the metre as the signature of a pinned
+ * location — so the seed must not look like that, or every demo
+ * check-in would be queued for review.
+ */
+function driftedBranchPosition(dayNumber: number, employeeIndex: number) {
+  const drift_m = 20 + (((employeeIndex * 7 + dayNumber * 11) % 9) * 5);
+  const signed = (employeeIndex + dayNumber) % 2 === 0 ? drift_m : -drift_m;
+  const perLatDegree = 1 / 111_320;
+  const perLngDegree =
+    1 / (111_320 * Math.cos((24.7136 * Math.PI) / 180));
+  return {
+    lat: Number((24.7136 + signed * perLatDegree).toFixed(6)),
+    lng: Number((46.6753 + signed * perLngDegree).toFixed(6)),
+    distance_m: drift_m,
+  };
 }
 
 function atHourToday(h: number, minute = 0): string {
@@ -402,6 +423,7 @@ export function buildDemoSeed(role: DemoRole): DemoState {
 
       const late = ((offset + index) % 9 + 9) % 9 === 0;
       const overtime = ((offset + index) % 7 + 7) % 7 === 0;
+      const position = driftedBranchPosition(Math.abs(offset), index);
 
       attendance.push({
         id: demoId(),
@@ -413,10 +435,10 @@ export function buildDemoSeed(role: DemoRole): DemoState {
         ).toISOString(),
         check_out_at: new Date(`${date}T17:00:00`).toISOString(),
         method: 'gps',
-        lat: 24.7136,
-        lng: 46.6753,
+        lat: position.lat,
+        lng: position.lng,
         accuracy_m: 12,
-        distance_m: 15,
+        distance_m: position.distance_m,
         status: late ? 'late' : 'present',
         late_minutes: late ? 25 : 0,
         // A weekly longer day gives the overtime report something
@@ -677,10 +699,24 @@ export function buildDemoSeed(role: DemoRole): DemoState {
       companyId,
       employeeId: employees[1].id,
       feature: 'F2',
-      flagType: 'identical_coordinates',
+      flagType: LOCATION_RISK_FLAG_TYPE,
       severity: 'medium',
-      reasonText: 'The same coordinates were used for 5 days in a row.',
-      evidence: { identical_days: 5, accuracy_m: 12 },
+      reasonText:
+        'The same coordinates were used on 5 days in a row, closest 0 m apart.',
+      evidence: {
+        score: 30,
+        level: 'medium',
+        work_date: dateInputFromNow(-3),
+        signals: [
+          {
+            code: 'repeated_coordinates',
+            weight: 30,
+            identical_days: 5,
+            required_days: 5,
+            closest_m: 0,
+          },
+        ],
+      },
       nowIso: hoursAgo(20),
     }),
     buildAiFlag({

@@ -11,12 +11,19 @@ import type {
   Shift,
 } from '@/lib/supabase/types';
 import {
+  aiFeatureEnabled,
   defaultAiSettings,
   reviewAiFlag,
   type AiFeatureCode,
   type AiFlagStatus,
 } from '@/lib/ai/rules';
 import { trimAuditLog } from '@/lib/ai/audit';
+import {
+  buildLocationRiskAudit,
+  buildLocationRiskFlag,
+  f2TargetsFor,
+  locationRisk,
+} from '@/lib/ai/location-risk';
 import {
   payrollAccrual,
   payrollPayment,
@@ -412,12 +419,105 @@ function notifyLocalEmployee(
 // Demo write actions (local-only — never touch Supabase, Section 6)
 // ---------------------------------------------------------------------------
 
+/**
+ * F2 — score the position a check-in claims and queue it for a human
+ * when the numbers do not add up. This never rejects a check-in and
+ * never edits the log: a low score stays silent, anything above it
+ * becomes an `ai_flags` row a manager reviews (spec §0.1.1), and every
+ * scoring pass is audited (§0.1.5).
+ */
+function flagLocationRisk(
+  state: DemoState,
+  log: DemoState['attendance'][number],
+  branchId: string | null,
+  mockLocation: boolean | null
+): void {
+  if (!log.check_in_at) return;
+  if (!aiFeatureEnabled(state.ai_settings, 'F2')) return;
+
+  const branch =
+    (branchId ? state.branches.find((b) => b.id === branchId) : null) ??
+    state.branches[0] ??
+    null;
+
+  const history = state.attendance
+    .filter(
+      (a) =>
+        a.employee_id === log.employee_id &&
+        a.work_date !== log.work_date &&
+        a.check_in_at
+    )
+    .sort((a, b) => b.work_date.localeCompare(a.work_date));
+
+  const risk = locationRisk(
+    {
+      current: {
+        lat: Number(log.lat ?? 0),
+        lng: Number(log.lng ?? 0),
+        accuracy_m: Number(log.accuracy_m ?? 0),
+        at: log.check_in_at,
+        distance_m: Number(log.distance_m ?? 0),
+        mock_location: mockLocation,
+      },
+      geofence: branch
+        ? {
+            lat: Number(branch.lat),
+            lng: Number(branch.lng),
+            radius_m: Number(branch.radius_m),
+          }
+        : null,
+      previous: history[0] ?? null,
+      history,
+    },
+    f2TargetsFor(state.ai_settings)
+  );
+
+  state.ai_audit_log = trimAuditLog([
+    buildLocationRiskAudit({
+      id: demoId(),
+      companyId: state.company.id,
+      employeeId: log.employee_id,
+      role: state.role,
+      risk,
+      log,
+    }),
+    ...state.ai_audit_log,
+  ]);
+
+  if (risk.level === 'low') return;
+
+  state.ai_flags = [
+    buildLocationRiskFlag({
+      id: demoId(),
+      companyId: state.company.id,
+      employeeId: log.employee_id,
+      risk,
+      log,
+    }),
+    ...state.ai_flags,
+  ];
+
+  if (risk.level === 'high' && state.role === 'employee') {
+    // The employee sees the review state on their own home screen; the
+    // manager's queue is the flag itself.
+    notifyLocalEmployee(state, log.employee_id, {
+      kind: 'attendance',
+      title: 'Check-in pending verification',
+      body: `Your check-in for ${log.work_date} needs a quick look from your manager. Nothing was changed.`,
+      dedupeKey: `location-risk:${log.id}`,
+    });
+  }
+}
+
 export function demoCheckIn(entry: {
   lat: number;
   lng: number;
   accuracy_m: number;
   distance_m: number;
   method: 'gps' | 'qr' | 'biometric' | 'manual';
+  branch_id?: string | null;
+  /** Only a native wrapper can know this; a browser cannot (see F2). */
+  mock_location?: boolean | null;
 }): DemoState {
   return updateDemo((state) => {
     const today = todayInZone();
@@ -445,6 +545,12 @@ export function demoCheckIn(entry: {
       notes: null,
     };
     state.attendance = [...state.attendance, log];
+    flagLocationRisk(
+      state,
+      log,
+      entry.branch_id ?? null,
+      entry.mock_location ?? null
+    );
     return state;
   });
 }

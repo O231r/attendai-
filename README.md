@@ -17,10 +17,11 @@ behind "Add branch", and the production smoke test (real
 service-worker registration) is green.
 The AI feature set (AI Features Spec, Phase 1 & 2) is
 building on top: the shared tables, the review queue
-screen, the provider seam and the F3 report summary are
+screen, the provider seam, the F3 report summary, the F4
+contract extraction and the F2 location risk score are
 in, and the features are switchable per company. Gates
 green:
-typecheck, ESLint, 376 unit tests (including 85 run
+typecheck, ESLint, 421 unit tests (including 90 run
 against a real Postgres engine), Section 8 orphan
 checks, i18n key + value-integrity check, production
 build, screen/locale crawls and interaction crawls in
@@ -130,6 +131,53 @@ saved row then feeds the existing 90/60/30/7-day renewal alerts.
   this build. The screen says so instead of pretending.
 - Every call is written to the AI audit log on `/ai`, in both
   modes. Switched off for the company (F4 on `/ai`) → no button.
+
+### Location risk (Manager workspace → check-in, and الذكاء الاصطناعي / AI)
+
+F2 answers one question: **is this check-in where it says it is?**
+It scores the position a check-in claims and queues what does not
+add up. It **never rejects a check-in and never edits an attendance
+record** — the output is a flag a person reviews (spec §0.1.1).
+
+The signals, in one rule file used by both modes
+(`lib/ai/location-risk.ts`):
+
+- **Impossible travel** — the distance from the previous check-in
+  over the hours between them, above the company's speed limit
+  (140 km/h by default). The reason names the kilometres, the
+  minutes and the implied speed.
+- **The same point, day after day** — five distinct days whose
+  coordinates land within 15 m of each other. Real positioning
+  drifts; a pinned location does not.
+- **On the edge of the fence** — under 15 m inside the branch
+  boundary, and only when the company has one branch, because the
+  log stores a distance but not which fence it was measured
+  against.
+- **An accuracy the company does not trust** — 50 m or worse by
+  default; worth only 10 points, so it never fills a queue alone.
+- **A mock location the device reported** — 65 points, enough on
+  its own.
+
+Under 30 the score is logged and stays silent; from 30 it becomes a
+flag; the company's F2 threshold (60 by default) decides what counts
+as high.
+
+- **Local Mode scores at the tap.** The demo check-in runs the rules
+  and writes the audit row, plus a flag when the numbers are off. A
+  high score also tells the employee their check-in needs a quick
+  look from their manager — nothing was changed.
+- **Live Mode scores when a manager asks.** An employee's session can
+  neither read the company thresholds nor write the review queue —
+  both are manager-only under RLS — so `/ai` has a **Location risk
+  sweep** that re-reads the last 14 days of check-ins with the same
+  rules. A check-in already in the queue is never queued again.
+- **What a browser cannot see, stated plainly:** iOS
+  `CoordinatesManager` and Android `isFromMockProvider` tell a
+  *native app* when the OS position is faked. A web page sees
+  neither, so the mock-location signal is only ever set by a native
+  wrapper that hands the flag over — on the web it stays unknown and
+  costs the employee nothing. A website also has no stable device
+  id, so this build does not claim to notice a new phone.
 
 ## Quick start — Local Mode (zero setup)
 

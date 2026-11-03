@@ -588,6 +588,46 @@ left open by the spec and are recorded here.
   summing payslips a second time, which is what keeps the two from ever
   drifting apart.
 
+68. **A location claim is scored, never refused.** F2 answers "is this
+  check-in where it says it is", and the only thing it is allowed to
+  produce is an `ai_flags` row plus an audit row — no new column on
+  `attendance_logs`, no change to a check-in’s status, and no rejection,
+  because the spec keeps a human in the loop (§0.1.1). The score comes
+  from weighted, explainable signals in one pure file
+  (`lib/ai/location-risk.ts`): a trip that would need more than 140 km/h,
+  the same point on five distinct days, a reading pinned to the edge of
+  the fence, an accuracy of 50 m or worse, and a mock location a native
+  wrapper reported (65 points, enough alone). Under 30 stays silent, the
+  company threshold decides "high".
+
+  Two things shaped the design. First, the honest limits: iOS
+  `CoordinatesManager` and Android `isFromMockProvider` tell a native app
+  when the OS position is faked and a web page sees neither, so
+  `mock_location` is null on the web and never costs an employee points;
+  and a website has no stable device id, so there is no "new device"
+  rule rather than a rule built on a guess. Second, RLS: `ai_flags`,
+  `ai_settings` and `ai_audit_log` are manager-only, so an employee’s own
+  session cannot read the thresholds or write the queue. Live Mode
+  therefore scores on a manager-triggered sweep over the stored logs,
+  and Local Mode scores at the moment of check-in — the same rules file,
+  two triggers, and a sweep that never queues an employee twice inside
+  its window.
+
+  Calibrating it found a bug in the demo, not in the rule: the seed
+  pinned every employee to the identical coordinate for six weeks, which
+  is exactly the signature of a pinned device, so an ordinary check-in
+  queued a medium flag on every tap. Real positioning drifts, so
+  `driftedBranchPosition` moves each seeded day 20–60 m off the branch
+  (`DEMO_SEED_VERSION` 4), and the interaction crawl now asserts that a
+  normal check-in is logged as low and queues nothing. The same pass
+  dropped the stray `use client` from `components/home/haversine.ts`
+  because the F2 sweep imports it from a server action, where a client
+  reference has no body. How to apply: an F-code feature that wants to
+  write during an employee’s own action needs a manager-side path
+  instead, because RLS will not bend for convenience — and a rule tuned
+  against real-looking sample data is the only way to catch a queue that
+  would fill itself.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
@@ -611,8 +651,8 @@ left open by the spec and are recorded here.
   and SW registration were all re-run against the real
   `next start` build. Only publishing to a host remains.
 - The AI feature set: the foundation (shared tables, review
-  queue, per-company switches, provider seam) and F3 report
-  summaries are built and tested, with the rule engine working
-  in Local Mode and the model only as polish. F1–F2 and F4–F8
-  land one at a time on top of them, and the sample company
-  ships with three flags so the queue is never empty.
+  queue, per-company switches, provider seam), F3 report summaries,
+  F4 contract extraction and F2 location risk are built and tested
+  with the rule engine working in Local Mode and the model only as
+  polish. F1 and F5–F8 land one at a time on top of them, and the
+  sample company ships with three flags so the queue is never empty.
