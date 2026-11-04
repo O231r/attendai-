@@ -1,7 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/lib/dates';
 import type { LiveStatus } from '@/lib/realtime/useLiveAttendance';
 
 export interface DashboardTilesData {
@@ -46,6 +47,7 @@ export function DashboardTiles({
   liveStatus?: LiveStatus;
 }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
 
   return (
     <div>
@@ -72,7 +74,7 @@ export function DashboardTiles({
                   alarm && value > 0 ? 'text-negative' : 'text-ink'
                 )}
               >
-                {value}
+                {formatNumber(value, locale)}
               </dd>
             </div>
           );
@@ -88,7 +90,7 @@ export function DashboardTiles({
                 ? 'bg-positive'
                 : liveStatus === 'connecting'
                   ? 'bg-note-ink'
-                  : 'bg-slate-300'
+                  : 'bg-line'
             )}
           />
           {t(`live.${liveStatus}`)}

@@ -31,7 +31,7 @@ import {
   type JournalEntry,
 } from '@/lib/accounting/ledger';
 import { monthEndOf, monthStartOf } from '@/lib/payroll/calculate';
-import { formatCurrency, formatDate, todayInZone } from '@/lib/dates';
+import { formatCurrency, formatDate, formatMonth, todayInZone } from '@/lib/dates';
 
 function accountName(account: Account, locale: string): string {
   return locale.startsWith('ar') ? account.name_ar : account.name_en;
@@ -91,7 +91,7 @@ export function PayrollLedger({
           >
             {monthsInRange(journal).map((value) => (
               <option key={value} value={value}>
-                {value}
+                {formatMonth(value, locale)}
               </option>
             ))}
           </Select>

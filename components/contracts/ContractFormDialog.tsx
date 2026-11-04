@@ -174,16 +174,16 @@ export function ContractFormDialog({
     >
       <form id="contract-form" onSubmit={onSubmit} className="space-y-4">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <span className="mb-1.5 block text-sm font-semibold text-ink">
             {t('employee')}
-            <span aria-hidden className="ms-1 text-red-500">
+            <span aria-hidden className="ms-1 text-negative">
               *
             </span>
           </span>
           <select
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
-            className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
           >
             <option value="">{t('chooseEmployee')}</option>
             {employees.map((emp) => (
@@ -195,7 +195,7 @@ export function ContractFormDialog({
         </label>
 
         <fieldset>
-          <legend className="mb-1.5 text-sm font-semibold text-slate-700">
+          <legend className="mb-1.5 text-sm font-semibold text-ink">
             {t('contractType')}
           </legend>
           <div className="grid grid-cols-2 gap-2">
@@ -208,23 +208,23 @@ export function ContractFormDialog({
                 className={`rounded-xl px-3 py-2.5 text-xs font-bold transition ${
                   type === value
                     ? 'bg-brand-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    : 'bg-raised text-ink hover:bg-line'
                 }`}
               >
                 {t(value)}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-xs leading-relaxed text-muted">
             {t(`typeDesc.${type}`)}
           </p>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
               {t('startDate')}
-              <span aria-hidden className="ms-1 text-red-500">
+              <span aria-hidden className="ms-1 text-negative">
                 *
               </span>
             </span>
@@ -236,10 +236,10 @@ export function ContractFormDialog({
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
               {t('endDate')}
               {type === 'fixed' ? (
-                <span aria-hidden className="ms-1 text-red-500">
+                <span aria-hidden className="ms-1 text-negative">
                   *
                 </span>
               ) : null}
@@ -255,7 +255,7 @@ export function ContractFormDialog({
 
         {type === 'fixed' ? (
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
               {t('probationDays')}
             </span>
             <Input
@@ -267,7 +267,7 @@ export function ContractFormDialog({
               dir="ltr"
             />
             {probationClamped ? (
-              <span className="mt-1 block text-[11px] font-semibold text-amber-600">
+              <span className="mt-1 block text-xs font-semibold text-note-ink">
                 {t('probationClamped', {
                   from: probation,
                   to: String(probationDays),
@@ -278,13 +278,13 @@ export function ContractFormDialog({
         ) : null}
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+          <span className="mb-1.5 block text-sm font-semibold text-ink">
             {t('status')}
           </span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as Contract['status'])}
-            className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
           >
             {(['active', 'expiring', 'expired', 'terminated'] as const).map(
               (s) => (

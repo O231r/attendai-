@@ -119,11 +119,11 @@ export function ContractsView({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-ink">
           {t('title')}
         </h1>
         <div className="flex items-center gap-3">
-          <p className="text-xs font-bold text-slate-500">
+          <p className="text-xs font-medium text-muted">
             {tc('showing', { shown: visible.length, total: contracts.length })}
           </p>
           {aiFeatureEnabled(aiSettings, 'F4') ? (
@@ -186,7 +186,7 @@ export function ContractsView({
         <EmptyState icon={SearchX} title={tc('noMatches')} />
       ) : (
         <Card className="p-0">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {visible.map(({ contract: c, employee, status }) => {
               const probationEnd = probationEndDate(c);
               const probationLeft =
@@ -211,11 +211,11 @@ export function ContractsView({
                       size="md"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-800">
+                      <p className="truncate text-sm font-bold text-ink">
                         {employee?.full_name ??
                           c.employee_id.slice(0, 8) + '…'}
                       </p>
-                      <p className="truncate text-[11px] font-semibold text-slate-500">
+                      <p className="truncate text-xs font-semibold text-muted">
                         {t(c.type)} · {t('startDate')}:{' '}
                         {formatDate(c.start_date, locale)}
                         {c.end_date
@@ -223,7 +223,7 @@ export function ContractsView({
                           : ''}
                       </p>
                       {probationLeft !== null && probationLeft >= 0 ? (
-                        <p className="truncate text-[11px] font-semibold text-slate-500">
+                        <p className="truncate text-xs font-semibold text-muted">
                           {t('probationEnds', {
                             date: formatDate(probationEnd, locale),
                             days: probationLeft,
@@ -242,7 +242,7 @@ export function ContractsView({
                       onClick={() => setEditingId(c.id)}
                       aria-label={t('editContract')}
                       title={t('editContract')}
-                      className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                      className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-ink"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>

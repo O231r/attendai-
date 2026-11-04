@@ -120,7 +120,7 @@ const TINTS = [
   'bg-[#eee7dc] text-[#5c4a33]',
   'bg-[#e7e9f2] text-[#3f4463]',
   'bg-[#efe6ea] text-[#5d3f4c]',
-  'bg-slate-200 text-slate-700',
+  'bg-line text-ink',
 ];
 
 export function avatarTint(seed: string): string {

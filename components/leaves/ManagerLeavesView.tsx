@@ -38,7 +38,7 @@ import { decideLeave } from '@/app/actions/leaves';
 import { useDemo } from '@/lib/demo/context';
 import { demoDecideLeave } from '@/lib/demo/store';
 import { LeaveCalendar } from '@/components/leaves/LeaveCalendar';
-import { formatDate } from '@/lib/dates';
+import { formatDate, formatNumber } from '@/lib/dates';
 import type { Employee, LeaveRequest } from '@/lib/supabase/types';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -164,18 +164,18 @@ export function ManagerLeavesView({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-ink">
           {t('title')}
         </h1>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-2xl border border-slate-200 bg-white p-1">
+          <div className="flex rounded-2xl border border-line bg-surface p-1">
             <button
               type="button"
               onClick={() => setView('list')}
               className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'list'
                   ? 'bg-brand-600 text-white'
-                  : 'text-slate-500 hover:bg-slate-50'
+                  : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'list'}
             >
@@ -188,7 +188,7 @@ export function ManagerLeavesView({
               className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'calendar'
                   ? 'bg-brand-600 text-white'
-                  : 'text-slate-500 hover:bg-slate-50'
+                  : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'calendar'}
             >
@@ -196,7 +196,7 @@ export function ManagerLeavesView({
               {t('calendar')}
             </button>
           </div>
-          <p className="text-xs font-bold text-slate-500">
+          <p className="text-xs font-medium text-muted">
             {tc('showing', { shown: visible.length, total: leaves.length })}
           </p>
         </div>
@@ -259,9 +259,9 @@ export function ManagerLeavesView({
 
       {pending.length > 0 ? (
         <div className="space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-600">
-            <Hourglass className="h-4 w-4 text-amber-500" />
-            {td('pendingLeaves')} ({pending.length})
+          <h2 className="flex items-center gap-2 text-sm font-bold text-muted">
+            <Hourglass className="h-4 w-4 text-note-ink" />
+            {td('pendingLeaves')} ({formatNumber(pending.length, locale)})
           </h2>
           {pending.map((leave) => {
             const employee = empById.get(leave.employee_id);
@@ -276,23 +276,23 @@ export function ManagerLeavesView({
                       size="sm"
                     />
                     <div>
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-bold text-ink">
                         {nameFor(leave)}
                       </p>
-                      <p className="text-xs text-slate-500">
-                        {formatDate(leave.start_date, locale)} →{' '}
+                      <p className="text-xs text-muted">
+                        {formatDate(leave.start_date, locale)} –{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
-                        {t(TYPE_LABEL[leave.type] ?? 'other')} · {leave.days}{' '}
-                        {t('days')}
+                      <p className="mt-0.5 text-xs font-semibold text-muted">
+                        {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
+                        {t('daysCount', { count: leave.days })}
                       </p>
                     </div>
                   </div>
                   <Badge variant="warning">{t('pending')}</Badge>
                 </div>
                 {leave.reason ? (
-                  <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <p className="mt-2 rounded-xl bg-raised px-3 py-2 text-xs text-muted">
                     {leave.reason}
                   </p>
                 ) : null}
@@ -334,7 +334,7 @@ export function ManagerLeavesView({
           <CardHeader className="p-5 pb-3">
             <CardTitle>{t('title')}</CardTitle>
           </CardHeader>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {decided.map((leave) => {
               const employee = empById.get(leave.employee_id);
               return (
@@ -350,16 +350,16 @@ export function ManagerLeavesView({
                       size="sm"
                     />
                     <div>
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-bold text-ink">
                         {nameFor(leave)}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        {formatDate(leave.start_date, locale)} →{' '}
+                      <p className="text-xs font-semibold text-muted">
+                        {formatDate(leave.start_date, locale)} –{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        {t(TYPE_LABEL[leave.type] ?? 'other')} · {leave.days}{' '}
-                        {t('days')}
+                      <p className="text-xs font-semibold text-muted">
+                        {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
+                        {t('daysCount', { count: leave.days })}
                         {leave.decision_note
                           ? ` · ${leave.decision_note}`
                           : ''}

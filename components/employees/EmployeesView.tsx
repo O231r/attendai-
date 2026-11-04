@@ -9,7 +9,7 @@
  * go hunting through separate screens.
  */
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { MoreHorizontal, SearchX, UserPlus, UsersRound } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ import {
 } from '@/components/shared/FilterControls';
 import { EmployeeFormDialog } from '@/components/employees/EmployeeFormDialog';
 import { EmployeeProfileDialog } from '@/components/employees/EmployeeProfileDialog';
+import { formatNumber } from '@/lib/dates';
 import { useDemo } from '@/lib/demo/context';
 import type { Employee } from '@/lib/supabase/types';
 
@@ -45,6 +46,7 @@ export function EmployeesView({
 }) {
   const t = useTranslations('employees');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const { demo } = useDemo();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -131,12 +133,12 @@ export function EmployeesView({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-ink">
           {t('title')}
         </h1>
         <div className="flex items-center gap-3">
-          <p className="text-xs font-bold text-slate-500">
-            {list.length} {t('countSuffix')}
+          <p className="text-xs font-medium text-muted">
+            {formatNumber(list.length, locale)} {t('countSuffix')}
           </p>
           {canManage ? (
             <Button onClick={() => setAdding(true)}>
@@ -164,7 +166,7 @@ export function EmployeesView({
                   className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     statusFilter === s
                       ? 'bg-brand-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-raised text-ink hover:bg-line'
                   }`}
                 >
                   {s === 'all' ? tc('allStatuses') : t(s)}
@@ -219,7 +221,7 @@ export function EmployeesView({
               <option value="hireOldest">{tc('sortOldest')}</option>
             </Select>
           </FilterField>
-          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
+          <p className="ms-auto pb-2 text-xs font-semibold text-muted">
             {tc('showing', {
               shown: filtered.length,
               total: list.length,
@@ -235,7 +237,7 @@ export function EmployeesView({
         />
       ) : (
         <Card className="p-0">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {filtered.map((e) => (
               <li
                 key={e.id}
@@ -249,14 +251,14 @@ export function EmployeesView({
                     size="md"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-800">
+                    <p className="truncate text-sm font-bold text-ink">
                       {e.full_name ?? '—'}
                     </p>
-                    <p className="truncate text-[11px] font-semibold text-slate-500">
+                    <p className="truncate text-xs font-semibold text-muted">
                       {e.position ?? '—'} · {e.department ?? '—'}
                     </p>
                     <p
-                      className="truncate text-[11px] font-semibold text-slate-500"
+                      className="truncate text-xs font-semibold text-muted"
                       dir="ltr"
                     >
                       {e.email ?? ''}
@@ -283,7 +285,7 @@ export function EmployeesView({
                     onClick={() => setOpenId(e.id)}
                     aria-label={t('viewProfile')}
                     title={t('viewProfile')}
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-ink"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </button>

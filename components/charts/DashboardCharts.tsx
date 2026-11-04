@@ -13,10 +13,11 @@
  * All three share one visual language so the dashboard reads as
  * a set, not three unrelated widgets.
  */
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Clock, Flame, TrendingUp } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { formatNumber } from '@/lib/dates';
 
 export interface TrendPoint {
   /** ISO date — unique identity for the bar. */
@@ -127,6 +128,7 @@ function StackedBars({
   presentColor: string;
   absentColor: string;
 }) {
+  const locale = useLocale();
   const max = Math.max(
     1,
     ...data.map((d) => d.present + d.absent)
@@ -142,8 +144,8 @@ function StackedBars({
               key={d.date}
               className="flex min-w-9 flex-1 flex-col items-center gap-1"
             >
-              <span className="text-[11px] font-bold tabular-nums text-slate-500">
-                {total || ''}
+              <span className="text-xs font-bold tabular-nums text-muted">
+                {total ? formatNumber(total, locale) : ''}
               </span>
               <div
                 className="flex w-full flex-col-reverse justify-end overflow-hidden rounded-md"
@@ -162,7 +164,7 @@ function StackedBars({
                   />
                 ) : null}
               </div>
-              <span className="w-full truncate text-center text-[11px] font-semibold text-slate-500">
+              <span className="w-full truncate text-center text-xs font-semibold text-muted">
                 {d.label}
               </span>
             </div>
@@ -189,6 +191,7 @@ function RankedBars({
   colorClass: string;
   emptyTitle: string;
 }) {
+  const locale = useLocale();
   const sorted = [...rows]
     .filter((r) => r.value > 0)
     .sort((a, b) => b.value - a.value)
@@ -204,7 +207,7 @@ function RankedBars({
       {sorted.map((r) => (
         <div key={r.key} className="flex items-center gap-3">
           <span
-            className="w-20 shrink-0 truncate text-xs font-semibold text-slate-600"
+            className="w-20 shrink-0 truncate text-xs font-semibold text-muted"
             title={r.label}
           >
             {r.label}
@@ -215,8 +218,8 @@ function RankedBars({
               style={{ width: `${Math.max((r.value / max) * 100, 3)}%` }}
             />
           </div>
-          <span className="w-16 shrink-0 text-end text-[11px] font-bold tabular-nums text-slate-500">
-            {formatValue(r.value, unit)}
+          <span className="w-16 shrink-0 text-end text-xs font-bold tabular-nums text-muted">
+            {formatValue(r.value, unit, locale)}
           </span>
         </div>
       ))}
@@ -226,14 +229,14 @@ function RankedBars({
 
 function Swatch({ className, label }: { className: string; label: string }) {
   return (
-    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
       <span className={`h-2.5 w-2.5 rounded ${className}`} />
       {label}
     </span>
   );
 }
 
-function formatValue(value: number, unit: string): string {
+function formatValue(value: number, unit: string, locale: string): string {
   const n = Number.isInteger(value) ? value : Math.round(value * 10) / 10;
-  return `${n} ${unit}`;
+  return `${formatNumber(n, locale)} ${unit}`;
 }

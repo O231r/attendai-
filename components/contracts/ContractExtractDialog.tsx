@@ -340,7 +340,7 @@ export function ContractExtractDialog({
       }
     >
       {!enabled ? (
-        <p className="text-sm font-semibold text-slate-500">
+        <p className="text-sm font-semibold text-muted">
           {t('extract.disabled')}
         </p>
       ) : reviewing ? (
@@ -355,7 +355,7 @@ export function ContractExtractDialog({
               </Badge>
             ) : null}
             {note && RENDERABLE_NOTES.includes(note) ? (
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-muted">
                 {t(`extract.notes.${note}`)}
               </span>
             ) : null}
@@ -372,7 +372,7 @@ export function ContractExtractDialog({
                 onChange={(e) =>
                   setDraft({ ...draft, type: e.target.value as Draft['type'] })
                 }
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
               >
                 <option value="fixed">{t('fixed')}</option>
                 <option value="indefinite">{t('indefinite')}</option>
@@ -421,7 +421,7 @@ export function ContractExtractDialog({
             </Field>
           </div>
 
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-muted">
             {t('extract.extraTermsNote')}
           </p>
 
@@ -475,7 +475,7 @@ export function ContractExtractDialog({
               rows={2}
               value={draft.renewal}
               onChange={(e) => setDraft({ ...draft, renewal: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface p-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
             />
           </Field>
 
@@ -488,23 +488,23 @@ export function ContractExtractDialog({
               rows={2}
               value={draft.termination}
               onChange={(e) => setDraft({ ...draft, termination: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface p-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
             />
           </Field>
         </div>
       ) : (
         <div className="space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
               {t('employee')}
-              <span aria-hidden className="ms-1 text-red-500">
+              <span aria-hidden className="ms-1 text-negative">
                 *
               </span>
             </span>
             <select
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
             >
               <option value="">{t('chooseEmployee')}</option>
               {employees.map((emp) => (
@@ -516,7 +516,7 @@ export function ContractExtractDialog({
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+            <span className="mb-1.5 block text-sm font-semibold text-ink">
               {t('extract.document')}
             </span>
             <textarea
@@ -525,7 +525,7 @@ export function ContractExtractDialog({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t('extract.documentPlaceholder')}
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 focus:border-brand-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink focus:border-brand-500 focus:outline-none"
             />
           </label>
 
@@ -542,22 +542,22 @@ export function ContractExtractDialog({
               }}
             />
             <label htmlFor="contract-file">
-              <span className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-slate-100 px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-200">
+              <span className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-raised px-4 text-xs font-bold text-ink transition hover:bg-line">
                 {t('extract.fileButton')}
               </span>
             </label>
             {text.length > 0 ? (
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-muted">
                 {t('extract.chars', { count: text.length })}
               </span>
             ) : null}
           </div>
 
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-muted">
             {t('extract.scanHint')}
           </p>
           {note === 'no_text' ? (
-            <p className="text-xs font-bold text-amber-600">
+            <p className="text-xs font-bold text-note-ink">
               {t('extract.notes.no_text')}
             </p>
           ) : null}
@@ -584,15 +584,15 @@ function Field({
   if (hidden) return null;
   return (
     <label className="block">
-      <span className="mb-1.5 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
+      <span className="mb-1.5 flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
         {label}
         {weak ? <Badge variant="warning">{t('extract.check')}</Badge> : null}
       </span>
       {children}
       {quote ? (
-        <span className="mt-1 block text-[11px] leading-relaxed text-slate-500">
+        <span className="mt-1 block text-xs leading-relaxed text-muted">
           {t('extract.fromDocument')}:{' '}
-          <span className="font-semibold text-slate-600">{quote}</span>
+          <span className="font-semibold text-muted">{quote}</span>
         </span>
       ) : null}
     </label>

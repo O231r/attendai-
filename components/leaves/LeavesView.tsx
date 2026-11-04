@@ -169,7 +169,7 @@ export function LeavesView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-2xl font-bold text-ink">
         {t('title')}
       </h1>
 
@@ -201,11 +201,13 @@ export function LeavesView({
             </div>
             <div className="space-y-1.5">
               <Label>{t('balance')}</Label>
-              <div className="field flex flex-col items-start justify-center text-sm font-bold text-slate-700">
+              <div className="field flex flex-col items-start justify-center text-sm font-bold text-ink">
                 <span>
-                  {effectiveBalance != null ? effectiveBalance : '—'} {t('days')}
+                  {effectiveBalance != null
+                    ? t('daysCount', { count: effectiveBalance })
+                    : '—'}
                 </span>
-                <span className="text-[10px] font-medium text-slate-500">
+                <span className="text-xs font-medium text-muted">
                   {t('entitlementThisYear', { days: entitlement })}
                 </span>
               </div>
@@ -237,7 +239,7 @@ export function LeavesView({
           <div className="space-y-1.5">
             <Label htmlFor="reason">
               {t('reason')}{' '}
-              <span className="font-normal text-slate-500">
+              <span className="font-normal text-muted">
                 ({tc('optional')})
               </span>
             </Label>
@@ -248,8 +250,8 @@ export function LeavesView({
             />
           </div>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-bold text-slate-500">
-              {t('days')}: {days}
+            <p className="text-xs font-medium text-muted">
+              {t('daysCount', { count: days })}
             </p>
             <Button type="submit" disabled={busy}>
               <Send className="h-4 w-4" />
@@ -257,7 +259,7 @@ export function LeavesView({
             </Button>
           </div>
           {type === 'sick' && (
-            <div className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs text-amber-800">
+            <div className="flex items-start gap-2 rounded-2xl bg-note-bg p-3 text-xs text-note-ink">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 {t('sickPreview', {
@@ -271,7 +273,7 @@ export function LeavesView({
               </span>
             </div>
           )}
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <Info className="mt-0.5 h-3 w-3 shrink-0" />
             {t('lawDisclaimer')}
           </p>
@@ -282,23 +284,23 @@ export function LeavesView({
         <EmptyState icon={CalendarClock} title={t('noLeaves')} />
       ) : (
         <Card className="p-0">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {leaves.map((leave) => (
               <li
                 key={leave.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    {formatDate(leave.start_date, locale)} →{' '}
+                  <p className="text-sm font-bold text-ink">
+                    {formatDate(leave.start_date, locale)} –{' '}
                     {formatDate(leave.end_date, locale)}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-500">
-                    {t(leave.type)} · {leave.days}{' '}
-                    {t('days')}
+                  <p className="text-xs font-semibold text-muted">
+                    {t(leave.type)} ·{' '}
+                    {t('daysCount', { count: leave.days })}
                   </p>
                   {leave.decision_note ? (
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted">
                       {leave.decision_note}
                     </p>
                   ) : null}

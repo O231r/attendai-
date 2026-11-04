@@ -85,10 +85,10 @@ export function AttendanceAdminView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-ink">
           {t('title')}
         </h1>
-        <p className="text-xs font-bold text-slate-500">
+        <p className="text-xs font-medium text-muted">
           {tc('showing', { shown: visible.length, total: logs.length })}
         </p>
       </div>
@@ -143,17 +143,17 @@ export function AttendanceAdminView({
           <CardHeader className="p-5 pb-3">
             <CardTitle>{t('history')}</CardTitle>
           </CardHeader>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {visible.map(({ log, employee }) => (
               <li
                 key={log.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <div>
-                  <p className="text-sm font-bold text-slate-800">
+                  <p className="text-sm font-bold text-ink">
                     {employee?.full_name ?? '—'}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-500">
+                  <p className="text-xs font-semibold text-muted">
                     {t('checkIn')}: {formatTime(log.check_in_at, locale)} ·{' '}
                     {t('checkOut')}: {formatTime(log.check_out_at, locale)}
                     {log.method ? ` · ${t(log.method)}` : ''}
@@ -161,7 +161,7 @@ export function AttendanceAdminView({
                 </div>
                 <div className="flex items-center gap-2">
                   {(log.late_minutes ?? 0) > 0 ? (
-                    <Badge variant="warning">+{log.late_minutes}m</Badge>
+                    <Badge variant="warning">{t('lateMinutes', { minutes: log.late_minutes ?? 0 })}</Badge>
                   ) : null}
                   <Badge
                     variant={
@@ -172,7 +172,7 @@ export function AttendanceAdminView({
                           : 'success'
                     }
                   >
-                    {log.status ?? 'present'}
+                    {t(log.status ?? 'present')}
                   </Badge>
                 </div>
               </li>

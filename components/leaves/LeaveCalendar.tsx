@@ -12,18 +12,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { formatNumber } from '@/lib/dates';
 import type { Employee, LeaveRequest } from '@/lib/supabase/types';
 
 const TYPE_COLOR: Record<string, string> = {
   annual: 'bg-brand-100 text-brand-800',
-  sick: 'bg-amber-100 text-amber-800',
-  unpaid: 'bg-slate-100 text-slate-700',
-  marriage: 'bg-emerald-100 text-emerald-800',
-  bereavement: 'bg-slate-100 text-slate-700',
-  maternity: 'bg-emerald-100 text-emerald-800',
+  sick: 'bg-note-bg text-note-ink',
+  unpaid: 'bg-raised text-ink',
+  marriage: 'bg-pos-bg text-pos-ink',
+  bereavement: 'bg-raised text-ink',
+  maternity: 'bg-pos-bg text-pos-ink',
   hajj: 'bg-cyan-100 text-cyan-800',
   exam: 'bg-violet-100 text-violet-800',
-  other: 'bg-slate-100 text-slate-700',
+  other: 'bg-raised text-ink',
 };
 
 function monthStartIso(date: Date): string {
@@ -85,8 +86,8 @@ export function LeaveCalendar({
     <Card className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-800">{t('calendar')}</h2>
-          <p className="text-xs text-slate-500">{t('calendarHint')}</p>
+          <h2 className="text-sm font-bold text-ink">{t('calendar')}</h2>
+          <p className="text-xs text-muted">{t('calendarHint')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -104,7 +105,7 @@ export function LeaveCalendar({
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           </Button>
-          <span className="min-w-36 text-center text-sm font-semibold text-slate-700">
+          <span className="min-w-36 text-center text-sm font-semibold text-ink">
             {monthLabel}
           </span>
           <Button
@@ -140,7 +141,7 @@ export function LeaveCalendar({
         {weekdayLabels.map((label) => (
           <div
             key={label}
-            className="pb-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-500"
+            className="pb-1 text-center text-xs font-semibold text-muted"
           >
             {label}
           </div>
@@ -155,39 +156,39 @@ export function LeaveCalendar({
               key={date}
               className={`min-h-20 rounded-xl border p-1.5 ${
                 inMonth
-                  ? 'border-slate-100 bg-white'
-                  : 'border-transparent bg-slate-50/60 opacity-50'
+                  ? 'border-rule bg-surface'
+                  : 'border-transparent bg-raised/60 opacity-50'
               }`}
             >
               <p
-                className={`text-[11px] font-bold ${
-                  inMonth ? 'text-slate-500' : 'text-slate-300'
+                className={`text-xs font-bold ${
+                  inMonth ? 'text-muted' : 'text-faint'
                 }`}
               >
-                {Number(date.slice(8, 10))}
+                {formatNumber(Number(date.slice(8, 10)), locale)}
               </p>
               <div className="mt-1 space-y-0.5">
                 {dayLeaves.slice(0, 2).map((leave) => (
                   <span
                     key={leave.id}
-                    className={`block truncate rounded-md px-1 py-0.5 text-[9px] font-semibold ${
+                    className={`block truncate rounded-md px-1 py-0.5 text-[11px] font-semibold ${
                       TYPE_COLOR[leave.type] ?? TYPE_COLOR.other
                     } ${
                       leave.status === 'pending'
-                        ? 'border border-dashed border-amber-400'
+                        ? 'border border-dashed border-note-line'
                         : ''
                     }`}
                     title={`${
                       employeeById.get(leave.employee_id)?.full_name ?? ''
-                    } — ${t(leave.type)} — ${leave.start_date} → ${leave.end_date}`}
+                    } — ${t(leave.type)} — ${leave.start_date} – ${leave.end_date}`}
                   >
                     {employeeById.get(leave.employee_id)?.full_name ??
                       t('employee')}
                   </span>
                 ))}
                 {dayLeaves.length > 2 && (
-                  <span className="block text-[9px] font-semibold text-slate-500">
-                    +{dayLeaves.length - 2}
+                  <span className="block text-[11px] font-semibold text-muted">
+                    {t('moreCount', { count: dayLeaves.length - 2 })}
                   </span>
                 )}
               </div>
@@ -196,7 +197,7 @@ export function LeaveCalendar({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <Badge variant="success">{t('approved')}</Badge>
         <Badge variant="warning">{t('pending')}</Badge>
         <span>{t('calendarLegend')}</span>

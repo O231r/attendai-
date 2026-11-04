@@ -224,7 +224,7 @@ export function EmployeeFormDialog({
         </div>
 
         <fieldset className="rounded-2xl border border-brand-100 bg-brand-50/50 p-4">
-          <legend className="px-1 text-xs font-bold uppercase tracking-wide text-brand-600">
+          <legend className="px-1 text-sm font-semibold text-brand-700">
             {t('access')}
           </legend>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -232,7 +232,7 @@ export function EmployeeFormDialog({
               <select
                 value={form.role}
                 onChange={(e) => set('role', e.target.value as Role)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
               >
                 {roles.map((r) => (
                   <option key={r} value={r}>
@@ -247,7 +247,7 @@ export function EmployeeFormDialog({
                 onChange={(e) =>
                   set('status', e.target.value as Form['status'])
                 }
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
               >
                 {(['active', 'inactive', 'terminated'] as const).map((s) => (
                   <option key={s} value={s}>
@@ -257,7 +257,7 @@ export function EmployeeFormDialog({
               </select>
             </Field>
           </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-3 text-xs leading-relaxed text-muted">
             {t(`roles.${form.role}Desc`)}
           </p>
         </fieldset>
@@ -281,10 +281,10 @@ function Field({
   // announced as nothing at all by a screen reader.
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+      <span className="mb-1.5 block text-sm font-semibold text-ink">
         {label}
         {required ? (
-          <span aria-hidden className="ms-1 text-red-500">
+          <span aria-hidden className="ms-1 text-negative">
             *
           </span>
         ) : null}

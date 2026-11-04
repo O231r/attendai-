@@ -60,7 +60,13 @@ import {
   weekDates,
   type PlannerPerson,
 } from '@/lib/shifts/rules';
-import { formatDate, formatMinutes, todayInZone, weekdayShort } from '@/lib/dates';
+import {
+  formatDate,
+  formatMinutes,
+  formatNumber,
+  todayInZone,
+  weekdayShort,
+} from '@/lib/dates';
 import type {
   Branch,
   Employee,
@@ -326,8 +332,8 @@ export function ManagerShiftsView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t('title')}</h1>
-          <p className="mt-1 text-sm text-slate-500">{t('plannerSubtitle')}</p>
+          <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('plannerSubtitle')}</p>
         </div>
         <Button type="button" onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
@@ -364,7 +370,7 @@ export function ManagerShiftsView({
               <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </Button>
           </div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <CalendarDays className="h-4 w-4 text-brand-500" />
             {formatWeekRange(weekStart, locale)}
           </div>
@@ -376,22 +382,23 @@ export function ManagerShiftsView({
               key={shift.id}
               draggable
               onDragStart={(event) => onDragStart(event, shift)}
-              className="group flex cursor-grab items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm active:cursor-grabbing"
+              className="group flex cursor-grab items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 shadow-sm active:cursor-grabbing"
               title={t('dragHint')}
             >
-              <GripVertical className="h-3.5 w-3.5 text-slate-300" />
+              <GripVertical className="h-3.5 w-3.5 text-faint" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-slate-800">
+                <p className="truncate text-xs font-bold text-ink">
                   {shift.name}
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  {shiftTimeLabel(shift)} · {formatMinutes(shiftDurationMinutes(shift), locale)}
+                <p className="text-xs text-muted">
+                  <bdi dir="ltr">{shiftTimeLabel(shift)}</bdi> ·{" "}
+                  {formatMinutes(shiftDurationMinutes(shift), locale)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void removeTemplate(shift)}
-                className="rounded-lg p-1 text-slate-300 opacity-70 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                className="rounded-lg p-1 text-faint opacity-70 transition hover:bg-neg-bg hover:text-negative group-hover:opacity-100"
                 aria-label={t('deleteShift')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -399,10 +406,10 @@ export function ManagerShiftsView({
             </div>
           ))}
           {shifts.length === 0 && (
-            <p className="text-sm text-slate-500">{t('noTemplates')}</p>
+            <p className="text-sm text-muted">{t('noTemplates')}</p>
           )}
         </div>
-        <p className="text-xs text-slate-500">{t('dragHint')}</p>
+        <p className="text-xs text-muted">{t('dragHint')}</p>
       </Card>
 
       <FilterBar>
@@ -450,8 +457,8 @@ export function ManagerShiftsView({
             <table className="w-full min-w-[980px] border-collapse text-sm">
               <caption className="sr-only">{t('plannerSubtitle')}</caption>
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80">
-                  <th className="sticky start-0 z-20 min-w-52 bg-slate-50 px-4 py-3 text-start text-xs font-bold uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-rule bg-raised/80">
+                  <th className="sticky start-0 z-20 min-w-52 bg-raised px-4 py-3 text-start text-xs font-semibold text-muted">
                     {t('employee')}
                   </th>
                   {dates.map((date) => {
@@ -459,21 +466,21 @@ export function ManagerShiftsView({
                     return (
                       <th
                         key={date}
-                        className={`min-w-32 px-2 py-3 text-center text-xs font-bold ${
+                        className={`min-w-32 px-2 py-3 text-center text-xs font-semibold ${
                           isWeekend(date, weekend)
-                            ? 'bg-slate-100/70 text-slate-500'
-                            : 'text-slate-500'
+                            ? 'bg-raised/70 text-muted'
+                            : 'text-muted'
                         }`}
                       >
                         <span className={isToday ? 'text-brand-700' : ''}>
                           {weekdayShort(date, locale)}
                         </span>
                         <span
-                          className={`mt-0.5 block text-[11px] font-medium ${
-                            isToday ? 'text-brand-600' : 'text-slate-500'
+                          className={`mt-0.5 block text-xs font-medium ${
+                            isToday ? 'text-brand-600' : 'text-muted'
                           }`}
                         >
-                          {Number(date.slice(8, 10))}
+                          {formatNumber(Number(date.slice(8, 10)), locale)}
                         </span>
                       </th>
                     );
@@ -482,8 +489,8 @@ export function ManagerShiftsView({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.employee.id} className="border-b border-slate-100">
-                    <td className="sticky start-0 z-10 bg-white px-4 py-3">
+                  <tr key={row.employee.id} className="border-b border-rule">
+                    <td className="sticky start-0 z-10 bg-surface px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <Avatar
                           name={nameOf(row)}
@@ -491,10 +498,10 @@ export function ManagerShiftsView({
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-800">
+                          <p className="truncate text-sm font-semibold text-ink">
                             {nameOf(row)}
                           </p>
-                          <p className="truncate text-[11px] text-slate-500">
+                          <p className="truncate text-xs text-muted">
                             {row.employee.position ?? row.employee.department ?? '—'}
                           </p>
                         </div>
@@ -516,7 +523,7 @@ export function ManagerShiftsView({
                         <td
                           key={date}
                           className={`p-1.5 align-top ${
-                            isWeekend(date, weekend) ? 'bg-slate-50/70' : ''
+                            isWeekend(date, weekend) ? 'bg-raised/70' : ''
                           }`}
                         >
                           <button
@@ -537,33 +544,33 @@ export function ManagerShiftsView({
                               dragOver === key
                                 ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-200'
                                 : leave
-                                  ? 'border-amber-200 bg-amber-50'
+                                  ? 'border-note-line bg-note-bg'
                                   : assignment
                                     ? 'border-brand-100 bg-brand-50/60 hover:border-brand-300'
-                                    : 'border-dashed border-slate-200 hover:border-brand-300 hover:bg-slate-50'
+                                    : 'border-dashed border-line hover:border-brand-300 hover:bg-raised'
                             } ${isToday ? 'ring-1 ring-brand-200' : ''}`}
                           >
                             {leave ? (
-                              <span className="flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                              <span className="flex items-center gap-1 text-xs font-semibold text-note-ink">
                                 <CalendarDays className="h-3.5 w-3.5" />
                                 {t('onLeave')}
                               </span>
                             ) : shift ? (
                               <span className="block space-y-1">
-                                <span className="block truncate text-[11px] font-bold text-brand-800">
+                                <span className="block truncate text-xs font-bold text-brand-800">
                                   {shift.name}
                                 </span>
-                                <span className="block text-[10px] text-brand-600">
-                                  {shiftTimeLabel(shift)}
+                                <span className="block text-xs text-brand-600">
+                                  <bdi dir="ltr">{shiftTimeLabel(shift)}</bdi>
                                 </span>
                                 {shiftDurationMinutes(shift) >= 0 && (
-                                  <span className="block text-[10px] text-slate-500">
+                                  <span className="block text-xs text-muted">
                                     {formatMinutes(shiftDurationMinutes(shift), locale)}
                                   </span>
                                 )}
                               </span>
                             ) : (
-                              <span className="flex min-h-12 items-center justify-center text-slate-300">
+                              <span className="flex min-h-12 items-center justify-center text-faint">
                                 <Plus className="h-4 w-4" />
                               </span>
                             )}
@@ -646,7 +653,7 @@ export function ManagerShiftsView({
               ))}
             </Select>
           </div>
-          <p className="text-xs text-slate-500">{t('conflictHint')}</p>
+          <p className="text-xs text-muted">{t('conflictHint')}</p>
         </form>
       </Dialog>
 
@@ -728,7 +735,7 @@ export function ManagerShiftsView({
               }
             />
           </div>
-          <p className="text-xs text-slate-500">{t('overnightHint')}</p>
+          <p className="text-xs text-muted">{t('overnightHint')}</p>
         </form>
       </Dialog>
     </div>

@@ -117,6 +117,8 @@ Each screen answers one question, and the biggest thing on it must be the answer
 - `<html dir>` is the mirror. Use logical utilities (`ps-`/`pe-`, `start-`/`end-`,
   `text-start`/`text-end`, `ms-`/`me-`); a physical `left-`/`right-` has to be justified.
 - Directional glyphs (`←`, `→`) never mirror: keep them out of JSX text and message strings. Point with layout, not arrows.
+- A number range (`08:00–17:00`, `90–180`) is two numbers around a neutral sign, so it reverses in RTL: render it inside `<bdi dir="ltr">`, or write it with Arabic-Indic digits, which hold their order.
+- One digit system per language. Arabic screens use Arabic-Indic numerals for every value — `formatNumber`/`formatMinutes`/`formatMonth` in JSX, `٩٠` rather than `90` in message strings. Two things stay Latin on purpose: identifiers (`F2`, `256×256`, file names, coordinates) and the 24-hour clock ranges in the planner and shift chips, which are compact tokens, not prose.
 - Every interactive element has a visible `:focus-visible` ring and an accessible name:
   its label, or `aria-label` when it shows only an icon.
 - One skip link to `#main`. Every text tier reaches 4.5:1 on the surface it sits on,

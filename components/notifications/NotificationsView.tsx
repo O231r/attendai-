@@ -45,7 +45,7 @@ import {
   markNotificationRead,
 } from '@/app/actions/notifications';
 import { NOTIFICATION_KINDS } from '@/lib/notifications/settings';
-import { formatDate, formatTime } from '@/lib/dates';
+import { formatDate, formatNumber, formatTime } from '@/lib/dates';
 import type { NotificationRow } from '@/lib/supabase/types';
 
 const KIND_ICON: Record<string, typeof Bell> = {
@@ -207,7 +207,7 @@ export function NotificationsView({
           <CardHeader className="border-b border-slate-100">
             <CardTitle>{t('title')}</CardTitle>
             <span className="text-xs text-slate-500">
-              {filtered.length} {t('shown')}
+              {formatNumber(filtered.length, locale)} {t('shown')}
             </span>
           </CardHeader>
           <ul className="divide-y divide-slate-100">

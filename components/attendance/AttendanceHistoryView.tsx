@@ -44,24 +44,24 @@ export function AttendanceHistoryView({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-2xl font-bold text-ink">
         {t('title')}
       </h1>
       <Card className="p-0">
         <CardHeader className="p-5 pb-3">
           <CardTitle>{t('history')}</CardTitle>
         </CardHeader>
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-rule">
           {logs.map((log) => (
             <li
               key={log.id}
               className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
             >
               <div>
-                <p className="text-sm font-bold text-slate-800">
+                <p className="text-sm font-bold text-ink">
                   {formatDate(log.work_date, locale)}
                 </p>
-                <p className="text-[11px] font-semibold text-slate-500">
+                <p className="text-xs font-semibold text-muted">
                   {t('checkIn')}:{' '}
                   {formatTime(log.check_in_at, locale)}{' '}
                   · {t('checkOut')}:{' '}
@@ -77,7 +77,7 @@ export function AttendanceHistoryView({
                 ) : null}
                 {(log.late_minutes ?? 0) > 0 ? (
                   <Badge variant="warning">
-                    {t('lateMinutes')}: {log.late_minutes}
+                    {t('lateMinutes', { minutes: log.late_minutes ?? 0 })}
                   </Badge>
                 ) : null}
                 <Badge variant={STATUS_VARIANT[log.status ?? 'present'] ?? 'default'}>

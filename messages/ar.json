@@ -66,7 +66,7 @@
       "network": "خطأ في الشبكة. تحقق من الاتصال وحاول مجدداً.",
       "unknown": "حدث خطأ. يرجى المحاولة مجدداً.",
       "emailInUse": "هذا البريد الإلكتروني مسجل بالفعل.",
-      "weakPassword": "يجب أن تكون كلمة المرور 6 أحرف على الأقل.",
+      "weakPassword": "يجب أن تكون كلمة المرور ٦ أحرف على الأقل.",
       "notConfigured": "تسجيل الدخول السحابي متوقف. استخدم مساحة عمل محلية أدناه.",
       "confirmEmail": "يرجى تأكيد بريدك الإلكتروني قبل المتابعة."
     }
@@ -176,7 +176,7 @@
     "endBreak": "إنهاء الاستراحة",
     "onBreak": "في استراحة",
     "breakEndsIn": "تنتهي الاستراحة خلال",
-    "breakInfo": "استراحة واحدة يومياً بحد أقصى 60 دقيقة.",
+    "breakInfo": "استراحة واحدة يومياً بحد أقصى ٦٠ دقيقة.",
     "secondBreak": "لقد أخذت استراحة اليوم بالفعل.",
     "elapsed": "المنقضي",
     "untilShift": "تبداية المناوبة خلال",
@@ -190,7 +190,7 @@
     "locationError": "تعذر تحديد موقعك.",
     "biometricNote": "يتم التحقق من بصمة الوجه/الإصبع على جهازك — لا ترى تطبيقات الويب بيانات بصمتك أبداً.",
     "biometricPhase": "خطوة التحقق البيومتري تصل في المرحلة الثانية",
-    "lateBy": "متأخر {minutes, number, num} دقيقة",
+    "lateBy": "متأخر {minutes, plural, one {دقيقة} two {دقيقتين} few {{minutes, number, num} دقائق} many {{minutes, number, num} دقيقة} other {{minutes, number, num} دقيقة}}",
     "onTime": "في الوقت",
     "checkedInAt": "سجلت الحضور الساعة {time}",
     "checkedOutAt": "سجلت الانصراف الساعة {time}",
@@ -211,11 +211,11 @@
     "distance": "المسافة",
     "alerts": "التنبيهات",
     "noAlerts": "كل شيء على ما يرام — لا شيء يحتاج انتباهاً.",
-    "lateArrival": "{name} وصل متأخراً {minutes, number, num} دقيقة",
+    "lateArrival": "{name} وصل متأخراً {minutes, plural, one {دقيقة} two {دقيقتين} few {{minutes, number, num} دقائق} many {{minutes, number, num} دقيقة} other {{minutes, number, num} دقيقة}}",
     "missedCheckout": "{name} لم يسجل الانصراف",
-    "contractExpiring": "عقد {name} ينتهي خلال {days, number, num} يوم",
-    "leavePending": "{name} طلب إجازة {days, number, num} يوم",
-    "breakOver": "استراحة {name} تجاوزت 60 دقيقة",
+    "contractExpiring": "عقد {name} ينتهي بعد {days, plural, one {يوم} two {يومين} few {{days, number, num} أيام} many {{days, number, num} يومًا} other {{days, number, num} يوم}}",
+    "leavePending": "{name} طلب إجازة {days, plural, one {يوم} two {يومين} few {{days, number, num} أيام} many {{days, number, num} يومًا} other {{days, number, num} يوم}}",
+    "breakOver": "استراحة {name} تجاوزت ٦٠ دقيقة",
     "pendingLeaves": "طلبات إجازة بانتظار الموافقة",
     "approve": "موافقة",
     "reject": "رفض",
@@ -240,7 +240,7 @@
     "out": "انصرف",
     "laneSpan": "في العمل من {from} إلى {to}",
     "laneSpanOpen": "في العمل منذ {from}",
-    "lateSuffix": "متأخر {minutes, number, num} دقيقة",
+    "lateSuffix": "متأخر {minutes, plural, one {دقيقة} two {دقيقتين} few {{minutes, number, num} دقائق} many {{minutes, number, num} دقيقة} other {{minutes, number, num} دقيقة}}",
     "alertCount": "{count, number, num} يحتاج انتباهاً",
     "todayHeadline": "سجّل {present, number, num} من {total, number, num} حضورهم، و{late, number, num} متأخرون"
   },
@@ -251,7 +251,7 @@
     "type": "نوع الإجازة",
     "startDate": "تاريخ البدء",
     "endDate": "تاريخ الانتهاء",
-    "days": "الأيام",
+    "daysCount": "{count, plural, one {يوم} two {يومان} few {{count, number, num} أيام} many {{count, number, num} يومًا} other {{count, number, num} يوم}}",
     "reason": "السبب",
     "balance": "الرصيد",
     "submit": "إرسال الطلب",
@@ -281,9 +281,10 @@
     "nextMonth": "الشهر التالي",
     "thisMonth": "هذا الشهر",
     "employee": "الموظف",
-    "entitlementThisYear": "استحقاق هذا العام: {days, number, num} يوماً",
+    "entitlementThisYear": "استحقاق هذا العام: {days, plural, one {يوم} two {يومان} few {{days, number, num} أيام} many {{days, number, num} يومًا} other {{days, number, num} يوم}}",
     "sickPreview": "الإجازة المرضية تُدفع حسب الفئات: {tiers}.",
-    "lawDisclaimer": "تعكس القيم الافتراضية نظام العمل السعودي كما يُطبق عادة؛ تحقق من اللوائح الحالية."
+    "lawDisclaimer": "تعكس القيم الافتراضية نظام العمل السعودي كما يُطبق عادة؛ تحقق من اللوائح الحالية.",
+    "moreCount": "{count, number, num} أخرى"
   },
   "attendance": {
     "title": "الحضور",
@@ -299,7 +300,7 @@
     "leave": "إجازة",
     "holiday": "عطلة",
     "workedMinutes": "العمل الفعلي",
-    "lateMinutes": "التأخير",
+    "lateMinutes": "{minutes, plural, one {دقيقة} two {دقيقتين} few {{minutes, number, num} دقائق} many {{minutes, number, num} دقيقة} other {{minutes, number, num} دقيقة}}",
     "gps": "GPS",
     "qr": "رمز QR",
     "biometric": "بيومتري",
@@ -353,7 +354,7 @@
     "startDate": "البداية",
     "endDate": "النهاية",
     "probation": "أيام التجربة",
-    "expiringIn": "ينتهي خلال {days, number, num} يوم",
+    "expiringIn": "ينتهي بعد {days, plural, one {يوم} two {يومين} few {{days, number, num} أيام} many {{days, number, num} يومًا} other {{days, number, num} يوم}}",
     "noContracts": "لا توجد عقود بعد.",
     "expiresOn": "تنتهي {date}",
     "employee": "الموظف",
@@ -361,10 +362,10 @@
     "contractType": "نوع العقد",
     "addContract": "إضافة عقد",
     "editContract": "تعديل العقد",
-    "addHint": "العقود المحددة تتطلب تاريخ نهاية. فترة التجربة وفق نظام العمل السعودي: 90 يوماً، ويمكن تمديدها إلى 180 يوماً بالاتفاق.",
+    "addHint": "العقود المحددة تتطلب تاريخ نهاية. فترة التجربة وفق نظام العمل السعودي: ٩٠ يوماً، ويمكن تمديدها إلى ١٨٠ يوماً بالاتفاق.",
     "probationDays": "فترة التجربة (أيام)",
-    "probationClamped": "النظام يسمح بـ 90–180 يوماً، لذلك حُفظت {from} كـ {to}.",
-    "probationEnds": "تنتهي فترة التجربة في {date} ({days, number, num} يوم)",
+    "probationClamped": "النظام يسمح بـ ٩٠–١٨٠ يوماً، لذلك حُفظت {from} كـ {to}.",
+    "probationEnds": "تنتهي فترة التجربة في {date} ({days, plural, one {يوم} two {يومين} few {{days, number, num} أيام} many {{days, number, num} يومًا} other {{days, number, num} يوم}})",
     "status": "الحالة",
     "save": "حفظ",
     "cancel": "إلغاء",
@@ -440,12 +441,12 @@
     "deductionsAr": "الاستقطاعات",
     "gosiAr": "التأمينات (حصة الموظف)",
     "generatedBy": "أُنشئت بواسطة AttendAI · هذه القسيمة صالحة دون توقيع.",
-    "workedDays": "عمل {worked, number, num} يوماً · غياب {absent, number, num} · إضافي {overtime, number, num} ساعة",
+    "workedDays": "عمل {worked, plural, one {يوم} two {يومين} few {{worked, number, num} أيام} many {{worked, number, num} يومًا} other {{worked, number, num} يوم}} · غياب {absent, plural, one {يوم} two {يومين} few {{absent, number, num} أيام} many {{absent, number, num} يومًا} other {{absent, number, num} يوم}} · إضافي {overtime, plural, one {ساعة} two {ساعتين} few {{overtime, number, num} ساعات} many {{overtime, number, num} ساعة} other {{overtime, number, num} ساعة}}",
     "statusLabel": "الحالة",
     "paidOn": "دُفع في {date}",
     "generate": "إنشاء مسودة",
     "regenerate": "إعادة إنشاء المسودة",
-    "generatedToast": "تم حفظ المسودة لـ {count, number, num} موظفاً.",
+    "generatedToast": "تم حفظ المسودة لـ {count, plural, one {موظف} two {موظفين} few {{count, number, num} موظفين} many {{count, number, num} موظفًا} other {{count, number, num} موظف}}.",
     "approveAll": "اعتماد المسودات ({count, number, num})",
     "payAll": "تعليم المعتمد كمدفوع ({count, number, num})",
     "approvedToast": "تم الاعتماد.",
@@ -653,7 +654,7 @@
     "deleteShift": "حذف المناوبة",
     "confirmDeleteShift": "حذف «{name}»؟ لا يمكن التراجع عن هذا.",
     "noTemplates": "لا توجد قوالب مناوبات بعد. أنشئ قالباً لبدء التخطيط.",
-    "dragHint": "اسحب قالباً إلى يوم أو اضغط على خانة للتعيين. المناوبات الليلية تعرض +1.",
+    "dragHint": "اسحب قالباً إلى يوم أو اضغط على خانة للتعيين. المناوبات الليلية تُعلَّم بيوم إضافي.",
     "employee": "الموظف",
     "department": "القسم",
     "allDepartments": "كل الأقسام",
@@ -707,7 +708,7 @@
       "unexpected": "تعذر حفظ المناوبة."
     },
     "addShiftHint": "القوالب قابلة لإعادة الاستخدام. عيّنها للأشخاص من المخطط الأسبوعي.",
-    "overnightHint": "الوقت الذي ينتهي قبل بدايته يعامل كمناوبة ليلية (+1 يوم)."
+    "overnightHint": "الوقت الذي ينتهي قبل بدايته يعامل كمناوبة ليلية، وينتهي في اليوم التالي."
   },
   "profile": {
     "title": "ملفي الشخصي",
@@ -784,7 +785,7 @@
   },
   "phase": {
     "coming": "يصل في {phase}",
-    "description": "هذه الشاشة جزء من {phase} من خطة البناء (انظر ATTENDAI_SPEC.md القسم 10)."
+    "description": "هذه الشاشة جزء من {phase} من خطة البناء (انظر ATTENDAI_SPEC.md القسم ١٠)."
   },
   "errors": {
     "outside_geofence": "أنت خارج نطاق العمل. تم رفض تسجيل الحضور.",
@@ -812,7 +813,7 @@
     "start_date_required": "اختر تاريخ البداية.",
     "end_date_required": "العقد المحدد يتطلب تاريخ نهاية.",
     "end_before_start": "تاريخ النهاية قبل تاريخ البداية.",
-    "probation_out_of_range": "فترة التجربة يجب أن تكون بين 90 و180 يوماً.",
+    "probation_out_of_range": "فترة التجربة يجب أن تكون بين ٩٠ و١٨٠ يوماً.",
     "indefinite_has_end": "العقد غير المحدد لا يمكن أن يكون له تاريخ نهاية.",
     "probation_exceeds_contract": "فترة التجربة لا يمكن أن تكون أطول من العقد.",
     "invalid_transition": "لا يمكن إجراء هذا التغيير على الحالة.",
@@ -820,7 +821,7 @@
     "invalid_period": "اختر شهراً صالحاً.",
     "leave_overlap": "هذا يتداخل مع طلب إجازة قائم.",
     "invalid_days": "راجع التواريخ. يجب أن يكون تاريخ الانتهاء في يوم البداية أو بعده.",
-    "sick_entitlement_exceeded": "هذا يتجاوز استحقاق الإجازة المرضية 120 يوماً."
+    "sick_entitlement_exceeded": "هذا يتجاوز استحقاق الإجازة المرضية ١٢٠ يوماً."
   },
   "toast": {
     "checkedIn": "تم تسجيل الحضور بنجاح",
@@ -876,7 +877,7 @@
     "scanLabel": "رمز QR لتسجيل حضور الفرع",
     "rotatesIn": "رمز جديد خلال {seconds, number, num} ثانية",
     "branchLabel": "الفرع",
-    "hint": "يستخدمه الموظفون الذين لا يمكنهم استخدام البصمة. يتغير كل 30 ثانية، لذا تفقد صورة منه قيمتها."
+    "hint": "يستخدمه الموظفون الذين لا يمكنهم استخدام البصمة. يتغير كل ٣٠ ثانية، لذا تفقد صورة منه قيمتها."
   },
   "humain": {
     "open": "اسأل Humain",
@@ -906,7 +907,7 @@
     "leave": "الإجازات",
     "leaveHint": "الطلبات والقرارات الجديدة",
     "contracts": "العقود",
-    "contractsHint": "تنبيهات التجديد 90/60/30/7 يوماً",
+    "contractsHint": "تنبيهات التجديد ٩٠/٦٠/٣٠/٧ يوماً",
     "shifts": "المناوبات",
     "shiftsHint": "تذكير في اليوم السابق",
     "payslips": "الإيصالات",
@@ -914,7 +915,7 @@
     "late": "الوصول المتأخر",
     "lateHint": "عند تسجيل حضور متأخر",
     "breaks": "تجاوز الاستراحة",
-    "breaksHint": "استراحات أطول من 60 دقيقة",
+    "breaksHint": "استراحات أطول من ٦٠ دقيقة",
     "save": "حفظ التفضيلات",
     "saved": "تم حفظ تفضيلات الإشعارات.",
     "saveFailed": "تعذر حفظ التفضيلات."
@@ -936,7 +937,7 @@
     "notice": "مدة الإشعار",
     "noticeValue": "{employer} يوماً على صاحب العمل · {employee} يوماً على العامل",
     "endOfService": "مكافأة نهاية الخدمة",
-    "endOfServiceValue": "نصف شهر/سنة لأول 5 سنوات، ثم شهر/سنة",
+    "endOfServiceValue": "نصف شهر/سنة لأول ٥ سنوات، ثم شهر/سنة",
     "disclaimer": "تعكس القيم الافتراضية نظام العمل السعودي كما يُطبق عادة؛ تحقق من اللوائح الحالية."
   },
   "ai": {

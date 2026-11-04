@@ -217,11 +217,11 @@ export function PendingLeavesPanel({
                   {leave.employee?.full_name ?? t('noName')}
                 </p>
                 <p className="text-xs tabular-nums text-muted">
-                  {leave.days} {tl('days')}
+                  {tl('daysCount', { count: leave.days })}
                 </p>
-                <p className="mt-1 text-[11px] font-semibold text-faint">
+                <p className="mt-1 text-xs font-semibold text-faint">
                   {tl(leave.type)} ·{' '}
-                  {formatDate(leave.start_date, locale)} →{' '}
+                  {formatDate(leave.start_date, locale)} –{' '}
                   {formatDate(leave.end_date, locale)}
                 </p>
               </div>

@@ -152,7 +152,7 @@ export function EmployeeProfileDialog({
           </dl>
 
           {employee.base_salary !== null ? (
-            <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500">
+            <p className="rounded-xl bg-raised px-4 py-3 text-xs font-semibold text-muted">
               {t('baseSalary')}: {employee.base_salary}
             </p>
           ) : null}
@@ -189,12 +189,12 @@ function Row({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </dt>
       <dd
-        className="mt-0.5 truncate text-sm font-bold text-slate-800"
+        className="mt-0.5 truncate text-sm font-bold text-ink"
         dir={ltr ? 'ltr' : undefined}
       >
         {value || '—'}

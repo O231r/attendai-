@@ -128,12 +128,25 @@ export function formatNumber(n: number, locale: string): string {
   return new Intl.NumberFormat(locale === 'ar' ? 'ar-SA' : 'en-US').format(n);
 }
 
+/** "2026-11" → "نوفمبر ٢٠٢٦" / "November 2026". */
+export function formatMonth(isoMonth: string, locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA' : 'en-GB', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${isoMonth}-01T00:00:00Z`));
+  } catch {
+    return isoMonth;
+  }
+}
+
 /** mm → "1h 25m" style string. */
 export function formatMinutes(mins: number, locale: string): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   const parts: string[] = [];
-  if (h > 0) parts.push(`${h}${locale === 'ar' ? 'س' : 'h'}`);
-  if (m > 0 || parts.length === 0) parts.push(`${m}${locale === 'ar' ? 'د' : 'm'}`);
+  if (h > 0) parts.push(`${formatNumber(h, locale)}${locale === 'ar' ? 'س' : 'h'}`);
+  if (m > 0 || parts.length === 0) parts.push(`${formatNumber(m, locale)}${locale === 'ar' ? 'د' : 'm'}`);
   return parts.join(' ');
 }
