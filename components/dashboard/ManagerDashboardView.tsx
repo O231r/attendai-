@@ -2,8 +2,8 @@
 
 /**
  * Manager dashboard view (FR-6.1–6.5).
- * Presentational — data comes from the page
- * (live) or the demo store (demo mode).
+ * Presentational — data comes from the page (live) or the
+ * demo store (demo mode).
  */
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
@@ -12,8 +12,12 @@ import {
   DashboardTiles,
   type DashboardTilesData,
 } from './DashboardTiles';
-import { WhoIsHere } from './WhoIsHere';
-import { AlertsPanel, type AlertsData } from './AlertsPanel';
+import { DayLane } from './DayLane';
+import {
+  AlertsPanel,
+  PendingLeavesPanel,
+  type AlertsData,
+} from './AlertsPanel';
 import { UnlinkedAccountsBanner } from './UnlinkedAccountsBanner';
 import {
   DashboardCharts,
@@ -97,15 +101,6 @@ export function ManagerDashboardView({
     onLeave,
   };
 
-  const whoRows = data.logs
-    .filter((l) => l.check_in_at)
-    .sort(
-      (a, b) =>
-        new Date(b.check_in_at!).getTime() -
-        new Date(a.check_in_at!).getTime()
-    )
-    .map((log) => ({ log, employee: log.employee }));
-
   const alerts: AlertsData = {
     lateLogs: data.logs.filter((l) => (l.late_minutes ?? 0) > 0),
     missedCheckouts: data.missedCheckouts,
@@ -140,35 +135,52 @@ export function ManagerDashboardView({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          {t('title')}
-        </h1>
-        <p className="mt-0.5 flex items-center gap-2 text-sm text-slate-500">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {t('todayHeadline', {
+              present,
+              total: activeEmployees,
+              late,
+            })}
+          </p>
+        </div>
+        <p className="flex min-w-0 items-center gap-2 text-xs font-semibold text-muted">
           <Avatar
             src={data.company.logo_url ?? null}
             name={data.company.name}
             id={data.company.id}
             size="xs"
             shape="square"
-            className="bg-white"
+            className="bg-surface"
           />
-          {t('welcomeBack')} — {data.company.name}
+          <span className="truncate">{data.company.name}</span>
         </p>
       </div>
 
-      <UnlinkedAccountsBanner unlinked={data.unlinked} />
-
       <DashboardTiles data={tiles} liveStatus={live.status} />
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <WhoIsHere rows={whoRows} locale={locale} />
-        <AlertsPanel
+      <DayLane logs={data.logs} openBreaks={data.openBreaks} locale={locale} />
+
+      {/* Housekeeping, not an emergency: it sits below the day, not
+          above it. */}
+      <UnlinkedAccountsBanner unlinked={data.unlinked} />
+
+      <div
+        className={
+          data.pendingLeaves.length > 0
+            ? 'grid items-start gap-5 xl:grid-cols-2'
+            : ''
+        }
+      >
+        <AlertsPanel data={alerts} />
+        <PendingLeavesPanel
           data={alerts}
           mode={mode}
           locale={locale}
           onDecided={() => {
-            // In live mode AlertsPanel already called
+            // In live mode PendingLeavesPanel already called
             // router.refresh(); demo mode re-reads the
             // store. Nothing else to do here.
           }}

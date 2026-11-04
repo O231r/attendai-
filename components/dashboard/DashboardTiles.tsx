@@ -1,16 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import {
-  CalendarClock,
-  Coffee,
-  MoonStar,
-  UserCheck,
-  UserX,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import type { LiveStatus } from '@/lib/realtime/useLiveAttendance';
 
 export interface DashboardTilesData {
@@ -21,57 +12,30 @@ export interface DashboardTilesData {
   onLeave: number;
 }
 
-const TILES: {
+const CELLS: {
   key: keyof DashboardTilesData;
   labelKey: string;
-  icon: LucideIcon;
-  gradient: string;
-  text: string;
+  /** Counting something that went wrong, so a non-zero prints in red. */
+  alarm?: boolean;
 }[] = [
-  {
-    key: 'present',
-    labelKey: 'presentNow',
-    icon: UserCheck,
-    gradient: 'from-emerald-500 to-teal-400',
-    text: 'text-emerald-600',
-  },
-  {
-    key: 'late',
-    labelKey: 'late',
-    icon: CalendarClock,
-    gradient: 'from-amber-500 to-orange-400',
-    text: 'text-amber-600',
-  },
-  {
-    key: 'absent',
-    labelKey: 'absent',
-    icon: UserX,
-    gradient: 'from-red-500 to-rose-400',
-    text: 'text-red-600',
-  },
-  {
-    key: 'onBreak',
-    labelKey: 'onBreak',
-    icon: Coffee,
-    gradient: 'from-cyan-500 to-sky-400',
-    text: 'text-cyan-600',
-  },
-  {
-    key: 'onLeave',
-    labelKey: 'onLeave',
-    icon: MoonStar,
-    gradient: 'from-violet-500 to-purple-400',
-    text: 'text-violet-600',
-  },
+  { key: 'present', labelKey: 'presentNow' },
+  { key: 'late', labelKey: 'late', alarm: true },
+  { key: 'absent', labelKey: 'absent', alarm: true },
+  { key: 'onBreak', labelKey: 'onBreak' },
+  { key: 'onLeave', labelKey: 'onLeave' },
 ];
 
 /**
- * Real-time status tiles (FR-6.1).
+ * Headcount strip (FR-6.1).
  *
- * The numbers come from one authoritative read; the socket only
- * says "something changed, re-read". Patching tiles from the
- * partial payload that arrives over the wire is how a dashboard
- * ends up disagreeing with its own database.
+ * One panel divided by hairlines rather than five cards: the five
+ * numbers are one reading of the same moment, and five gradient tiles
+ * made a manager rank them by colour instead of by value.
+ *
+ * The numbers come from one authoritative read; the socket only says
+ * "something changed, re-read". Patching them from the partial payload
+ * that arrives over the wire is how a dashboard ends up disagreeing
+ * with its own database.
  */
 export function DashboardTiles({
   data,
@@ -85,49 +49,45 @@ export function DashboardTiles({
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-        {TILES.map(({ key, labelKey, icon: Icon, gradient, text }) => (
-          <Card key={key} className="relative overflow-hidden p-5">
+      <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3 xl:grid-cols-5">
+        {CELLS.map(({ key, labelKey, alarm }, i) => {
+          const value = data[key];
+          // Five cells never fill a 2- or 3-column row, and the gap
+          // would show the hairline ground through it.
+          const last = i === CELLS.length - 1;
+          return (
             <div
+              key={key}
               className={cn(
-                'pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br opacity-20 blur-xl',
-                gradient
+                'bg-surface px-4 py-3.5',
+                last && 'col-span-2 sm:col-span-2 xl:col-span-1'
               )}
-            />
-            <div className="relative">
-              <span
-                className={cn(
-                  'mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg',
-                  gradient
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <p
-                className={cn(
-                  'text-3xl font-bold tabular-nums',
-                  text
-                )}
-              >
-                {data[key]}
-              </p>
-              <p className="text-xs font-bold text-slate-500">
+            >
+              <dt className="text-xs font-semibold text-muted">
                 {t(labelKey)}
-              </p>
+              </dt>
+              <dd
+                className={cn(
+                  'mt-1 text-2xl font-bold tabular-nums',
+                  alarm && value > 0 ? 'text-negative' : 'text-ink'
+                )}
+              >
+                {value}
+              </dd>
             </div>
-          </Card>
-        ))}
-      </div>
+          );
+        })}
+      </dl>
 
       {liveStatus ? (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-muted">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
               liveStatus === 'live'
-                ? 'animate-pulse bg-emerald-500'
+                ? 'bg-positive'
                 : liveStatus === 'connecting'
-                  ? 'bg-amber-400'
+                  ? 'bg-note-ink'
                   : 'bg-slate-300'
             )}
           />

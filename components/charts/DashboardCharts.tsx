@@ -55,7 +55,7 @@ export function DashboardCharts({
       <Card className="xl:col-span-2">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-brand-500" />
+            <TrendingUp className="h-4 w-4 text-muted" />
             {t('attendanceTrend')}
           </CardTitle>
         </CardHeader>
@@ -66,8 +66,8 @@ export function DashboardCharts({
             data={trend}
             presentLabel={t('present')}
             absentLabel={t('absent')}
-            presentColor="bg-brand-500"
-            absentColor="bg-rose-200"
+            presentColor="bg-brand-600"
+            absentColor="bg-brand-200"
           />
         )}
       </Card>
@@ -75,7 +75,7 @@ export function DashboardCharts({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-amber-500" />
+            <Clock className="h-4 w-4 text-muted" />
             {t('lateness')}
           </CardTitle>
         </CardHeader>
@@ -86,7 +86,7 @@ export function DashboardCharts({
             value: r.minutes,
           }))}
           unit={t('minutes')}
-          colorClass="bg-amber-400"
+          colorClass="bg-brand-600"
           emptyTitle={t('noLateness')}
         />
       </Card>
@@ -94,7 +94,7 @@ export function DashboardCharts({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-rose-500" />
+            <Flame className="h-4 w-4 text-muted" />
             {t('overtime')}
           </CardTitle>
         </CardHeader>
@@ -105,7 +105,7 @@ export function DashboardCharts({
             value: r.hours,
           }))}
           unit={t('hours')}
-          colorClass="bg-rose-400"
+          colorClass="bg-brand-600"
           emptyTitle={t('noOvertime')}
         />
       </Card>
@@ -142,7 +142,7 @@ function StackedBars({
               key={d.date}
               className="flex min-w-9 flex-1 flex-col items-center gap-1"
             >
-              <span className="text-[10px] font-bold tabular-nums text-slate-500">
+              <span className="text-[11px] font-bold tabular-nums text-slate-500">
                 {total || ''}
               </span>
               <div
@@ -162,14 +162,14 @@ function StackedBars({
                   />
                 ) : null}
               </div>
-              <span className="w-full truncate text-center text-[10px] font-semibold text-slate-500">
+              <span className="w-full truncate text-center text-[11px] font-semibold text-slate-500">
                 {d.label}
               </span>
             </div>
           );
         })}
       </div>
-      <div className="mt-3 flex items-center gap-4 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex items-center gap-4 border-t border-rule pt-3">
         <Swatch className={presentColor} label={presentLabel} />
         <Swatch className={absentColor} label={absentLabel} />
       </div>
@@ -209,9 +209,9 @@ function RankedBars({
           >
             {r.label}
           </span>
-          <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-raised">
             <div
-              className={`h-full rounded-full ${colorClass}`}
+              className={`h-full rounded-sm ${colorClass}`}
               style={{ width: `${Math.max((r.value / max) * 100, 3)}%` }}
             />
           </div>

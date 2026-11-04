@@ -1,9 +1,14 @@
 'use client';
 
 /**
- * Alerts panel (FR-6.3): late arrivals, missed
- * check-outs, expiring contracts, pending leave
- * requests (with approve/reject), over-limit breaks.
+ * Alerts panel (FR-6.3): late arrivals, missed check-outs,
+ * expiring contracts, over-limit breaks. Pending leave requests
+ * get their own card (PendingLeavesPanel) because a decision
+ * needs far more room than a one-line alert.
+ *
+ * A row is a hairline apart from the next, never a coloured card:
+ * colour here means "this one is wrong", so it only appears on the
+ * two severities that actually are.
  */
 import { useState } from 'react';
 import { useRouter } from '@/lib/navigation';
@@ -11,7 +16,6 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   AlarmClock,
-  CalendarClock,
   CheckCircle2,
   FileWarning,
   Hourglass,
@@ -48,26 +52,8 @@ interface AlertItem {
   text: string;
 }
 
-export function AlertsPanel({
-  data,
-  mode,
-  locale,
-  onDecided,
-}: {
-  data: AlertsData;
-  mode: 'demo' | 'live';
-  locale: string;
-  onDecided: () => void;
-}) {
+export function AlertsPanel({ data }: { data: AlertsData }) {
   const t = useTranslations('dashboard');
-  const tc = useTranslations('errors');
-  const tl = useTranslations('leaves');
-  const tt = useTranslations('toast');
-  const router = useRouter();
-  const { refreshDemo } = useDemo();
-  const [note, setNote] = useState<Record<string, string>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
-
   const alerts: AlertItem[] = [];
 
   for (const l of data.lateLogs) {
@@ -124,6 +110,65 @@ export function AlertsPanel({
     }
   }
 
+  const icon = {
+    danger: <XCircle className="h-4 w-4 text-negative" />,
+    warning: <AlarmClock className="h-4 w-4 text-note-ink" />,
+    info: <FileWarning className="h-4 w-4 text-muted" />,
+  };
+
+  return (
+    <Card className="p-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 p-5 pb-3">
+        <CardTitle className="flex items-center gap-2">
+          <AlarmClock className="h-4 w-4 text-muted" />
+          {t('alerts')}
+        </CardTitle>
+        {alerts.length > 0 ? (
+          <p className="text-xs font-semibold tabular-nums text-muted">
+            {t('alertCount', { count: alerts.length })}
+          </p>
+        ) : null}
+      </CardHeader>
+      {alerts.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-muted">{t('noAlerts')}</p>
+      ) : (
+        <ul className="divide-y divide-rule border-t border-rule">
+          {alerts.map((a) => (
+            <li key={a.id} className="flex items-start gap-3 px-5 py-3">
+              <span className="mt-0.5 shrink-0">{icon[a.severity]}</span>
+              <p className="min-w-0 flex-1 text-[13px] font-semibold text-ink">
+                {a.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+export function PendingLeavesPanel({
+  data,
+  mode,
+  locale,
+  onDecided,
+}: {
+  data: AlertsData;
+  mode: 'demo' | 'live';
+  locale: string;
+  onDecided: () => void;
+}) {
+  const t = useTranslations('dashboard');
+  const tc = useTranslations('errors');
+  const tl = useTranslations('leaves');
+  const tt = useTranslations('toast');
+  const router = useRouter();
+  const { refreshDemo } = useDemo();
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  if (data.pendingLeaves.length === 0) return null;
+
   async function handleDecide(
     leave: LeaveRequest & { employee: Employee | null },
     approve: boolean
@@ -154,120 +199,72 @@ export function AlertsPanel({
     }
   }
 
-  const severityIcon = {
-    danger: <XCircle className="h-4 w-4 text-red-500" />,
-    warning: <AlarmClock className="h-4 w-4 text-amber-500" />,
-    info: <FileWarning className="h-4 w-4 text-brand-500" />,
-  };
-
   return (
-    <div className="space-y-5">
-      <Card className="p-0">
-        <CardHeader className="p-5 pb-3">
-          <CardTitle className="flex items-center gap-2">
-            <AlarmClock className="h-4 w-4 text-brand-500" />
-            {t('alerts')}
-          </CardTitle>
-        </CardHeader>
-        {alerts.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-slate-500">
-            {t('noAlerts')}
-          </p>
-        ) : (
-          <ul className="space-y-2 px-5 pb-5">
-            {alerts.map((a) => (
-              <li
-                key={a.id}
-                className="flex items-start gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5"
-              >
-                <span className="mt-0.5">{severityIcon[a.severity]}</span>
-                <p className="text-sm font-semibold text-slate-700">
-                  {a.text}
+    <Card className="p-5">
+      <CardTitle className="mb-4 flex items-center gap-2">
+        <Hourglass className="h-4 w-4 text-muted" />
+        {t('pendingLeaves')}
+      </CardTitle>
+      <ul className="space-y-4">
+        {data.pendingLeaves.map((leave) => (
+          <li
+            key={leave.id}
+            className="rounded-2xl border border-line p-4"
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-bold text-ink">
+                  {leave.employee?.full_name ?? t('noName')}
                 </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      {/* Pending leave requests with inline decisions (FR-5.2) */}
-      {data.pendingLeaves.length > 0 ? (
-        <Card className="p-5">
-          <CardTitle className="mb-4 flex items-center gap-2">
-            <Hourglass className="h-4 w-4 text-brand-500" />
-            {t('pendingLeaves')}
-          </CardTitle>
-          <ul className="space-y-4">
-            {data.pendingLeaves.map((leave) => (
-              <li
-                key={leave.id}
-                className="rounded-2xl border border-slate-100 p-4"
+                <p className="text-xs tabular-nums text-muted">
+                  {leave.days} {tl('days')}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-faint">
+                  {tl(leave.type)} ·{' '}
+                  {formatDate(leave.start_date, locale)} →{' '}
+                  {formatDate(leave.end_date, locale)}
+                </p>
+              </div>
+              <Badge variant="warning">{tl('pending')}</Badge>
+            </div>
+            {leave.reason ? (
+              <p className="mb-3 rounded-xl bg-raised px-3 py-2 text-xs text-muted">
+                {leave.reason}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={note[leave.id] ?? ''}
+                onChange={(e) =>
+                  setNote((n) => ({
+                    ...n,
+                    [leave.id]: e.target.value,
+                  }))
+                }
+                placeholder={t('decisionNote')}
+                className="min-w-40 flex-1"
+              />
+              <Button
+                size="sm"
+                disabled={busyId === leave.id}
+                onClick={() => void handleDecide(leave, true)}
               >
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">
-                      {leave.employee?.full_name ?? t('noName')}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {leave.days} {tl('days')}
-                    </p>
-                    <p className="mt-1 text-[11px] font-semibold text-slate-500">
-                      {tl(leave.type)} ·{' '}
-                      {formatDate(leave.start_date, locale)} →{' '}
-                      {formatDate(leave.end_date, locale)}
-                    </p>
-                  </div>
-                  <Badge variant="warning">{tl('pending')}</Badge>
-                </div>
-                {leave.reason ? (
-                  <p className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                    {leave.reason}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    value={note[leave.id] ?? ''}
-                    onChange={(e) =>
-                      setNote((n) => ({
-                        ...n,
-                        [leave.id]: e.target.value,
-                      }))
-                    }
-                    placeholder={t('decisionNote')}
-                    className="min-w-40 flex-1"
-                  />
-                  <Button
-                    size="sm"
-                    disabled={busyId === leave.id}
-                    onClick={() => void handleDecide(leave, true)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    {t('approve')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    disabled={busyId === leave.id}
-                    onClick={() => void handleDecide(leave, false)}
-                  >
-                    <XCircle className="h-4 w-4" />
-                    {t('reject')}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {/* Charts placeholder (FR-6.4 → Phase 2) */}
-      <Card className="flex flex-col items-center gap-2 p-8 text-center">
-        <CalendarClock className="h-8 w-8 text-slate-200" />
-        <p className="text-sm font-bold text-slate-500">
-          {t('attendanceTrend')}
-        </p>
-        <p className="text-xs text-slate-500">{t('chartsPhase2')}</p>
-      </Card>
-    </div>
+                <CheckCircle2 className="h-4 w-4" />
+                {t('approve')}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={busyId === leave.id}
+                onClick={() => void handleDecide(leave, false)}
+              >
+                <XCircle className="h-4 w-4" />
+                {t('reject')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

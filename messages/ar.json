@@ -199,7 +199,6 @@
   },
   "dashboard": {
     "title": "لوحة التحكم",
-    "welcomeBack": "مرحباً بعودتك",
     "presentNow": "الحاضرون الآن",
     "late": "متأخرون",
     "absent": "غائبون",
@@ -225,8 +224,6 @@
     "unlinkedTitle": "حسابات غير مكتملة",
     "unlinkedHint": "هذه الملفات الشخصية ناقصة (القسم أو المسمى غير مضبوط).",
     "unlinkedCount": "{count} ملف غير مكتمل",
-    "attendanceTrend": "اتجاه الحضور",
-    "chartsPhase2": "الرسوم البيانية تصل في المرحلة الثانية",
     "notCheckedIn": "لم يسجل الحضور",
     "noName": "غير معروف",
     "live": {
@@ -234,7 +231,17 @@
       "connecting": "جارٍ الاتصال…",
       "offline": "غير مباشر — حدّث للتحديث",
       "disabled": "بيانات تجريبية، تتحدث دورياً"
-    }
+    },
+    "dayLane": "مسار اليوم",
+    "laneEmpty": "لم يسجّل أحد الحضور بعد اليوم.",
+    "laneCount": "{count} على رأس العمل",
+    "stillWorking": "قيد العمل",
+    "out": "انصرف",
+    "laneSpan": "في العمل من {from} إلى {to}",
+    "laneSpanOpen": "في العمل منذ {from}",
+    "lateSuffix": "متأخر {minutes} دقيقة",
+    "alertCount": "{count} يحتاج انتباهاً",
+    "todayHeadline": "سجّل {present} من {total} حضورهم، و{late} متأخرون"
   },
   "leaves": {
     "title": "الإجازات",

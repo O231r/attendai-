@@ -199,7 +199,6 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "welcomeBack": "Welcome back",
     "presentNow": "Present now",
     "late": "Late",
     "absent": "Absent",
@@ -225,8 +224,6 @@
     "unlinkedTitle": "Unlinked accounts",
     "unlinkedHint": "These employee profiles are incomplete (department or position missing).",
     "unlinkedCount": "{count} incomplete profile(s)",
-    "attendanceTrend": "Attendance trend",
-    "chartsPhase2": "Charts arrive in Phase 2",
     "notCheckedIn": "Not checked in",
     "noName": "Unknown",
     "live": {
@@ -234,7 +231,17 @@
       "connecting": "connecting…",
       "offline": "not live — refresh to update",
       "disabled": "demo data, refreshed on a timer"
-    }
+    },
+    "dayLane": "Day lane",
+    "laneEmpty": "Nobody has checked in yet today.",
+    "laneCount": "{count} on the clock",
+    "stillWorking": "Working",
+    "out": "Out",
+    "laneSpan": "At work from {from} to {to}",
+    "laneSpanOpen": "At work since {from}",
+    "lateSuffix": "{minutes} min late",
+    "alertCount": "{count} need attention",
+    "todayHeadline": "{present} of {total} checked in, {late} late"
   },
   "leaves": {
     "title": "Leaves",
