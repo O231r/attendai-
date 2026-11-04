@@ -12,11 +12,9 @@ import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  Landmark,
   Plus,
   Receipt,
   SearchX,
-  Wallet,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -166,58 +164,31 @@ export function FinanceView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-2xl font-bold text-ink">
         {t('title')}
       </h1>
 
-      {/* Summary tiles */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-400 text-white shadow-lg">
-              <Wallet className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">
-                {formatCurrency(unpaidTotal, locale)}
-              </p>
-              <p className="text-xs font-bold text-slate-500">
-                {t('totalUnpaid')}
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-rose-400 text-white shadow-lg">
-              <Receipt className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">
-                {formatCurrency(overdueTotal, locale)}
-              </p>
-              <p className="text-xs font-bold text-slate-500">
-                {t('totalOverdue')}
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-lg">
-              <Landmark className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">
-                {formatCurrency(monthlyTotal, locale)}
-              </p>
-              <p className="text-xs font-bold text-slate-500">
-                {t('monthlyCashOut')}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      {/* Summary */}
+      <dl className="panel grid gap-px overflow-hidden bg-line sm:grid-cols-3">
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('totalUnpaid')}</dt>
+          <dd className={"mt-1 text-2xl font-bold tabular-nums text-ink"}>
+            {formatCurrency(unpaidTotal, locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('totalOverdue')}</dt>
+          <dd className={overdueTotal > 0 ? 'mt-1 text-2xl font-bold tabular-nums text-negative' : 'mt-1 text-2xl font-bold tabular-nums text-ink'}>
+            {formatCurrency(overdueTotal, locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('monthlyCashOut')}</dt>
+          <dd className={"mt-1 text-2xl font-bold tabular-nums text-ink"}>
+            {formatCurrency(monthlyTotal, locale)}
+          </dd>
+        </div>
+      </dl>
 
       {/* Add bill */}
       <Card className="p-6">
@@ -318,7 +289,7 @@ export function FinanceView({
               <option value="amountLow">{tc('sortAmountLow')}</option>
             </Select>
           </FilterField>
-          <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
+          <p className="ms-auto pb-2 text-xs font-semibold text-muted">
             {tc('showing', {
               shown: visibleBills.length,
               total: bills.length,
@@ -334,17 +305,17 @@ export function FinanceView({
         <EmptyState icon={SearchX} title={tc('noMatches')} />
       ) : (
         <Card className="p-0">
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {visibleBills.map((bill) => (
               <li
                 key={bill.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <div>
-                  <p className="text-sm font-bold text-slate-800">
+                  <p className="text-sm font-bold text-ink">
                     {bill.title}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-500">
+                  <p className="text-xs font-semibold text-muted">
                     {bill.category ?? '—'}
                     {bill.due_date
                       ? ` · ${t('dueDate')}: ${formatDate(bill.due_date, locale)}`
@@ -352,7 +323,7 @@ export function FinanceView({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900">
+                  <span className="text-sm font-bold text-ink">
                     {formatCurrency(Number(bill.amount), locale)}
                   </span>
                   <Badge

@@ -59,7 +59,7 @@ export function FilterField({
 
   return (
     <label className={cn('block min-w-36', className)}>
-      <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+      <span className="mb-1 block text-xs font-semibold text-muted">
         {label}
       </span>
       {control}
@@ -80,7 +80,7 @@ export function SearchField({
 }) {
   return (
     <div className={cn('relative min-w-56 flex-1', className)}>
-      <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}

@@ -263,10 +263,10 @@ export function ReportsView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-ink">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-slate-500">
+          <p className="mt-0.5 text-xs font-semibold text-muted">
             {t('subtitle')}
           </p>
         </div>
@@ -293,7 +293,7 @@ export function ReportsView({
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
               kind === k
                 ? 'bg-brand-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-raised text-muted hover:bg-line'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -375,7 +375,7 @@ export function ReportsView({
           </Button>
         ) : null}
         <div className="ms-auto flex items-center gap-3 pb-2">
-          <span className="hidden text-[11px] font-semibold text-slate-500 sm:inline">
+          <span className="hidden text-xs font-semibold text-muted sm:inline">
             {tc('sortHint')}
           </span>
           <Badge variant="default">
@@ -387,7 +387,7 @@ export function ReportsView({
       <div id="report-print">
         <div className="mb-3 hidden print:block">
           <h2 className="text-lg font-bold">{t(`kinds.${kind}`)}</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             {companyName} ·{' '}
             {kind === 'payroll'
               ? month
@@ -411,7 +411,7 @@ export function ReportsView({
           <Card className="overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-raised text-xs font-semibold text-muted">
                   <tr>
                     {table.columns.map((column, index) => {
                       const sortDir =
@@ -433,7 +433,7 @@ export function ReportsView({
                                 ? 'descending'
                                 : 'none'
                           }
-                          className={`px-4 py-3 font-bold ${
+                          className={`px-4 py-3 ${
                             column.format === 'text'
                               ? 'text-start'
                               : 'text-end'
@@ -443,12 +443,12 @@ export function ReportsView({
                             type="button"
                             onClick={() => toggleSort(index)}
                             title={tc('sortHint')}
-                            className="inline-flex items-center gap-1 hover:text-slate-800"
+                            className="inline-flex items-center gap-1 hover:text-ink"
                           >
                             {t(`columns.${column.key}`)}
                             <SortIcon
                               className={`h-3 w-3 print:hidden ${
-                                active ? 'text-brand-600' : 'text-slate-500'
+                                active ? 'text-brand-600' : 'text-faint'
                               }`}
                             />
                           </button>
@@ -457,11 +457,11 @@ export function ReportsView({
                     })}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-rule">
                   {table.rows.map((row, rowIndex) => (
                     <tr
                       key={`${kind}-${rowIndex}`}
-                      className="hover:bg-slate-50/60"
+                      className="hover:bg-raised/60"
                     >
                       {row.map((value, cellIndex) => {
                         const column = table.columns[cellIndex];
@@ -470,8 +470,8 @@ export function ReportsView({
                             key={column.key}
                             className={`px-4 py-2.5 ${
                               column.format === 'text'
-                                ? 'text-start font-semibold text-slate-800'
-                                : 'text-end tabular-nums text-slate-600'
+                                ? 'text-start font-semibold text-ink'
+                                : 'text-end tabular-nums text-muted'
                             }`}
                           >
                             {display(column.format, value)}

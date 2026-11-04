@@ -19,15 +19,15 @@ export function EmptyState({
   return (
     <Card
       className={cn(
-        'flex flex-col items-center justify-center gap-3 py-14 text-center',
+        'flex flex-col items-center justify-center gap-2.5 px-5 py-10 text-center',
         className
       )}
     >
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
-        <Icon className="h-7 w-7" />
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-raised text-muted">
+        <Icon className="h-5 w-5" />
       </span>
-      <p className="text-sm font-bold text-slate-700">{title}</p>
-      {hint ? <p className="max-w-xs text-xs text-slate-500">{hint}</p> : null}
+      <p className="text-sm font-bold text-ink">{title}</p>
+      {hint ? <p className="max-w-xs text-xs text-muted">{hint}</p> : null}
       {action}
     </Card>
   );

@@ -23,7 +23,6 @@ import {
   FileText,
   RefreshCw,
   SearchX,
-  Users,
   Wallet,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -321,16 +320,16 @@ export function PayrollView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-ink">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-slate-500">
+          <p className="mt-0.5 text-xs font-semibold text-muted">
             {t('subtitle')}
           </p>
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <span className="mb-1 block text-xs font-semibold text-muted">
             {t('period')}
           </span>
           <input
@@ -338,64 +337,38 @@ export function PayrollView({
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             dir="ltr"
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 focus:border-brand-500 focus:outline-none"
+            className="h-10 rounded-xl border border-control bg-surface px-3 text-sm font-semibold text-ink focus:border-data focus:outline-none"
           />
         </label>
       </div>
 
       {/* Totals */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-lg">
-            <Wallet className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xl font-bold tabular-nums text-slate-900">
-              {formatCurrency(totals.net, locale)}
-            </p>
-            <p className="text-[11px] font-bold text-slate-500">{t('net')}</p>
-          </div>
-        </Card>
-        <Card className="flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-400 text-white shadow-lg">
-            <Users className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xl font-bold tabular-nums text-slate-900">
-              {formatNumber(filteredRows.length, locale)}
-            </p>
-            <p className="text-[11px] font-bold text-slate-500">
-              {t('employeesInRun')}
-            </p>
-          </div>
-        </Card>
-        <Card className="flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-400 text-white shadow-lg">
-            <Banknote className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xl font-bold tabular-nums text-slate-900">
-              {formatCurrency(totals.gosiEmployee, locale)}
-            </p>
-            <p className="text-[11px] font-bold text-slate-500">
-              {t('gosiEmployee')}
-            </p>
-          </div>
-        </Card>
-        <Card className="flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-rose-400 text-white shadow-lg">
-            <FileText className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xl font-bold tabular-nums text-slate-900">
-              {formatCurrency(totals.deductions, locale)}
-            </p>
-            <p className="text-[11px] font-bold text-slate-500">
-              {t('deductions')}
-            </p>
-          </div>
-        </Card>
-      </div>
+      <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-line xl:grid-cols-4">
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('net')}</dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-ink sm:text-2xl">
+            {formatCurrency(totals.net, locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('employeesInRun')}</dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-ink sm:text-2xl">
+            {formatNumber(filteredRows.length, locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('gosiEmployee')}</dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-ink sm:text-2xl">
+            {formatCurrency(totals.gosiEmployee, locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('deductions')}</dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-ink sm:text-2xl">
+            {formatCurrency(totals.deductions, locale)}
+          </dd>
+        </div>
+      </dl>
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-2">
@@ -432,7 +405,7 @@ export function PayrollView({
           <Download className="h-4 w-4" />
           {t('exportExcel')}
         </Button>
-        <p className="ms-auto text-[11px] font-semibold text-slate-500">
+        <p className="ms-auto text-xs font-semibold text-muted">
           {t('statusCounts', {
             draft: counts.draft,
             approved: counts.approved,
@@ -491,7 +464,7 @@ export function PayrollView({
             {tc('clearFilters')}
           </Button>
         ) : null}
-        <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
+        <p className="ms-auto pb-2 text-xs font-semibold text-muted">
           {tc('showing', {
             shown: filteredRows.length,
             total: rows.length,
@@ -517,7 +490,7 @@ export function PayrollView({
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-raised text-xs font-semibold text-muted">
                 <tr>
                   <th className="px-4 py-3 text-start font-bold">
                     {t('employee')}
@@ -544,14 +517,14 @@ export function PayrollView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rule">
                 {filteredRows.map((row) => {
                   const warned = row.warnings.length > 0;
                   return (
-                    <tr key={row.employeeId} className="hover:bg-slate-50/60">
+                    <tr key={row.employeeId} className="hover:bg-raised/60">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-ink">
                             {row.employeeName}
                           </span>
                           {warned ? (
@@ -559,13 +532,13 @@ export function PayrollView({
                               title={row.warnings
                                 .map((w) => t(`warnings.${w}`))
                                 .join(' · ')}
-                              className="text-amber-500"
+                              className="text-note-ink"
                             >
                               <AlertTriangle className="h-3.5 w-3.5" />
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-[11px] font-semibold text-slate-500">
+                        <p className="text-xs font-semibold text-muted">
                           {t('daysSummary', {
                             present: row.presentDays,
                             absent: row.absentDays,
@@ -573,22 +546,22 @@ export function PayrollView({
                           })}
                         </p>
                       </td>
-                      <td className="px-3 py-3 text-end tabular-nums text-slate-700">
+                      <td className="px-3 py-3 text-end tabular-nums text-muted">
                         {formatCurrency(row.base, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end tabular-nums text-slate-700">
+                      <td className="px-3 py-3 text-end tabular-nums text-muted">
                         {formatCurrency(row.allowances, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end tabular-nums text-slate-700">
+                      <td className="px-3 py-3 text-end tabular-nums text-muted">
                         {formatCurrency(row.overtime, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end tabular-nums text-red-600">
+                      <td className="px-3 py-3 text-end tabular-nums text-muted">
                         {formatCurrency(row.deductions, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end tabular-nums text-red-600">
+                      <td className="px-3 py-3 text-end tabular-nums text-muted">
                         {formatCurrency(row.gosiEmployee, locale)}
                       </td>
-                      <td className="px-3 py-3 text-end font-bold tabular-nums text-slate-900">
+                      <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                         {formatCurrency(row.net, locale)}
                       </td>
                       <td className="px-3 py-3 text-center">
@@ -596,7 +569,7 @@ export function PayrollView({
                           {t(`statuses.${row.status}`)}
                         </Badge>
                         {row.stale ? (
-                          <p className="mt-1 text-[10px] font-bold text-amber-600">
+                          <p className="mt-1 text-xs font-semibold text-note-ink">
                             {t('outOfDate')}
                           </p>
                         ) : null}
@@ -636,27 +609,27 @@ export function PayrollView({
                   );
                 })}
               </tbody>
-              <tfoot className="bg-slate-50 text-sm">
+              <tfoot className="bg-raised text-sm">
                 <tr>
-                  <td className="px-4 py-3 font-bold text-slate-700">
+                  <td className="px-4 py-3 font-bold text-muted">
                     {t('totals')}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.base, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.allowances, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.overtime, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums text-red-600">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.deductions, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums text-red-600">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.gosiEmployee, locale)}
                   </td>
-                  <td className="px-3 py-3 text-end font-bold tabular-nums">
+                  <td className="px-3 py-3 text-end font-bold tabular-nums text-ink">
                     {formatCurrency(totals.net, locale)}
                   </td>
                   <td colSpan={2} />

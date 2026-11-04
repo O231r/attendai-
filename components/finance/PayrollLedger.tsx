@@ -11,9 +11,9 @@
  * Nothing here can change a payout. There is no write path in this
  * component; posting happens where payroll is approved or paid.
  */
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { BookOpenText, Scale, Wallet } from 'lucide-react';
+import { BookOpenText } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
@@ -61,11 +61,11 @@ export function PayrollLedger({
   if (!hasAccountFor(accounts)) {
     return (
       <section id="finance-ledger">
-        <h2 className="mb-5 text-lg font-bold text-slate-900">
+        <h2 className="mb-5 text-lg font-bold text-ink">
           {t('title')}
         </h2>
         <Card className="p-6">
-          <p className="text-sm font-bold text-red-600">{t('missingChart')}</p>
+          <p className="text-sm font-bold text-neg-ink">{t('missingChart')}</p>
         </Card>
       </section>
     );
@@ -74,10 +74,10 @@ export function PayrollLedger({
   return (
     <section id="finance-ledger" data-month={month} className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-lg font-bold text-ink">
           {t('title')}
         </h2>
-        <p className="mt-1 max-w-3xl text-xs font-semibold text-slate-500">
+        <p className="mt-1 max-w-3xl text-xs font-semibold text-muted">
           {t('hint')}
         </p>
       </div>
@@ -96,37 +96,31 @@ export function PayrollLedger({
             ))}
           </Select>
         </FilterField>
-        <p className="ms-auto pb-2 text-[11px] font-semibold text-slate-500">
+        <p className="ms-auto pb-2 text-xs font-semibold text-muted">
           {formatDate(from, locale)} — {formatDate(to, locale)}
         </p>
       </FilterBar>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <SummaryTile
-          id="ledger-accrued"
-          icon={<Scale className="h-5 w-5" />}
-          gradient="from-brand-600 to-cyan-500"
-          value={salaryCost(rows)}
-          label={t('accrued')}
-          locale={locale}
-        />
-        <SummaryTile
-          id="ledger-paid"
-          icon={<Wallet className="h-5 w-5" />}
-          gradient="from-emerald-500 to-teal-400"
-          value={cashOut(rows)}
-          label={t('paid')}
-          locale={locale}
-        />
-        <SummaryTile
-          id="ledger-owed"
-          icon={<BookOpenText className="h-5 w-5" />}
-          gradient="from-amber-500 to-orange-400"
-          value={owed(rows)}
-          label={t('owed')}
-          locale={locale}
-        />
-      </div>
+      <dl className="panel grid gap-px overflow-hidden bg-line sm:grid-cols-3">
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('accrued')}</dt>
+          <dd id="ledger-accrued" className="mt-1 text-2xl font-bold tabular-nums text-ink">
+            {formatCurrency(salaryCost(rows), locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('paid')}</dt>
+          <dd id="ledger-paid" className="mt-1 text-2xl font-bold tabular-nums text-ink">
+            {formatCurrency(cashOut(rows), locale)}
+          </dd>
+        </div>
+        <div className="bg-surface px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted">{t('owed')}</dt>
+          <dd id="ledger-owed" className="mt-1 text-2xl font-bold tabular-nums text-ink">
+            {formatCurrency(owed(rows), locale)}
+          </dd>
+        </div>
+      </dl>
 
       {rows.length === 0 ? (
         <EmptyState icon={BookOpenText} title={t('noEntries')} />
@@ -140,37 +134,37 @@ export function PayrollLedger({
               <table className="w-full text-sm">
                 <caption className="sr-only">{t('trialBalance')}</caption>
                 <thead>
-                  <tr className="text-xs font-bold text-slate-500">
+                  <tr className="text-xs font-semibold text-muted">
                     <th className="pb-2 text-start">{t('account')}</th>
                     <th className="pb-2 text-end">{t('debit')}</th>
                     <th className="pb-2 text-end">{t('credit')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-rule">
                   {rows.map((row) => (
                     <tr key={row.account.id}>
                       <td className="py-2.5">
-                        <span className="font-bold text-slate-800">
+                        <span className="font-bold text-ink">
                           {accountName(row.account, locale)}
                         </span>
                         <span
-                          className="ms-2 text-[11px] font-semibold text-slate-400"
+                          className="ms-2 text-xs font-semibold text-faint"
                           dir="ltr"
                         >
                           {row.account.code}
                         </span>
                       </td>
-                      <td className="py-2.5 text-end font-semibold text-slate-900">
+                      <td className="py-2.5 text-end font-semibold tabular-nums text-ink">
                         {row.debit > 0 ? formatCurrency(row.debit, locale) : ''}
                       </td>
-                      <td className="py-2.5 text-end font-semibold text-slate-900">
+                      <td className="py-2.5 text-end font-semibold tabular-nums text-ink">
                         {row.credit > 0 ? formatCurrency(row.credit, locale) : ''}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-slate-200 text-sm font-bold text-slate-900">
+                  <tr className="border-t-2 border-line text-sm font-bold tabular-nums text-ink">
                     <td className="pt-2.5">{t('total')}</td>
                     <td className="pt-2.5 text-end" data-total="debit">
                       {formatCurrency(totals.debit, locale)}
@@ -183,11 +177,11 @@ export function PayrollLedger({
               </table>
             </div>
             {unbalanced.length > 0 ? (
-              <p id="ledger-balance" className="px-5 pb-5 text-xs font-bold text-red-600">
+              <p id="ledger-balance" className="px-5 pb-5 text-xs font-bold text-neg-ink">
                 {t('unbalanced')}
               </p>
             ) : (
-              <p id="ledger-balance" className="px-5 pb-5 text-xs font-semibold text-emerald-700">
+              <p id="ledger-balance" className="px-5 pb-5 text-xs font-semibold text-positive">
                 {t('balanced')}
               </p>
             )}
@@ -197,7 +191,7 @@ export function PayrollLedger({
             <CardHeader className="px-5 pt-5">
               <CardTitle>{t('entries')}</CardTitle>
             </CardHeader>
-            <ul className="divide-y divide-slate-100 px-5 pb-2 pt-3">
+            <ul className="divide-y divide-rule px-5 pb-2 pt-3">
               {entries.map((entry) => {
                 const totalsForEntry = entryTotals(entry);
                 return (
@@ -220,17 +214,17 @@ export function PayrollLedger({
                             : 'payment'
                         )}
                       </Badge>
-                      <span className="text-xs font-semibold text-slate-500">
+                      <span className="text-xs font-semibold text-muted">
                         {formatDate(entry.occurred_on, locale)}
                       </span>
-                      <span className="text-sm font-bold text-slate-800">
+                      <span className="text-sm font-bold text-ink">
                         {entry.memo}
                       </span>
                       {!totalsForEntry.balanced ? (
                         <Badge variant="danger">{t('unbalancedShort')}</Badge>
                       ) : null}
                     </div>
-                    <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs font-semibold text-slate-600 sm:grid-cols-2">
+                    <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs font-semibold text-muted tabular-nums sm:grid-cols-2">
                       {entry.lines.map((line) => {
                         const account = accounts.find(
                           (a) => a.code === line.account_code
@@ -262,40 +256,6 @@ export function PayrollLedger({
         </>
       )}
     </section>
-  );
-}
-
-function SummaryTile({
-  id,
-  icon,
-  gradient,
-  value,
-  label,
-  locale,
-}: {
-  id: string;
-  icon: ReactNode;
-  gradient: string;
-  value: number;
-  label: string;
-  locale: string;
-}) {
-  return (
-    <Card className="p-5">
-      <div className="flex items-center gap-3">
-        <span
-          className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-lg`}
-        >
-          {icon}
-        </span>
-        <div>
-          <p id={id} className="text-2xl font-bold text-slate-900">
-            {formatCurrency(value, locale)}
-          </p>
-          <p className="text-xs font-bold text-slate-500">{label}</p>
-        </div>
-      </div>
-    </Card>
   );
 }
 

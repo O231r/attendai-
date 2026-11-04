@@ -67,7 +67,7 @@ export function PayslipDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm print:block print:overflow-visible print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/45 p-4 print:block print:overflow-visible print:bg-white print:p-0"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -79,8 +79,8 @@ export function PayslipDialog({
         aria-label={t('payslip')}
         className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl print:max-w-none print:rounded-none print:shadow-none"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 print:hidden">
-          <h2 className="text-sm font-bold text-slate-900">
+        <div className="flex items-center justify-between gap-2 border-b border-rule px-5 py-3 print:hidden">
+          <h2 className="text-sm font-bold text-ink">
             {t('payslip')}
           </h2>
           <div className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export function PayslipDialog({
               type="button"
               onClick={onClose}
               aria-label={t('close')}
-              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-lg p-1.5 text-muted transition hover:bg-raised hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -155,7 +155,7 @@ export function PayslipDialog({
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold text-slate-700">
                 <span>{t('earnings')}</span>
                 <span dir="rtl">الاستحقاقات</span>
               </h3>
@@ -186,7 +186,7 @@ export function PayslipDialog({
             </section>
 
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold text-slate-700">
                 <span>{t('deductionList')}</span>
                 <span dir="rtl">الاستقطاعات</span>
               </h3>
@@ -232,7 +232,7 @@ export function PayslipDialog({
             </p>
           </section>
 
-          <footer className="mt-4 grid gap-1 text-[10px] text-slate-500 sm:grid-cols-2">
+          <footer className="mt-4 grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
             <p>
               {t('workedDays', {
                 worked: row.presentDays,
