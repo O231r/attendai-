@@ -140,10 +140,10 @@ export function SetupWizard({ company }: { company: Company }) {
               className={cn(
                 'flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold',
                 i < step
-                  ? 'bg-emerald-500 text-white'
+                  ? 'bg-positive text-white'
                   : i === step
-                    ? 'bg-gradient-to-r from-brand-600 to-cyan-500 text-white'
-                    : 'bg-slate-100 text-slate-700'
+                    ? 'bg-primary text-white'
+                    : 'bg-raised text-muted'
               )}
             >
               {i < step ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
@@ -151,19 +151,19 @@ export function SetupWizard({ company }: { company: Company }) {
             <span
               className={cn(
                 'hidden text-xs font-semibold sm:block',
-                i === step ? 'text-slate-800' : 'text-slate-500'
+                i === step ? 'text-ink' : 'text-muted'
               )}
             >
               {label}
             </span>
             {i < STEPS.length - 1 ? (
-              <span className="mx-1 h-px w-8 bg-slate-200" />
+              <span className="mx-1 h-px w-8 bg-line" />
             ) : null}
           </div>
         ))}
       </div>
 
-      <p className="mb-4 text-center text-[11px] font-semibold text-slate-500">
+      <p className="mb-4 text-center text-[11px] font-semibold text-muted">
         {t('stepOf', { current: step + 1, total: 3 })}
       </p>
 
@@ -209,7 +209,7 @@ export function SetupWizard({ company }: { company: Company }) {
           <div className="space-y-1.5">
             <Label htmlFor="branchName">{t('branchName')}</Label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <MapPin className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <Input
                 id="branchName"
                 value={branchName}
@@ -228,7 +228,7 @@ export function SetupWizard({ company }: { company: Company }) {
               setLng(b);
             }}
           />
-          <p className="text-center text-[11px] text-slate-500">
+          <p className="text-center text-[11px] text-muted">
             {t('mapHint')}
           </p>
 
@@ -294,11 +294,11 @@ export function SetupWizard({ company }: { company: Company }) {
 
       {step === 2 ? (
         <form onSubmit={sendInvites} className="space-y-4">
-          <p className="text-sm text-slate-600">{t('inviteHint')}</p>
+          <p className="text-sm text-muted">{t('inviteHint')}</p>
           <div className="space-y-1.5">
             <Label htmlFor="emails">{t('inviteEmails')}</Label>
             <div className="relative">
-              <MailPlus className="pointer-events-none absolute start-3.5 top-3 h-4 w-4 text-slate-500" />
+              <MailPlus className="pointer-events-none absolute start-3.5 top-3 h-4 w-4 text-muted" />
               <textarea
                 id="emails"
                 dir="ltr"
@@ -336,7 +336,7 @@ export function SetupWizard({ company }: { company: Company }) {
       ) : null}
 
       {invited ? (
-        <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs font-semibold text-emerald-600">
+        <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs font-semibold text-positive">
           <Building2 className="h-4 w-4" />
           {t('inviteSent')}
         </p>

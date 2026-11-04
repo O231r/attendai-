@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Mail, KeyRound } from 'lucide-react';
+import { Building2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,17 +46,17 @@ export default function ResetPage() {
   return (
     <Card className="p-7">
       <CardHeader className="items-center pb-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-lg shadow-brand-500/30">
-          <KeyRound className="h-6 w-6" />
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
+          <Building2 className="h-6 w-6" />
         </span>
         <CardTitle className="text-2xl">{t('reset')}</CardTitle>
         <CardDescription>
-          {t('resetSent', { email: 'your@email.com' })}
+          {t('resetHint')}
         </CardDescription>
       </CardHeader>
 
       {sent ? (
-        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-center text-xs font-semibold text-emerald-700">
+        <p className="rounded-lg bg-raised px-3 py-2 text-center text-xs font-semibold text-ink">
           {t('resetSent', { email })}
         </p>
       ) : (
@@ -64,7 +64,7 @@ export default function ResetPage() {
           <div className="space-y-1.5">
             <Label htmlFor="email">{t('email')}</Label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <Input
                 id="email"
                 type="email"
@@ -80,7 +80,7 @@ export default function ResetPage() {
           </div>
 
           {error ? (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+            <p className="rounded-lg bg-neg-bg px-3 py-2 text-xs font-semibold text-neg-ink">
               {error}
             </p>
           ) : null}
@@ -96,13 +96,13 @@ export default function ResetPage() {
           href="/login"
           className="font-bold text-brand-600 hover:text-brand-700"
         >
-          ← {t('login')}
+          {t('login')}
         </Link>
         <Link
           href="/signup"
           className="font-bold text-brand-600 hover:text-brand-700"
         >
-          {t('signup')} →
+          {t('signup')}
         </Link>
       </div>
     </Card>

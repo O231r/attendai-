@@ -80,7 +80,7 @@ export default function SignupPage() {
   return (
     <Card className="p-7">
       <CardHeader className="items-center pb-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-lg shadow-brand-500/30">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
           <Building2 className="h-6 w-6" />
         </span>
         <CardTitle className="text-2xl">{t('createAccount')}</CardTitle>
@@ -97,7 +97,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="fullName">{t('fullName')}</Label>
           <div className="relative">
-            <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               id="fullName"
               autoComplete="name"
@@ -130,7 +130,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="email">{t('email')}</Label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               id="email"
               type="email"
@@ -147,7 +147,7 @@ export default function SignupPage() {
         <div className="space-y-1.5">
           <Label htmlFor="password">{t('password')}</Label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               id="password"
               type="password"
@@ -163,7 +163,7 @@ export default function SignupPage() {
         </div>
 
         {error ? (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">
+          <p className="rounded-lg bg-neg-bg px-3 py-2 text-xs font-semibold text-neg-ink">
             {error}
           </p>
         ) : null}
@@ -174,7 +174,7 @@ export default function SignupPage() {
       </form>
 
       <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="text-slate-500">{t('haveAccount')}</span>
+        <span className="text-muted">{t('haveAccount')}</span>
         <Link
           href="/login"
           className="font-bold text-brand-600 hover:text-brand-700"

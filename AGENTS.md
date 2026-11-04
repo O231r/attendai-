@@ -116,6 +116,7 @@ Each screen answers one question, and the biggest thing on it must be the answer
 
 - `<html dir>` is the mirror. Use logical utilities (`ps-`/`pe-`, `start-`/`end-`,
   `text-start`/`text-end`, `ms-`/`me-`); a physical `left-`/`right-` has to be justified.
+- Directional glyphs (`←`, `→`) never mirror: keep them out of JSX text and message strings. Point with layout, not arrows.
 - Every interactive element has a visible `:focus-visible` ring and an accessible name:
   its label, or `aria-label` when it shows only an icon.
 - One skip link to `#main`. Every text tier reaches 4.5:1 on the surface it sits on,

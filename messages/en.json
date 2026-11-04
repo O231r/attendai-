@@ -41,6 +41,7 @@
     "signupButton": "Create account",
     "resetButton": "Send reset link",
     "resetSent": "If an account exists for {email}, a reset link was sent.",
+    "resetHint": "Enter the email on your account. If it exists, we send a reset link.",
     "noAccount": "No account yet?",
     "haveAccount": "Already have an account?",
     "welcome": "Welcome back",
