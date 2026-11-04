@@ -1,5 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
 import { routing } from './routing';
+import { intlFormats } from './formats';
 
 /**
  * Per-request i18n configuration. This module is
@@ -18,5 +19,6 @@ export default getRequestConfig(async ({ requestLocale }) => {
   return {
     locale,
     messages: (await import(`../messages/${locale}.json`)).default,
+    formats: intlFormats(locale),
   };
 });

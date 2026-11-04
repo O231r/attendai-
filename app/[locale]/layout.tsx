@@ -3,6 +3,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import { routing } from '@/i18n/routing';
+import { intlFormats } from '@/i18n/formats';
 import { DemoProvider } from '@/lib/demo/context';
 import { SessionProvider } from '@/lib/auth/session-context';
 import { Toaster } from '@/components/ui/sonner';
@@ -86,7 +87,11 @@ export default async function LocaleLayout({
         />
       </head>
       <body className="h-full font-sans">
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider
+          locale={locale}
+          messages={messages}
+          formats={intlFormats(locale)}
+        >
           <DemoProvider>
             <SessionProvider>{children}</SessionProvider>
           </DemoProvider>
