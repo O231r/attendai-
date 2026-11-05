@@ -99,52 +99,52 @@ export function PayslipDialog({
           </div>
         </div>
 
-        <div id="payslip-print" className="bg-white p-6 text-slate-900">
-          <header className="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-3">
+        <div id="payslip-print" className="bg-white p-6 text-ink">
+          <header className="flex items-start justify-between gap-4 border-b-2 border-line pb-3">
             <div>
               <p className="text-lg font-bold leading-tight">
                 {companyName}
               </p>
               {companyNameAr ? (
-                <p dir="rtl" className="text-sm font-bold text-slate-700">
+                <p dir="rtl" className="text-sm font-bold text-ink">
                   {companyNameAr}
                 </p>
               ) : null}
             </div>
             <div className="text-end">
               <p className="text-base font-bold">{t('payslip')}</p>
-              <p dir="rtl" className="text-sm font-bold text-slate-600">
+              <p dir="rtl" className="text-sm font-bold text-muted">
                 قسيمة الراتب
               </p>
-              <p className="mt-1 text-xs font-semibold text-slate-500">
+              <p className="mt-1 text-xs font-semibold text-muted">
                 {formatDate(row.periodMonth, locale)}
               </p>
             </div>
           </header>
 
           <section className="mt-4 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-            <div className="flex justify-between gap-3 border-b border-dotted border-slate-200 py-1">
-              <span className="font-semibold text-slate-500">
+            <div className="flex justify-between gap-3 border-b border-dotted border-line py-1">
+              <span className="font-semibold text-muted">
                 {t('employee')}
               </span>
               <span className="font-bold">{row.employeeName}</span>
             </div>
-            <div className="flex justify-between gap-3 border-b border-dotted border-slate-200 py-1">
-              <span dir="rtl" className="font-semibold text-slate-500">
+            <div className="flex justify-between gap-3 border-b border-dotted border-line py-1">
+              <span dir="rtl" className="font-semibold text-muted">
                 اسم الموظف
               </span>
               <span dir="rtl" className="font-bold">
                 {employee?.full_name_ar ?? row.employeeName}
               </span>
             </div>
-            <div className="flex justify-between gap-3 border-b border-dotted border-slate-200 py-1">
-              <span className="font-semibold text-slate-500">
+            <div className="flex justify-between gap-3 border-b border-dotted border-line py-1">
+              <span className="font-semibold text-muted">
                 {t('position')}
               </span>
               <span className="font-bold">{employee?.position ?? '—'}</span>
             </div>
-            <div className="flex justify-between gap-3 border-b border-dotted border-slate-200 py-1">
-              <span className="font-semibold text-slate-500">
+            <div className="flex justify-between gap-3 border-b border-dotted border-line py-1">
+              <span className="font-semibold text-muted">
                 {t('nationalId')}
               </span>
               <span className="font-bold" dir="ltr">
@@ -155,7 +155,7 @@ export function PayslipDialog({
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold text-slate-700">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-line pb-1 text-xs font-bold text-ink">
                 <span>{t('earnings')}</span>
                 <span dir="rtl">الاستحقاقات</span>
               </h3>
@@ -165,9 +165,9 @@ export function PayslipDialog({
                     key={line.en}
                     className="flex items-baseline justify-between gap-2 py-0.5"
                   >
-                    <span className="text-slate-600">
+                    <span className="text-muted">
                       {line.en}
-                      <span dir="rtl" className="ms-2 text-slate-500">
+                      <span dir="rtl" className="ms-2 text-muted">
                         {line.ar}
                       </span>
                     </span>
@@ -176,7 +176,7 @@ export function PayslipDialog({
                     </span>
                   </li>
                 ))}
-                <li className="flex justify-between border-t border-slate-200 pt-1 font-bold">
+                <li className="flex justify-between border-t border-line pt-1 font-bold">
                   <span>{t('gross')}</span>
                   <span className="tabular-nums">
                     {formatCurrency(gross, locale)}
@@ -186,7 +186,7 @@ export function PayslipDialog({
             </section>
 
             <section>
-              <h3 className="mb-1 flex items-baseline justify-between border-b border-slate-300 pb-1 text-xs font-bold text-slate-700">
+              <h3 className="mb-1 flex items-baseline justify-between border-b border-line pb-1 text-xs font-bold text-ink">
                 <span>{t('deductionList')}</span>
                 <span dir="rtl">الاستقطاعات</span>
               </h3>
@@ -196,9 +196,9 @@ export function PayslipDialog({
                     key={line.en}
                     className="flex items-baseline justify-between gap-2 py-0.5"
                   >
-                    <span className="text-slate-600">
+                    <span className="text-muted">
                       {line.en}
-                      <span dir="rtl" className="ms-2 text-slate-500">
+                      <span dir="rtl" className="ms-2 text-muted">
                         {line.ar}
                       </span>
                     </span>
@@ -207,7 +207,7 @@ export function PayslipDialog({
                     </span>
                   </li>
                 ))}
-                <li className="flex justify-between border-t border-slate-200 pt-1 font-bold">
+                <li className="flex justify-between border-t border-line pt-1 font-bold">
                   <span>{t('totalDeductions')}</span>
                   <span className="tabular-nums">
                     {formatCurrency(
@@ -220,10 +220,10 @@ export function PayslipDialog({
             </section>
           </div>
 
-          <section className="mt-5 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3">
+          <section className="mt-5 flex items-center justify-between rounded-xl bg-raised px-4 py-3">
             <div>
               <p className="text-sm font-bold">{t('net')}</p>
-              <p dir="rtl" className="text-xs font-bold text-slate-500">
+              <p dir="rtl" className="text-xs font-bold text-muted">
                 صافي الراتب
               </p>
             </div>
@@ -232,7 +232,7 @@ export function PayslipDialog({
             </p>
           </section>
 
-          <footer className="mt-4 grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
+          <footer className="mt-4 grid gap-1 text-xs text-muted sm:grid-cols-2">
             <p>
               {t('workedDays', {
                 worked: row.presentDays,
@@ -249,7 +249,7 @@ export function PayslipDialog({
                 ? ` · ${t('paidOn', { date: formatDate(row.paidAt, locale) })}`
                 : ''}
             </p>
-            <p className="sm:col-span-2 sm:mt-3 border-t border-slate-200 pt-2">
+            <p className="sm:col-span-2 sm:mt-3 border-t border-line pt-2">
               {t('generatedBy')}
             </p>
           </footer>

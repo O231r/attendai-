@@ -69,11 +69,11 @@ export function ReportSummaryPanel({
   if (!enabled) {
     return (
       <Card className="mb-6 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <Sparkles className="h-4 w-4 text-slate-300" />
+        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+          <Sparkles className="h-4 w-4 text-faint" />
           {t('summary.title')}
         </h2>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted">
           {t('summaryNotes.disabled')}
         </p>
       </Card>
@@ -156,11 +156,11 @@ export function ReportSummaryPanel({
   return (
     <div className="mb-6">
       <Card className="p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
           <Sparkles className="h-4 w-4 text-brand-500" />
           {t('summary.title')}
         </h2>
-        <p className="mt-1 text-xs text-slate-500">{t('summary.hint')}</p>
+        <p className="mt-1 text-xs text-muted">{t('summary.hint')}</p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div>
@@ -222,7 +222,7 @@ export function ReportSummaryPanel({
           onRegenerate={() => void generate()}
         />
         {!busy && !summary && note === 'no_data' ? (
-          <p className="text-sm text-slate-500">{t('summaryNotes.no_data')}</p>
+          <p className="text-sm text-muted">{t('summaryNotes.no_data')}</p>
         ) : null}
       </div>
     </div>

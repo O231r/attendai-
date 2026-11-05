@@ -39,14 +39,14 @@ import {
   resetDemo,
 } from '@/lib/demo/store';
 import { downloadJson, safeFilename } from '@/lib/export/download';
-import { formatDate, formatTime, todayInZone } from '@/lib/dates';
+import { formatDate, formatNumber, formatTime, todayInZone } from '@/lib/dates';
 import type { Branch, Company } from '@/lib/supabase/types';
 
-function formatBytes(bytes: number): string {
-  if (!bytes) return '0 KB';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+function formatBytes(bytes: number, locale: string): string {
+  if (bytes < 1024) return `${formatNumber(bytes, locale)} B`;
+  if (bytes < 1024 * 1024)
+    return `${formatNumber(Number((bytes / 1024).toFixed(1)), locale)} KB`;
+  return `${formatNumber(Number((bytes / 1048576).toFixed(1)), locale)} MB`;
 }
 
 export function SettingsView({
@@ -61,7 +61,8 @@ export function SettingsView({
   whatsappConfigured?: boolean;
 }) {
   const t = useTranslations('settings');
-  const tc = useTranslations('setup');
+  const ts = useTranslations('setup');
+  const tc = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
   const { demo, refreshDemo } = useDemo();
@@ -158,7 +159,7 @@ export function SettingsView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-2xl font-bold text-ink">
         {t('title')}
       </h1>
 
@@ -182,34 +183,34 @@ export function SettingsView({
 
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-semibold text-slate-500">
-              {t('companyProfile')}
+            <dt className="text-xs font-semibold text-muted">
+              {t('companyName')}
             </dt>
-            <dd className="text-sm font-bold text-slate-800">
+            <dd className="text-sm font-bold text-ink">
               {company.name}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-500">
-              العربية
+            <dt className="text-xs font-semibold text-muted">
+              {t('companyNameAr')}
             </dt>
-            <dd className="text-sm font-bold text-slate-800">
+            <dd className="text-sm font-bold text-ink">
               {company.name_ar ?? '—'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-500">
-              CR
+            <dt className="text-xs font-semibold text-muted">
+              {t('crNumber')}
             </dt>
-            <dd className="text-sm font-bold text-slate-800" dir="ltr">
+            <dd className="text-sm font-bold text-ink" dir="ltr">
               {company.cr_number ?? '—'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-slate-500">
-              {t('phase2')}
+            <dt className="text-xs font-semibold text-muted">
+              {t('timezone')}
             </dt>
-            <dd className="text-sm font-bold text-slate-800">
+            <dd className="text-sm font-bold text-ink" dir="ltr">
               {company.timezone}
             </dd>
           </div>
@@ -234,16 +235,16 @@ export function SettingsView({
           </CardHeader>
 
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <div className="flex items-start gap-3 rounded-2xl bg-pos-bg p-4">
+              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-emerald-900">
+                <p className="text-sm font-bold text-pos-ink">
                   {t('localSaved')}
                 </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
+                <p className="mt-0.5 text-xs leading-relaxed text-pos-ink">
                   {t('localDataHint')}
                 </p>
-                <p className="mt-2 text-[11px] font-semibold text-emerald-700">
+                <p className="mt-2 text-xs font-semibold text-pos-ink">
                   {t('lastSaved')}:{' '}
                   {lastSaved
                     ? `${formatDate(lastSaved, locale)} · ${formatTime(
@@ -252,7 +253,7 @@ export function SettingsView({
                       )}`
                     : t('neverSaved')}
                   {' · '}
-                  {t('storageUsed')}: {formatBytes(bytes)}
+                  {t('storageUsed')}: {formatBytes(bytes, locale)}
                 </p>
               </div>
             </div>
@@ -288,7 +289,7 @@ export function SettingsView({
                 onChange={handleRestore}
               />
             </div>
-            <p className="text-xs text-slate-500">{t('restoreHint')}</p>
+            <p className="text-xs text-muted">{t('restoreHint')}</p>
           </div>
         </Card>
       ) : null}
@@ -297,38 +298,38 @@ export function SettingsView({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-brand-500" />
-            {t('branches')} ({branches.length})
+            {t('branchCount', { count: branches.length })}
           </CardTitle>
         </CardHeader>
         {branches.length > 0 ? (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {branches.map((b) => (
               <li
                 key={b.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
                 <div>
-                  <p className="text-sm font-bold text-slate-800">
+                  <p className="text-sm font-bold text-ink">
                     {b.name}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-500" dir="ltr">
+                  <p className="text-xs font-semibold text-muted" dir="ltr">
                     {b.lat.toFixed(4)}, {b.lng.toFixed(4)}
                   </p>
                 </div>
                 <Badge variant="info">
-                  {b.radius_m} m
+                  {tc('meters', { value: b.radius_m })}
                 </Badge>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="px-5 pb-4 text-sm text-slate-500">
+          <p className="px-5 pb-4 text-sm text-muted">
             —
           </p>
         )}
 
         {!addingBranch ? (
-          <div className="border-t border-slate-100 px-5 py-4">
+          <div className="border-t border-line px-5 py-4">
             <Button type="button" variant="secondary" onClick={() => setAddingBranch(true)}>
               <Plus className="h-4 w-4 text-brand-500" />
               {t('addBranch')}
@@ -337,15 +338,15 @@ export function SettingsView({
         ) : (
         <form
           onSubmit={handleAddBranch}
-          className="mt-4 space-y-4 border-t border-slate-100 pt-5"
+          className="mt-4 space-y-4 border-t border-line pt-5"
         >
-          <p className="flex items-center gap-2 text-sm font-bold text-slate-700">
+          <p className="flex items-center gap-2 text-sm font-bold text-ink">
             <Plus className="h-4 w-4 text-brand-500" />
             {t('addBranch')}
           </p>
           <div className="space-y-1.5">
             <Label htmlFor="newBranchName">
-              {tc('branchName')}
+              {ts('branchName')}
             </Label>
             <Input
               id="newBranchName"
@@ -364,7 +365,7 @@ export function SettingsView({
           />
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="newLat">{tc('latitude')}</Label>
+              <Label htmlFor="newLat">{ts('latitude')}</Label>
               <Input
                 id="newLat"
                 type="number"
@@ -376,7 +377,7 @@ export function SettingsView({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="newLng">{tc('longitude')}</Label>
+              <Label htmlFor="newLng">{ts('longitude')}</Label>
               <Input
                 id="newLng"
                 type="number"
@@ -389,7 +390,7 @@ export function SettingsView({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="newRadius">
-                {tc('radius')}: {radius} m
+                {ts('radius')}: {tc('meters', { value: radius })}
               </Label>
               <input
                 id="newRadius"
@@ -411,7 +412,7 @@ export function SettingsView({
         )}
       </Card>
 
-      <p className="text-xs text-slate-500">{t('phase2')}</p>
+      <p className="text-xs text-muted">{t('phase2')}</p>
     </div>
   );
 }

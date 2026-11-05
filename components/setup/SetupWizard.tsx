@@ -29,6 +29,7 @@ const RIYADH: [number, number] = [24.7136, 46.6753];
 
 export function SetupWizard({ company }: { company: Company }) {
   const t = useTranslations('setup');
+  const tc = useTranslations('common');
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -163,7 +164,7 @@ export function SetupWizard({ company }: { company: Company }) {
         ))}
       </div>
 
-      <p className="mb-4 text-center text-[11px] font-semibold text-muted">
+      <p className="mb-4 text-center text-xs font-semibold text-muted">
         {t('stepOf', { current: step + 1, total: 3 })}
       </p>
 
@@ -228,7 +229,7 @@ export function SetupWizard({ company }: { company: Company }) {
               setLng(b);
             }}
           />
-          <p className="text-center text-[11px] text-muted">
+          <p className="text-center text-xs text-muted">
             {t('mapHint')}
           </p>
 
@@ -261,7 +262,7 @@ export function SetupWizard({ company }: { company: Company }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="radius">
-              {t('radius')}: {radius} m
+              {t('radius')}: {tc('meters', { value: radius })}
             </Label>
             <input
               id="radius"

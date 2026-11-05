@@ -35,7 +35,7 @@ export function LocationRiskPanel({
   if (!aiFeatureEnabled(settings, 'F2')) {
     return (
       <Card className="p-5">
-        <p className="text-sm font-bold text-slate-600">{t('disabled')}</p>
+        <p className="text-sm font-bold text-muted">{t('disabled')}</p>
       </Card>
     );
   }
@@ -62,13 +62,13 @@ export function LocationRiskPanel({
         </CardTitle>
       </CardHeader>
       <div className="space-y-3 px-5 pb-5">
-        <p className="text-xs font-semibold text-slate-500">{t('hint')}</p>
+        <p className="text-xs font-semibold text-muted">{t('hint')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="sm" onClick={run} disabled={busy}>
             {busy ? t('running') : t('run')}
           </Button>
           {result ? (
-            <p className="text-sm font-bold text-slate-700">
+            <p className="text-sm font-bold text-ink">
               {t('result', result)}
             </p>
           ) : null}

@@ -232,7 +232,7 @@ export default function LoginPage() {
                 <p className="text-xs font-bold text-note-ink">
                   {t('liveUnavailable')}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
                   {t('liveUnavailableHint')}
                 </p>
               </div>
@@ -246,7 +246,7 @@ export default function LoginPage() {
             <p className="text-xs font-bold text-ink">
               {t('localSaved')}
             </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
               {t('localSavedHint')}
             </p>
           </div>
@@ -254,7 +254,7 @@ export default function LoginPage() {
       )}
 
       {configured ? (
-        <p className="mb-3 text-center text-[11px] text-muted">
+        <p className="mb-3 text-center text-xs text-muted">
           {t('demoDescription')}
         </p>
       ) : null}

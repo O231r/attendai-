@@ -28,10 +28,10 @@ function BulletList({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="mt-3">
-      <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+      <h3 className="text-xs font-semibold text-muted">
         {label}
       </h3>
-      <ul className="mt-1 list-disc space-y-1 ps-5 text-sm text-slate-700">
+      <ul className="mt-1 list-disc space-y-1 ps-5 text-sm text-ink">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -58,7 +58,7 @@ export function ReportSummaryCard({
   return (
     <Card id="report-summary" className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
           <Sparkles className="h-4 w-4 text-brand-500" />
           {t('summary.title')}
           {summary ? (
@@ -81,12 +81,12 @@ export function ReportSummaryCard({
       </div>
 
       {busy || !summary ? (
-        <p className="mt-2 text-sm font-semibold text-slate-500">
+        <p className="mt-2 text-sm font-semibold text-muted">
           {t('summary.generating')}
         </p>
       ) : (
         <div className="mt-2">
-          <p className="text-sm font-bold text-slate-800">{summary.headline}</p>
+          <p className="text-sm font-bold text-ink">{summary.headline}</p>
           <BulletList
             label={t('summary.findings')}
             items={summary.key_findings}
@@ -100,7 +100,7 @@ export function ReportSummaryCard({
       )}
 
       {note && RENDERABLE_NOTES.includes(note) ? (
-        <p className="mt-3 text-[11px] font-semibold text-slate-500">
+        <p className="mt-3 text-xs font-semibold text-muted">
           {t(`summaryNotes.${note}`)}
         </p>
       ) : null}

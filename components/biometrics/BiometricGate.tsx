@@ -135,14 +135,14 @@ export function BiometricGate({
       description={t('subtitle')}
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-raised px-4 py-3">
           <Avatar
             src={employee.avatar_url ?? null}
             name={employee.full_name ?? ''}
             id={employee.id}
             size="sm"
           />
-          <p className="text-sm font-bold text-slate-700">
+          <p className="text-sm font-bold text-ink">
             {employee.full_name}
           </p>
         </div>
@@ -173,14 +173,14 @@ export function BiometricGate({
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-50">
               <Fingerprint className="h-10 w-10 text-brand-500" />
             </div>
-            <p className="text-sm text-slate-600">{t('prompt')}</p>
+            <p className="text-sm text-muted">{t('prompt')}</p>
 
             {!enrolled ? (
-              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+              <p className="rounded-xl bg-note-bg px-3 py-2 text-xs font-semibold text-note-ink">
                 {t('notEnrolled')}
               </p>
             ) : support !== 'ready' ? (
-              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+              <p className="rounded-xl bg-note-bg px-3 py-2 text-xs font-semibold text-note-ink">
                 {support === 'insecure-context'
                   ? t('insecureContext')
                   : t('unsupported')}
@@ -200,13 +200,13 @@ export function BiometricGate({
               {mode === 'demo' ? t('simulateDemo') : t('confirm')}
             </Button>
 
-            <p className="text-[11px] leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-muted">
               {t('caveat')}
             </p>
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-slate-600">{t('qrPrompt')}</p>
+            <p className="text-sm text-muted">{t('qrPrompt')}</p>
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -232,12 +232,12 @@ export function BiometricGate({
         )}
 
         {reason ? (
-          <p className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+          <p className="flex items-start gap-2 rounded-xl bg-neg-bg px-3 py-2 text-xs font-semibold text-neg-ink">
             <ShieldX className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t(`errors.${reason}` as never)}
           </p>
         ) : (
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t('noRawData')}
           </p>
@@ -266,7 +266,7 @@ function TabButton({
       className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
         active
           ? 'bg-brand-600 text-white'
-          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          : 'bg-raised text-ink hover:bg-line'
       }`}
     >
       <Icon className="h-4 w-4" />

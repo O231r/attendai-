@@ -105,12 +105,12 @@ export function BreakCard({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Coffee className="h-4 w-4 text-brand-500" />
-          <span className="text-sm font-bold text-slate-700">
+          <span className="text-sm font-bold text-ink">
             {t('breakLabel')}
           </span>
         </div>
         {openBreak ? (
-          <span className="flex items-center gap-1.5 text-xs font-bold text-amber-600">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-note-ink">
             <Timer className="h-3.5 w-3.5" />
             {t('onBreak')}
           </span>
@@ -121,26 +121,26 @@ export function BreakCard({
         <div className="mb-4">
           <p
             className={`text-3xl font-bold tabular-nums ${
-              overLimit ? 'text-red-600' : 'text-slate-900'
+              overLimit ? 'text-negative' : 'text-ink'
             }`}
           >
             {formatCountdown(usedMs, locale)}
           </p>
-          <p className="text-[11px] font-semibold text-slate-500">
+          <p className="text-xs font-semibold text-muted">
             {t('breakEndsIn')}{' '}
             {overLimit
               ? `+${usedMin - BREAK_LIMIT_MIN} min`
               : formatCountdown(remainingMs, locale)}
           </p>
           {overLimit ? (
-            <p className="mt-1 rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600">
+            <p className="mt-1 rounded-xl bg-neg-bg px-3 py-1.5 text-xs font-bold text-negative">
               {t('breakEndsIn')} — {usedMin - BREAK_LIMIT_MIN}{' '}
               {t('common.minutes')}
             </p>
           ) : null}
         </div>
       ) : (
-        <p className="mb-4 text-xs text-slate-500">{t('breakInfo')}</p>
+        <p className="mb-4 text-xs text-muted">{t('breakInfo')}</p>
       )}
 
       {openBreak ? (

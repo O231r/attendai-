@@ -130,11 +130,11 @@ export function AvatarEditor({
       <div className="relative">
         <Avatar
           src={src}
-          name={kind === 'logo' ? 'Logo' : name}
+          name={name}
           id={`${kind}-${employeeId ?? name}`}
           size={kind === 'logo' ? 'lg' : 'xl'}
           shape={kind === 'logo' ? 'square' : 'circle'}
-          className={kind === 'logo' ? 'bg-white' : undefined}
+          className={kind === 'logo' ? 'bg-surface' : undefined}
         />
         <button
           type="button"
@@ -142,7 +142,7 @@ export function AvatarEditor({
           disabled={busy}
           aria-label={t(kind === 'logo' ? 'changeLogo' : 'changePhoto')}
           title={t(kind === 'logo' ? 'changeLogo' : 'changePhoto')}
-          className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-2 ring-white transition hover:bg-brand-700 disabled:opacity-60"
+          className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-2 ring-surface transition hover:bg-brand-700 disabled:opacity-60"
         >
           <Camera className="h-4 w-4" />
         </button>
@@ -159,7 +159,7 @@ export function AvatarEditor({
           aria-hidden
           data-avatar-input={kind}
         />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {t(kind === 'logo' ? 'logoHint' : 'photoHint')}
         </p>
         {src ? (
@@ -169,7 +169,7 @@ export function AvatarEditor({
             size="sm"
             disabled={busy}
             onClick={() => void onRemove()}
-            className="self-start text-red-600 hover:bg-red-50 hover:text-red-700"
+            className="self-start text-negative hover:bg-neg-bg hover:text-neg-ink"
           >
             <Trash2 className="h-3.5 w-3.5" />
             {t(kind === 'logo' ? 'removeLogo' : 'removePhoto')}

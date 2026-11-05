@@ -27,7 +27,7 @@ export function UnlinkedAccountsBanner({
     <div className="flex items-start gap-3 rounded-2xl border border-note-line bg-note-bg px-4 py-3">
       <UserRoundCog className="mt-0.5 h-4 w-4 shrink-0 text-note-ink" />
       <div className="min-w-0">
-        <p className="text-[13px] font-bold text-note-ink">
+        <p className="text-sm font-bold text-note-ink">
           {t('unlinkedTitle')} —{' '}
           {t('unlinkedCount', { count: unlinked.length })}
         </p>
@@ -36,7 +36,7 @@ export function UnlinkedAccountsBanner({
           {unlinked.map((e) => (
             <li
               key={e.id}
-              className="rounded-lg border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink"
+              className="rounded-lg border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink"
             >
               {e.full_name ?? e.email ?? '—'}
             </li>

@@ -75,21 +75,21 @@ export function EmployeeHomeView({
       {/* Greeting header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-500">
+          <p className="flex items-center gap-2 text-xs font-semibold text-brand-500">
             <Avatar
               src={data.company.logo_url ?? null}
               name={data.company.name}
               id={data.company.id}
               size="xs"
               shape="square"
-              className="bg-white"
+              className="bg-surface"
             />
             {data.company.name}
           </p>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-ink">
             {greeting}, {data.profile.full_name?.split(' ')[0] ?? ''}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             {formatDate(new Date().toISOString(), locale)} ·{' '}
             {t('hijriDate')}: {formatHijri(new Date(), locale)}
           </p>
@@ -120,32 +120,32 @@ export function EmployeeHomeView({
           <Card className="p-6">
             <div className="mb-3 flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-brand-500" />
-              <span className="text-sm font-bold text-slate-700">
+              <span className="text-sm font-bold text-ink">
                 {t('today')}
               </span>
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-slate-500">
+                <dt className="text-muted">
                   {t('shift')}
                 </dt>
-                <dd className="font-semibold text-slate-800">
+                <dd className="font-semibold text-ink">
                   {data.shift?.name ?? '—'}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">
+                <dt className="text-muted">
                   {t('workArea')}
                 </dt>
-                <dd className="font-semibold text-slate-800">
+                <dd className="font-semibold text-ink">
                   {data.branch?.name ?? '—'}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">
+                <dt className="text-muted">
                   {t('checkedIn')}
                 </dt>
-                <dd className="font-semibold text-slate-800">
+                <dd className="font-semibold text-ink">
                   {data.log?.check_in_at
                     ? new Date(data.log.check_in_at).toLocaleTimeString(
                         locale === 'ar' ? 'ar-SA' : 'en-GB',
@@ -163,7 +163,7 @@ export function EmployeeHomeView({
             ) : (
               <MoonStar className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
             )}
-            <p className="text-[11px] leading-relaxed text-brand-800">
+            <p className="text-xs leading-relaxed text-brand-800">
               {t('biometricNote')}
             </p>
           </div>

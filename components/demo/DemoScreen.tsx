@@ -18,12 +18,12 @@ import { useDemo } from '@/lib/demo/context';
 export function DemoSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="space-y-5" aria-busy="true" data-testid="demo-skeleton">
-      <div className="h-8 w-56 animate-pulse rounded-xl bg-slate-100" />
+      <div className="h-8 w-56 animate-pulse rounded-xl bg-raised" />
       <div className="grid gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-24 animate-pulse rounded-3xl bg-slate-100"
+            className="h-24 animate-pulse rounded-3xl bg-raised"
           />
         ))}
       </div>
@@ -31,7 +31,7 @@ export function DemoSkeleton({ rows = 3 }: { rows?: number }) {
         {Array.from({ length: rows }).map((_, i) => (
           <div
             key={i}
-            className="h-14 animate-pulse border-b border-slate-100 last:border-0"
+            className="h-14 animate-pulse border-b border-line last:border-0"
           />
         ))}
       </Card>

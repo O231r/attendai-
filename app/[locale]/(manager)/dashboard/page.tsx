@@ -51,13 +51,13 @@ export default async function DashboardPage({
     return (
       <div className="py-10">
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <CloudOff className="h-8 w-8 text-slate-300" />
-          <p className="text-sm font-bold text-slate-600">
+          <CloudOff className="h-8 w-8 text-faint" />
+          <p className="text-sm font-bold text-muted">
             {loadError === 'SUPABASE_NOT_CONFIGURED'
               ? 'Live mode is not configured'
               : 'Could not load the dashboard'}
           </p>
-          <p className="max-w-xs text-xs text-slate-500">
+          <p className="max-w-xs text-xs text-muted">
             {loadError === 'SUPABASE_NOT_CONFIGURED'
               ? 'Ask your admin to add Supabase keys, or use the demo from the login page.'
               : (loadError ?? 'Unexpected error')}

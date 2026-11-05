@@ -22,8 +22,8 @@ const TYPE_COLOR: Record<string, string> = {
   marriage: 'bg-pos-bg text-pos-ink',
   bereavement: 'bg-raised text-ink',
   maternity: 'bg-pos-bg text-pos-ink',
-  hajj: 'bg-cyan-100 text-cyan-800',
-  exam: 'bg-violet-100 text-violet-800',
+  hajj: 'bg-brand-200 text-brand-900',
+  exam: 'bg-line text-ink',
   other: 'bg-raised text-ink',
 };
 
@@ -171,7 +171,7 @@ export function LeaveCalendar({
                 {dayLeaves.slice(0, 2).map((leave) => (
                   <span
                     key={leave.id}
-                    className={`block truncate rounded-md px-1 py-0.5 text-[11px] font-semibold ${
+                    className={`block truncate rounded-md px-1 py-0.5 text-xs font-semibold ${
                       TYPE_COLOR[leave.type] ?? TYPE_COLOR.other
                     } ${
                       leave.status === 'pending'
@@ -187,7 +187,7 @@ export function LeaveCalendar({
                   </span>
                 ))}
                 {dayLeaves.length > 2 && (
-                  <span className="block text-[11px] font-semibold text-muted">
+                  <span className="block text-xs font-semibold text-muted">
                     {t('moreCount', { count: dayLeaves.length - 2 })}
                   </span>
                 )}

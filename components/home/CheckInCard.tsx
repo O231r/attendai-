@@ -60,7 +60,8 @@ export function CheckInCard({
   branch: Branch | null;
 }) {
   const t = useTranslations('home');
-  const tc = useTranslations('errors');
+  const tc = useTranslations('common');
+  const te = useTranslations('errors');
   const router = useRouter();
   const locale = useLocale();
   const { refreshDemo } = useDemo();
@@ -157,7 +158,7 @@ export function CheckInCard({
             branch.lng
           );
           if (distance > branch.radius_m) {
-            setError(tc('outside_geofence'));
+            setError(te('outside_geofence'));
             return;
           }
           demoCheckIn({
@@ -188,7 +189,7 @@ export function CheckInCard({
     }
     // FR-2.5: accuracy = 0 is a spoofed reading
     if (position.accuracy === 0) {
-      setError(tc('gps_accuracy_invalid'));
+      setError(te('gps_accuracy_invalid'));
       return;
     }
     setStatus('busy');
@@ -219,7 +220,7 @@ export function CheckInCard({
       const key = rpcErrorKey({ message: raw });
       setError(
         key === 'gps_accuracy_poor'
-          ? tc('gps_accuracy_poor', { accuracy: String(Math.round(position.accuracy)) })
+          ? te('gps_accuracy_poor', { accuracy: String(Math.round(position.accuracy)) })
           : tc(key)
       );
       toast.error(tc(key));
@@ -285,22 +286,19 @@ export function CheckInCard({
     : null;
 
   return (
-    <Card className="relative overflow-hidden p-6">
-      {/* gradient accent */}
-      <div className="pointer-events-none absolute -top-16 -end-16 h-48 w-48 rounded-full bg-gradient-to-br from-brand-500/20 to-cyan-400/20 blur-2xl" />
-
+    <Card className="p-6">
       <div className="relative">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-brand-500" />
-            <span className="text-sm font-bold text-slate-700">
+            <span className="text-sm font-bold text-ink">
               {branch?.name ?? t('workArea')}
             </span>
           </div>
           {distance !== null && inside !== null ? (
             <Badge variant={inside ? 'success' : 'danger'}>
               {inside ? t('insideArea') : t('outsideArea')} ·{' '}
-              {distance} m
+              {tc('meters', { value: distance })}
             </Badge>
           ) : (
             <Badge>{t('locating')}</Badge>
@@ -308,16 +306,16 @@ export function CheckInCard({
         </div>
 
         {checkedIn ? (
-          <div className="mb-4 rounded-2xl bg-emerald-50 p-4">
-            <p className="text-xs font-bold text-emerald-700">
+          <div className="mb-4 rounded-2xl bg-pos-bg p-4">
+            <p className="text-xs font-bold text-pos-ink">
               {t('checkedInAt', {
                 time: formatTime(log?.check_in_at ?? null, locale),
               })}
             </p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-emerald-800">
+            <p className="mt-1 text-3xl font-bold tabular-nums text-pos-ink">
               {formatCountdown(elapsedMs, locale)}
             </p>
-            <p className="text-[11px] font-semibold text-emerald-700">
+            <p className="text-xs font-semibold text-pos-ink">
               {t('elapsed')}
             </p>
           </div>
@@ -353,20 +351,20 @@ export function CheckInCard({
         </Button>
 
         {inside === false ? (
-          <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs font-bold text-red-600">
+          <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs font-bold text-negative">
             <MapPin className="h-4 w-4" />
             {t('outsideArea')}
-            {distance !== null ? ` · ${distance} m` : ''}
+            {distance !== null ? ` · ${tc('meters', { value: distance })}` : ''}
           </p>
         ) : null}
 
         {error ? (
-          <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-600">
+          <p className="mt-3 rounded-xl bg-neg-bg px-3 py-2 text-center text-xs font-semibold text-negative">
             {error}
           </p>
         ) : null}
 
-        <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted">
           <Fingerprint className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {t('biometricNote')}
         </p>

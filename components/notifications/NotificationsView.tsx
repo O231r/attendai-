@@ -137,8 +137,8 @@ export function NotificationsView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t('title')}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
+          <p className="mt-1 text-sm text-muted">
             {t('unreadCount', { count: unread })}
           </p>
         </div>
@@ -204,13 +204,13 @@ export function NotificationsView({
         </Card>
       ) : (
         <Card className="p-0">
-          <CardHeader className="border-b border-slate-100">
+          <CardHeader className="border-b border-line">
             <CardTitle>{t('title')}</CardTitle>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-muted">
               {formatNumber(filtered.length, locale)} {t('shown')}
             </span>
           </CardHeader>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {filtered.map((notification) => {
               const Icon = KIND_ICON[notification.kind ?? 'system'] ?? Bell;
               const recipient =
@@ -227,12 +227,12 @@ export function NotificationsView({
                       : 'flex gap-3 px-4 py-4'
                   }
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-brand-600 ring-1 ring-slate-100">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-surface text-brand-600 ring-1 ring-line">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-sm font-semibold text-ink">
                         {notification.title ?? t('untitled')}
                       </p>
                       {unreadRow && (
@@ -252,16 +252,16 @@ export function NotificationsView({
                         <Badge variant="warning">{t('deliveryFailed')}</Badge>
                       )}
                     </div>
-                    <p className="mt-1 whitespace-pre-line text-sm text-slate-600">
+                    <p className="mt-1 whitespace-pre-line text-sm text-muted">
                       {notification.body}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted">
                       {managerView && `${recipient} · `}
                       {formatDate(notification.created_at, locale)}{' '}
                       {formatTime(notification.created_at, locale)}
                     </p>
                     {notification.delivery_error && (
-                      <p className="mt-1 text-xs text-amber-700">
+                      <p className="mt-1 text-xs text-note-ink">
                         {t('deliveryHint')}
                       </p>
                     )}

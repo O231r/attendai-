@@ -8,7 +8,7 @@ export function Label({
   return (
     <label
       className={cn(
-        'text-[13px] font-semibold text-ink',
+        'text-sm font-semibold text-ink',
         className
       )}
       {...props}

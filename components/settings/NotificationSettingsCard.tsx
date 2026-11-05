@@ -86,12 +86,12 @@ export function NotificationSettingsCard({
       </CardHeader>
 
       <div className="space-y-4">
-        <label className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200 p-3">
+        <label className="flex items-start justify-between gap-4 rounded-2xl border border-line p-3">
           <span>
-            <span className="block text-sm font-bold text-slate-800">
+            <span className="block text-sm font-bold text-ink">
               {t('whatsapp')}
             </span>
-            <span className="mt-0.5 block text-xs text-slate-500">
+            <span className="mt-0.5 block text-xs text-muted">
               {whatsappConfigured ? t('whatsappHint') : t('whatsappUnavailable')}
             </span>
           </span>
@@ -113,13 +113,13 @@ export function NotificationSettingsCard({
           {FIELDS.map((field) => (
             <label
               key={field.key}
-              className="flex items-start justify-between gap-3 rounded-2xl bg-slate-50 p-3"
+              className="flex items-start justify-between gap-3 rounded-2xl bg-raised p-3"
             >
               <span>
-                <span className="block text-sm font-semibold text-slate-800">
+                <span className="block text-sm font-semibold text-ink">
                   {t(field.label)}
                 </span>
-                <span className="mt-0.5 block text-[11px] text-slate-500">
+                <span className="mt-0.5 block text-xs text-muted">
                   {t(field.hint)}
                 </span>
               </span>

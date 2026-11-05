@@ -30,8 +30,19 @@ import { rowFromPayslip } from '@/lib/payroll/rows';
 import {
   formatCurrency,
   formatDate,
+  formatNumber,
 } from '@/lib/dates';
 import type { Contract, Employee, Payslip } from '@/lib/supabase/types';
+
+const CONTRACT_STATUS: Record<
+  Contract['status'],
+  'success' | 'warning' | 'danger' | 'default'
+> = {
+  active: 'success',
+  expiring: 'warning',
+  expired: 'danger',
+  terminated: 'default',
+};
 
 export function ProfileView({
   mode,
@@ -82,7 +93,7 @@ export function ProfileView({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900">
+      <h1 className="text-2xl font-bold text-ink">
         {t('title')}
       </h1>
 
@@ -111,54 +122,44 @@ export function ProfileView({
           </CardHeader>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-semibold text-slate-500">
-                {t('personalInfo')}
-              </dt>
-              <dd className="text-sm font-bold text-slate-800">
+              <dt className="text-xs font-semibold text-muted">{t('name')}</dt>
+              <dd className="text-sm font-bold text-ink">
                 {profile.full_name ?? '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-500">
+              <dt className="text-xs font-semibold text-muted">
                 {t('email')}
               </dt>
               <dd
-                className="truncate text-sm font-bold text-slate-800"
+                className="truncate text-sm font-bold text-ink"
                 dir="ltr"
               >
                 {profile.email ?? '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-500">
+              <dt className="text-xs font-semibold text-muted">
                 {t('phone')}
               </dt>
-              <dd className="text-sm font-bold text-slate-800" dir="ltr">
+              <dd className="text-sm font-bold text-ink" dir="ltr">
                 {profile.phone ?? '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-500">
-                {t('department') ?? 'Department'}
+              <dt className="text-xs font-semibold text-muted">
+                {t('department')}
               </dt>
-              <dd className="text-sm font-bold text-slate-800">
+              <dd className="text-sm font-bold text-ink">
                 {profile.department ?? '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-slate-500">
-                {t('position') ?? 'Position'}
+              <dt className="text-xs font-semibold text-muted">
+                {t('position')}
               </dt>
-              <dd className="text-sm font-bold text-slate-800">
+              <dd className="text-sm font-bold text-ink">
                 {profile.position ?? '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold text-slate-500">
-                {t('leaveBalance')}
-              </dt>
-              <dd className="text-sm font-bold text-slate-800">
-                {profile.leave_balance ?? '—'} {t('daysLeft')}
               </dd>
             </div>
           </dl>
@@ -166,15 +167,17 @@ export function ProfileView({
 
         <div className="space-y-5">
           <Card className="flex items-center gap-4 p-5">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-400 text-white shadow-lg shadow-brand-500/30">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
               <Wallet className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-muted">
                 {t('leaveBalance')}
               </p>
-              <p className="text-2xl font-bold text-slate-900">
-                {profile.leave_balance ?? '—'}
+              <p className="text-2xl font-bold tabular-nums text-ink">
+                {profile.leave_balance != null
+                  ? formatNumber(profile.leave_balance, locale)
+                  : '—'}
               </p>
             </div>
           </Card>
@@ -182,11 +185,11 @@ export function ProfileView({
           <Card className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                <p className="flex items-center gap-2 text-sm font-bold text-ink">
                   <MessageCircle className="h-4 w-4 text-brand-500" />
                   {t('whatsapp')}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted">
                   {t('whatsappHint')}
                 </p>
               </div>
@@ -199,7 +202,7 @@ export function ProfileView({
                 aria-label={t('whatsapp')}
               />
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">
+            <p className="mt-2 text-xs text-muted">
               {optOut ? t('whatsappOff') : t('whatsappOn')}
             </p>
           </Card>
@@ -214,36 +217,32 @@ export function ProfileView({
           </CardTitle>
         </CardHeader>
         {contracts.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-slate-500">
+          <p className="px-5 pb-5 text-sm text-muted">
             {t('noContract')}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {contracts.map((c) => (
               <li
                 key={c.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
                 <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-800">
+                  <CalendarDays className="h-4 w-4 text-muted" />
+                  <span className="text-sm font-bold text-ink">
                     {tc(c.type)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted">
                     {c.end_date
                       ? tc('expiresOn', {
                           date: formatDate(c.end_date, locale),
                         })
                       : tc('indefinite')}
                   </span>
-                  <Badge
-                    variant={
-                      c.status === 'active' ? 'success' : 'warning'
-                    }
-                  >
-                    {c.status}
+                  <Badge variant={CONTRACT_STATUS[c.status]}>
+                    {tc(`statuses.${c.status}`)}
                   </Badge>
                 </div>
               </li>
@@ -262,13 +261,13 @@ export function ProfileView({
         {payslips.length === 0 ? (
           <EmptyState icon={Landmark} title={t('noPayslips')} />
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {payslips.map((p) => (
               <li
                 key={p.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
-                <span className="text-sm font-bold text-slate-800">
+                <span className="text-sm font-bold text-ink">
                   {formatDate(p.period_month, locale)}
                 </span>
                 <div className="flex items-center gap-2">
@@ -293,7 +292,7 @@ export function ProfileView({
         )}
       </Card>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-muted">
         {tf('sar')} · {t('salary')}:{' '}
         {formatCurrency(profile.base_salary ?? 0, locale)}
       </p>

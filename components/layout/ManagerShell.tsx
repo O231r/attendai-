@@ -238,7 +238,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors',
+                    'flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition-colors',
                     active ? 'text-ink' : 'text-faint hover:text-ink'
                   )}
                 >
@@ -255,7 +255,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               aria-haspopup="dialog"
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold text-faint transition-colors hover:text-ink"
+              className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold text-faint transition-colors hover:text-ink"
             >
               <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={1.9} />
               {t('nav.more')}

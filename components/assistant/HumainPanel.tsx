@@ -138,7 +138,7 @@ export function HumainPanel() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-20 end-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white shadow-lg transition-colors hover:bg-slate-700 sm:bottom-5"
+        className="fixed bottom-20 end-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white shadow-lg transition-colors hover:bg-muted sm:bottom-5"
         aria-label={t('open')}
         aria-expanded={open}
       >
@@ -160,7 +160,7 @@ export function HumainPanel() {
               </span>
               <div>
                 <p className="text-sm font-bold text-ink">{t('title')}</p>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   {isDemo ? t('localBadge') : t('liveBadge')}
                 </p>
               </div>

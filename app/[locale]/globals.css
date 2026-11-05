@@ -111,7 +111,7 @@
     @apply rounded-3xl border border-line bg-surface;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-700 active:bg-slate-800 disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-muted active:bg-faint disabled:pointer-events-none disabled:opacity-45;
   }
   .field {
     @apply w-full min-h-10 rounded-xl border border-control bg-surface px-3.5 py-2 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-data;
@@ -125,7 +125,7 @@
 
 /* Leaflet map (used by the branch map picker) */
 .leaflet-container {
-  @apply rounded-3xl border border-slate-200 font-sans;
+  @apply rounded-3xl border border-line font-sans;
   z-index: 1;
 }
 

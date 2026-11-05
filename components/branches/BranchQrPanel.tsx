@@ -79,30 +79,30 @@ export function BranchQrPanel({
       <div className="flex flex-col items-center gap-3">
         <canvas
           ref={canvasRef}
-          className="rounded-2xl border border-slate-200 bg-white"
+          className="rounded-2xl border border-line bg-white"
           aria-label={t('scanLabel')}
         />
 
-        <p className="text-3xl font-bold tabular-nums tracking-[0.3em] text-slate-900">
+        <p className="text-3xl font-bold tabular-nums tracking-[0.3em] text-ink">
           {token.token}
         </p>
 
         <div className="w-full max-w-56">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                secondsLeft <= 5 ? 'bg-rose-500' : 'bg-brand-500'
+                secondsLeft <= 5 ? 'bg-negative' : 'bg-brand-500'
               }`}
               style={{ width: `${ratio * 100}%` }}
             />
           </div>
-          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500">
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-muted">
             <TimerReset className="h-3 w-3" />
             {t('rotatesIn', { seconds: secondsLeft })}
           </p>
         </div>
 
-        <p className="text-center text-[11px] leading-relaxed text-slate-500">
+        <p className="text-center text-xs leading-relaxed text-muted">
           {t('branchLabel')}: {branchName}
           <br />
           {t('hint')}

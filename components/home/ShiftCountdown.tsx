@@ -48,15 +48,15 @@ export function ShiftCountdown({
     <Card className="p-6">
       <div className="flex items-center gap-2">
         <Clock3 className="h-4 w-4 text-brand-500" />
-        <span className="text-sm font-bold text-slate-700">
+        <span className="text-sm font-bold text-ink">
           {shift?.name ?? t('noShift')}
         </span>
       </div>
 
       {shift ? (
         <div className="mt-3 space-y-2">
-          <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-            <span className="text-xs font-semibold text-slate-500">
+          <div className="flex items-center justify-between rounded-2xl bg-raised px-4 py-3">
+            <span className="text-xs font-semibold text-muted">
               {formatTime(
                 shiftDate(workDate, shift.start_time).toISOString(),
                 locale
@@ -67,7 +67,7 @@ export function ShiftCountdown({
                 locale
               )}
             </span>
-            <span className="text-[11px] font-bold text-slate-500">
+            <span className="text-xs font-bold text-muted">
               {t('today')}
             </span>
           </div>
@@ -75,13 +75,13 @@ export function ShiftCountdown({
             <p className="text-2xl font-bold tabular-nums text-brand-600">
               {formatCountdown(started ? toEnd : toStart, locale)}
             </p>
-            <p className="text-[11px] font-bold text-slate-500">
+            <p className="text-xs font-bold text-muted">
               {started ? t('untilEnd') : t('untilShift')}
             </p>
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-muted">
           {t('noShift')}
         </p>
       )}

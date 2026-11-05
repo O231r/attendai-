@@ -70,6 +70,7 @@ export function AiFlagsView({
   locale: string;
 }) {
   const t = useTranslations('ai');
+  const tc = useTranslations('common');
   const { refreshDemo } = useDemo();
   const router = useRouter();
 
@@ -118,11 +119,11 @@ export function AiFlagsView({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+        <h1 className="flex items-center gap-2 text-xl font-bold text-ink">
           <ScanEye className="h-5 w-5 text-brand-500" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">{t('subtitle')}</p>
+        <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
       </div>
 
       <Card>
@@ -134,7 +135,7 @@ export function AiFlagsView({
             </Badge>
           </CardTitle>
         </CardHeader>
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-rule">
           {AI_FEATURE_CODES.map((feature) => {
             const setting = settings.find(
               (s) => s.feature_code === feature
@@ -145,14 +146,14 @@ export function AiFlagsView({
                 key={feature}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-800">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-ink">
                     <span className="text-brand-600" dir="ltr">
                       {feature}
                     </span>{' '}
                     · {t(`features.${feature}`)}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-muted">
                     {t(`about.${feature}`)}
                   </p>
                 </div>
@@ -160,6 +161,7 @@ export function AiFlagsView({
                   type="button"
                   variant={enabled ? 'outline' : 'secondary'}
                   size="sm"
+                  className="ms-auto shrink-0"
                   aria-pressed={enabled}
                   aria-label={`${t(`features.${feature}`)}: ${
                     enabled ? t('on') : t('off')
@@ -189,7 +191,7 @@ export function AiFlagsView({
           <CardHeader>
             <CardTitle>{t('flagsTitle')}</CardTitle>
           </CardHeader>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {flags.map((flag) => (
               <li key={flag.id} className="px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -203,25 +205,25 @@ export function AiFlagsView({
                     {t(`status.${flag.status}`)}
                   </Badge>
                   {flag.employee_id && employeeNames[flag.employee_id] ? (
-                    <span className="text-sm font-semibold text-slate-700">
+                    <span className="text-sm font-semibold text-ink">
                       {employeeNames[flag.employee_id]}
                     </span>
                   ) : null}
-                  <span className="ms-auto text-xs text-slate-500" dir="ltr">
+                  <span className="ms-auto text-xs text-muted">
                     {formatDate(flag.created_at, locale)}{' '}
                     {formatTime(flag.created_at, locale)}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-slate-800">
+                <p className="mt-2 text-sm text-ink">
                   {flag.reason_text}
                 </p>
                 {Object.keys(flag.evidence_json ?? {}).length > 0 ? (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-bold text-slate-600">
+                    <summary className="cursor-pointer text-xs font-bold text-muted">
                       {t('evidence')}
                     </summary>
                     <pre
-                      className="mt-1 overflow-x-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-700"
+                      className="mt-1 overflow-x-auto rounded-xl bg-raised p-3 text-xs text-ink"
                       dir="ltr"
                     >
                       {JSON.stringify(flag.evidence_json, null, 2)}
@@ -229,7 +231,7 @@ export function AiFlagsView({
                   </details>
                 ) : null}
                 {flag.status !== 'open' ? (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-muted">
                     {t('reviewedBy', {
                       name:
                         (flag.reviewed_by && employeeNames[flag.reviewed_by]) ||
@@ -277,9 +279,9 @@ export function AiFlagsView({
           <CardTitle>{t('auditTitle')}</CardTitle>
         </CardHeader>
         {audit.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-slate-500">{t('auditEmpty')}</p>
+          <p className="px-5 pb-5 text-sm text-muted">{t('auditEmpty')}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {audit.slice(0, 30).map((entry) => (
               <li
                 key={entry.id}
@@ -288,7 +290,7 @@ export function AiFlagsView({
                 <span className="font-mono text-brand-600" dir="ltr">
                   {entry.feature_code}
                 </span>
-                <span className="text-slate-700">{entry.model_used ?? '—'}</span>
+                <span className="text-ink">{entry.model_used ?? '—'}</span>
                 <Badge
                   variant={
                     entry.status === 'ok'
@@ -301,14 +303,14 @@ export function AiFlagsView({
                   {t(`auditStatus.${entry.status}`)}
                 </Badge>
                 {entry.latency_ms != null ? (
-                  <span className="text-slate-500" dir="ltr">
-                    {entry.latency_ms} ms
+                  <span className="text-muted">
+                    {tc('milliseconds', { value: entry.latency_ms })}
                   </span>
                 ) : null}
-                <span className="min-w-0 flex-1 truncate text-slate-500">
+                <span className="min-w-0 flex-1 truncate text-muted">
                   {entry.output_summary}
                 </span>
-                <span className="text-slate-500" dir="ltr">
+                <span className="text-muted">
                   {formatDate(entry.occurred_at, locale)}{' '}
                   {formatTime(entry.occurred_at, locale)}
                 </span>
@@ -335,7 +337,7 @@ export function AiFlagsView({
         }
       >
         <div className="space-y-4">
-          <p className="text-sm font-semibold text-slate-700">
+          <p className="text-sm font-semibold text-ink">
             {outcome === 'dismissed' ? t('dismiss') : t('confirm')}
           </p>
           <div className="space-y-1.5">

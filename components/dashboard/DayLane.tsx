@@ -53,6 +53,7 @@ export function DayLane({
   locale: string;
 }) {
   const t = useTranslations('dashboard');
+  const tc = useTranslations('common');
   const now = Date.now();
 
   const breakByEmployee = new Map<string, number>();
@@ -159,7 +160,7 @@ export function DayLane({
             <span
               key={ms}
               className={cn(
-                'absolute top-0 w-12 -ms-6 text-center text-[11px] tabular-nums text-faint',
+                'absolute top-0 w-12 -ms-6 text-center text-xs tabular-nums text-faint',
                 // Half the axis is enough room on a phone; the first
                 // and last hour always stay, so the scale is bounded.
                 i % 2 === 1 && 'hidden sm:inline'
@@ -189,18 +190,15 @@ export function DayLane({
                 size="xs"
               />
               <div className={NAME_COL}>
-                <p className="truncate text-[13px] font-semibold text-ink">
+                <p className="truncate text-sm font-semibold text-ink">
                   {lane.name}
                 </p>
-                <p className="text-[11px] tabular-nums text-faint">
+                <p className="text-xs tabular-nums text-faint">
                   {formatTime(lane.checkInAt, locale)}
                   {lane.distance != null ? (
                     <>
                       {' · '}
-                      {/* The metre figure is latin digits plus a latin
-                          unit; isolating it keeps the Arabic line from
-                          reordering the pair. */}
-                      <span dir="ltr">{Math.round(lane.distance)} m</span>
+                      {tc('meters', { value: Math.round(lane.distance) })}
                     </>
                   ) : null}
                 </p>
@@ -246,7 +244,7 @@ export function DayLane({
               </div>
               <p
                 className={cn(
-                  cn(TRAIL_COL, 'text-end text-[11px] font-semibold'),
+                  cn(TRAIL_COL, 'text-end text-xs font-semibold'),
                   !lane.open
                     ? 'text-muted'
                     : lane.breakFrom !== null
@@ -284,7 +282,7 @@ function Legend({
   hatch?: boolean;
 }) {
   return (
-    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
       <span
         className={cn('h-2.5 w-2.5 rounded-sm', swatch)}
         style={hatch ? { backgroundImage: HATCH } : undefined}

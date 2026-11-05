@@ -136,7 +136,7 @@ export function AlertsPanel({ data }: { data: AlertsData }) {
           {alerts.map((a) => (
             <li key={a.id} className="flex items-start gap-3 px-5 py-3">
               <span className="mt-0.5 shrink-0">{icon[a.severity]}</span>
-              <p className="min-w-0 flex-1 text-[13px] font-semibold text-ink">
+              <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
                 {a.text}
               </p>
             </li>
