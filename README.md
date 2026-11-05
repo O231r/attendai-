@@ -418,6 +418,34 @@ No build secrets are needed — migrations are applied
 manually in Supabase (step 2 above), which is the
 recommended flow for Supabase + Vercel.
 
+## Design
+
+- The rules live in **AGENTS.md** ("AttendAI — design rules"): what each
+  screen is for, the type ladder, the one hue, the banned AI-dashboard
+  tells, and the gates that enforce them. Read it before touching a
+  component.
+- **Two faces, one job each.** `IBM Plex Sans Arabic` carries Arabic,
+  `Plus Jakarta Sans` carries Latin — that is the product's identity,
+  since almost no dashboard ships an Arabic text face. Weights
+  400/500/600/700 only.
+- **One hue.** Petrol teal (`--color-data`) goes on *data* — the main
+  series, today's lane, the current period — never on chrome. The one
+  filled button is near-black. Status keeps its own semantic colours.
+  Flat ground, white cards, one tone step between them: no gradients, no
+  blur, no shadow on anything at rest.
+- **Tokens** are declared in `app/[locale]/globals.css` under `@theme`:
+  surfaces (`ground`/`surface`/`raised`), lines (`line`/`rule`/`control`),
+  text (`ink`/`muted`/`faint`), data and status. New code uses those names
+  rather than raw palette steps.
+- **Digits follow the language.** Arabic screens use Arabic-Indic numerals
+  throughout — identifiers and clock ranges excepted — decided once in
+  `i18n/formats.ts`, not per screen.
+- **Judged the way it is judged:** `npm run check:a11y`, then the
+  taste-skill gates (`lint.mjs --app app components lib` and
+  `inspect.mjs <screen> --app --allow edge-text`) against the Local Mode
+  proxy described in AGENTS.md. A screenshot at 1440, 768 and 390 decides;
+  the phone is the primary device, in sunlight, in Arabic.
+
 ## Architecture notes
 
 - **Local Mode** (the default): the `attendai_demo` cookie

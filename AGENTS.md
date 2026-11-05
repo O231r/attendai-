@@ -49,9 +49,15 @@ Each screen answers one question, and the biggest thing on it must be the answer
   dashboard has an Arabic text face. Weights 400/500/600/700 only; **800 is banned**
   (it was the loudest single tell). The h1 is a noun at 24/700. No hero type, no
   greeting with an emoji.
-- **Scale.** 12 / 13 / 14 / 16 / 20 / 24. Body and data 14, secondary 13, meta and table
-  headers 12, card titles 16, page title and KPI values 24, the one answer figure 30.
-  **Nothing below 11px**, and Arabic needs 12px to stay legible.
+- **Scale.** 12 / 13 / 14 / 16 / 20 / 24. Body and data `text-sm` 14, secondary `text-13`
+  13, meta and table headers `text-xs` 12, card titles `text-base` 16, page title and KPI
+  values `text-2xl` 24, the one answer figure 30. **Nothing below 11px**, and Arabic needs
+  12px to stay legible. Tailwind has no 13 by default (`--text-13` is declared in
+  `@theme`); without it every "secondary 13" line silently becomes `text-xs`, and the
+  screen ends up setting its *content* in meta — which is what happened here before the
+  redesign, 48-80% of characters at 12px. So 12 is only for a `<dt>` label, a `<th>`, a
+  badge, a chip, a counter like "showing 3 of 12", a chart legend or a bottom-bar label.
+  Anything a person reads as a sentence, including the second line of a data row, is 13.
 - **Figures.** `tabular-nums` on every number in a column, a KPI or a total. SAR with 2
   decimals, rates with 1, counts with none, thousands separators always, a sign on every
   change. Right-aligned, one right edge per row.
@@ -73,7 +79,10 @@ Each screen answers one question, and the biggest thing on it must be the answer
   the bottom.
 - **Phone.** A top bar (product, screen name, bell, language) plus a bottom bar of five
   destinations and a **More** sheet holding the rest. Never a nav strip whose last label
-  is sliced by the screen edge. Touch targets 44px or larger, margins 16px.
+  is sliced by the screen edge. Touch targets 44px or larger, margins 16px. The bottom bar
+  is edge-to-edge by design, so at 390px its first and last labels sit ~7px from the screen
+  edge; that is the one place the inspector's `edge-text` rule does not apply (page content
+  still keeps 16px).
 - **Canvas.** One gutter (16px), one left edge shared by the title, the card titles and
   the first column, and content that runs to the canvas's full width at desktop with no
   dead strip on either side. A block of 5 columns or fewer, or 6 rows or fewer, is about
@@ -93,7 +102,10 @@ Each screen answers one question, and the biggest thing on it must be the answer
   a texture: it marks the exception, never a normal deduction.
 - **Lists.** `main ul.divide-y > li` is the row-list contract. Rows are 44-48px
   single-line, 72px two-line. Overview lists show 4-6 rows and end with "View all", never
-  pagination.
+  pagination. **Truncation is for names only**: a second line that carries data — a start
+  and end date, a total, a reason — wraps instead of ending in an ellipsis, because
+  clipping it hides the thing the row exists to report. Check `scrollWidth > clientWidth`
+  on every screen at 390px; Arabic words are wider than Latin ones.
 - **The signature element** (this product only): the **day lane** on the live board, each
   present employee's day as one 20px strip from clock-in through break to clock-out, in
   and out as marks, the break hatched, an open lane while still working, lateness marked
@@ -104,7 +116,10 @@ Each screen answers one question, and the biggest thing on it must be the answer
 - A real zero prints as `0` or `SAR 0.00`; a missing value is a grey dash, never `--` at
   full size.
 - An empty block keeps its frame and its header and adds one sentence spanning the block;
-  an empty chart draws its zero line.
+  an empty chart draws its zero line. Same at screen level: the early `return` for an empty
+  list renders the h1 and the screen name above the empty state — a screen that loses its
+  title when it has no rows tells the manager nothing about where they are. Say in the hint
+  what will appear there and when.
 - Loading is the final layout with flat grey bars at each value's real size: no shimmer
   gradient, no layout shift when the data lands.
 - An error belongs inside the block that failed: what failed, when the data was last
@@ -121,6 +136,14 @@ Each screen answers one question, and the biggest thing on it must be the answer
 - One digit system per language. Arabic screens use Arabic-Indic numerals for every value — `formatNumber`/`formatMinutes`/`formatMonth` in JSX, `٩٠` rather than `90` in message strings. Two things stay Latin on purpose: identifiers (`F2`, `256×256`, file names, coordinates) and the 24-hour clock ranges in the planner and shift chips, which are compact tokens, not prose.
 - Every interactive element has a visible `:focus-visible` ring and an accessible name:
   its label, or `aria-label` when it shows only an icon.
+- **Measure `scrollWidth` against `innerWidth` at 390px in both directions.** A grid that
+  names only `xl:grid-cols-2` has one implicit `auto` track below that breakpoint, and an
+  `auto` track sizes to max-content — so a chart with a scrolling inner row makes the whole
+  page wider than the phone. Name the base track (`grid-cols-1`, which is
+  `minmax(0,1fr)`) whenever a child may clip or scroll. The overflow itself is
+  symmetric — the English dashboard measured the same 644px — but only RTL shows it in a
+  fold screenshot, because the page shifts left and the empty half reads as background.
+  `e2e/responsive-overflow.spec.ts` asserts it at 390 and 768, both locales.
 - One skip link to `#main`. Every text tier reaches 4.5:1 on the surface it sits on,
   placeholders included. No emoji as UI.
 
@@ -139,6 +162,11 @@ Each screen answers one question, and the biggest thing on it must be the answer
   in a design task, and no new dependencies.
 - Print (`@media print` in `globals.css`), the payslip and the report export stay clean
   A4 with correct Arabic shaping.
+- **Line endings are per file, not per repo** — several components are CRLF and the
+  message catalogs are LF. `sed -i` rewrites the whole file in the platform's endings, so
+  a one-line fix arrives as a 241-line diff that hides the real change in review. Patch
+  one string at a time (or check `git diff --numstat` afterwards: if additions equal the
+  file's line count, you flipped the endings and must put them back).
 
 ## Verify the design
 
@@ -150,7 +178,10 @@ node <taste-skill>/scripts/inspect.mjs <screen> --app --out .taste-skill/after/<
 
 The inspector cannot log in. Serve Local Mode through the throwaway proxy that injects
 the browser store: `node taste-proxy.mjs --state demo-manager.json --role manager
---port 3100`, then inspect `http://localhost:3100/<locale>/<screen>`. Read the
+--port 3100`, then inspect `http://localhost:3100/<locale>/<screen>`. Always pass `--app`,
+and pass it to the before run and the after run alike: without it the inspector judges this
+product by the marketing-page ruleset (it wants six photographs and 16px body copy on the
+payroll screen), and a run that drops the flag looks like a regression. Read the
 screenshots it lists, at 1440, 768 and 390, before claiming a screen is done: a problem
 visible in a screenshot is real whatever the code says. Then run the full
 `npm run verify` with the dev server stopped.

@@ -628,6 +628,65 @@ left open by the spec and are recorded here.
   against real-looking sample data is the only way to catch a queue that
   would fill itself.
 
+69. **The redesign moved the tokens, not the screens.** The UI/UX pass had to change
+  the look of about a hundred files that each carry their Tailwind utilities inline,
+  and rewriting them one by one is how a redesign dies. Two `@theme` overrides do most
+  of the work instead: `brand` becomes a petrol-teal ramp, so every existing
+  `bg-brand-600` lands on the one hue this product puts on *data*, and `slate` becomes
+  a neutral grey ramp whose every tier passes 4.5:1 on both white and the ground, so
+  `text-slate-500` is legible without touching 481 call sites. The semantic names
+  (`ground`/`surface`/`raised`/`line`/`ink`/`muted`/`data`) sit beside them for new
+  code, indigo and violet are gone, and the rules themselves live in AGENTS.md so the
+  next screen inherits them instead of rediscovering them.
+
+70. **One digit system per language, decided in one place.** The Arabic screens mixed
+  Latin digits into Arabic sentences — "٨ ساعات" beside "48 ساعة/أسبوع" — and fixing
+  that screen by screen would only have left it unfixed on the next one. Every numeric
+  placeholder in the catalogs now carries the `num` format (`{x, number, num}`), and
+  `i18n/formats.ts` pins that one format to `numberingSystem: 'arab'` for Arabic and
+  `latn` for English, wired once through `NextIntlClientProvider` in
+  `app/[locale]/layout.tsx`. Latin digits stay only where they are identifiers: the
+  feature codes F1–F8, a CR number, coordinates, a 24-hour clock range inside
+  `<bdi dir="ltr">`. The bidi half of the lesson is the trap: an Arabic-Indic date must
+  *not* be wrapped in `dir="ltr"`, because that puts the year before the day.
+
+71. **A type scale needs a utility for every rung it names.** AGENTS.md prescribed
+  secondary text at 13px, but Tailwind jumps `text-xs` 12 straight to `text-sm` 14, so
+  every line that wanted 13 quietly took 12 and the manager screens were setting 45–80%
+  of their content characters in meta (the employee home was already at 16–19%). The fix
+  is one token (`--text-13` in `@theme`) plus a pass
+  over 85 call sites, keeping 12px for what really is meta: `<dt>` labels, table
+  headers, badges, "showing 3 of 12" counters, chart ticks and the bottom bar. The
+  inspector's `tiny-text` warning cleared on every screen it had fired on. Two related
+  defects fell out of the same sweep: an empty list used to `return` a bare `EmptyState`
+  and lose the screen's h1 with it, and a row's second line truncated dates that should
+  have wrapped — so the rule now is that only a name truncates.
+
+72. **Screens are measured, not inferred — and in both directions.** Three defects this
+  pass only appeared once the rendered pixels were read and the DOM was measured, none of
+  them visible in code or in any gate: the Arabic week axis clipped to "…الخمي" because
+  ICU has no abbreviated Arabic weekday (`short` returns the whole word), so the seven
+  columns take `weekdayAxis`, the one-letter form Arabic calendars already print, while
+  table headings keep the word; a row of employee rows printed "— · —" for accounts with
+  no position and no department, because the separator was outside the fallback; and the
+  dashboard was 644px wide on a 390px phone. The last one is the lesson worth
+  keeping: `grid gap-5 xl:grid-cols-2` has one *implicit* column below `xl`, an `auto`
+  track, and an `auto` track sizes to max-content — so the trend chart's
+  `overflow-x-auto` row asked for 586px and the page obeyed. `grid-cols-1` is
+  `minmax(0, 1fr)`, which clamps the track and hands the scrolling back to the chart.
+  Both locales overflowed by the same 254px; only the Arabic fold *looked* broken,
+  because RTL pushes the page left and the empty half of the frame reads as background.
+  That is why the check is `scrollWidth` against `innerWidth` on every screen in both
+  locales, now written down as `e2e/responsive-overflow.spec.ts` at 390 and 768 — a
+  spec that was verified red against the unfixed grid before it was allowed to be green.
+
+  The same sweep settled two inspector warnings that cannot both be satisfied. A row of
+  cards with `align-items: stretch` grows the short card into a blank band
+  (`panel-void`); with `items-start` the two cards end at different heights
+  (`ragged-row`). The blank band is the worse of the two, because it is the card lying
+  about having content, so dashboard rows stay `items-start` and the ragged edge is
+  accepted as the honest one.
+
 ## Known limitations (by design)
 
 - Phase 2 is complete: charts (FR-6.4), WebAuthn +
