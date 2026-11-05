@@ -48,7 +48,16 @@ export function AttendanceAdminView({
   const [sort, setSort] = useState<SortOrder>('newest');
 
   if (logs.length === 0) {
-    return <EmptyState icon={ClipboardList} title={t('noRecords')} />;
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
+        <EmptyState
+          icon={ClipboardList}
+          title={t('noRecords')}
+          hint={t('noRecordsHint')}
+        />
+      </div>
+    );
   }
 
   const empById = new Map(employees.map((e) => [e.id, e]));
@@ -153,7 +162,7 @@ export function AttendanceAdminView({
                   <p className="text-sm font-bold text-ink">
                     {employee?.full_name ?? '—'}
                   </p>
-                  <p className="text-xs font-semibold text-muted">
+                  <p className="text-13 font-semibold text-muted">
                     {t('checkIn')}: {formatTime(log.check_in_at, locale)} ·{' '}
                     {t('checkOut')}: {formatTime(log.check_out_at, locale)}
                     {log.method ? ` · ${t(log.method)}` : ''}

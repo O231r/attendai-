@@ -307,7 +307,7 @@ export function CheckInCard({
 
         {checkedIn ? (
           <div className="mb-4 rounded-2xl bg-pos-bg p-4">
-            <p className="text-xs font-bold text-pos-ink">
+            <p className="text-13 font-bold text-pos-ink">
               {t('checkedInAt', {
                 time: formatTime(log?.check_in_at ?? null, locale),
               })}
@@ -315,7 +315,7 @@ export function CheckInCard({
             <p className="mt-1 text-3xl font-bold tabular-nums text-pos-ink">
               {formatCountdown(elapsedMs, locale)}
             </p>
-            <p className="text-xs font-semibold text-pos-ink">
+            <p className="text-13 font-semibold text-pos-ink">
               {t('elapsed')}
             </p>
           </div>
@@ -351,7 +351,7 @@ export function CheckInCard({
         </Button>
 
         {inside === false ? (
-          <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs font-bold text-negative">
+          <p className="mt-3 flex items-center justify-center gap-2 text-center text-13 font-bold text-negative">
             <MapPin className="h-4 w-4" />
             {t('outsideArea')}
             {distance !== null ? ` · ${tc('meters', { value: distance })}` : ''}
@@ -359,12 +359,12 @@ export function CheckInCard({
         ) : null}
 
         {error ? (
-          <p className="mt-3 rounded-xl bg-neg-bg px-3 py-2 text-center text-xs font-semibold text-negative">
+          <p className="mt-3 rounded-xl bg-neg-bg px-3 py-2 text-center text-13 font-semibold text-negative">
             {error}
           </p>
         ) : null}
 
-        <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted">
+        <p className="mt-4 flex items-start gap-2 text-13 leading-relaxed text-muted">
           <Fingerprint className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {t('biometricNote')}
         </p>

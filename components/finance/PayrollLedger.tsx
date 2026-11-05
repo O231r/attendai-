@@ -77,7 +77,7 @@ export function PayrollLedger({
         <h2 className="text-lg font-bold text-ink">
           {t('title')}
         </h2>
-        <p className="mt-1 max-w-3xl text-xs font-semibold text-muted">
+        <p className="mt-1 max-w-3xl text-13 font-semibold text-muted">
           {t('hint')}
         </p>
       </div>
@@ -224,7 +224,7 @@ export function PayrollLedger({
                         <Badge variant="danger">{t('unbalancedShort')}</Badge>
                       ) : null}
                     </div>
-                    <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs font-semibold text-muted tabular-nums sm:grid-cols-2">
+                    <ul className="mt-2 grid gap-x-6 gap-y-1 text-13 font-semibold text-muted tabular-nums sm:grid-cols-2">
                       {entry.lines.map((line) => {
                         const account = accounts.find(
                           (a) => a.code === line.account_code

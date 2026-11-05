@@ -315,7 +315,7 @@ export function FinanceView({
                   <p className="text-sm font-bold text-ink">
                     {bill.title}
                   </p>
-                  <p className="text-xs font-semibold text-muted">
+                  <p className="text-13 font-semibold text-muted">
                     {bill.category ?? '—'}
                     {bill.due_date
                       ? ` · ${t('dueDate')}: ${formatDate(bill.due_date, locale)}`

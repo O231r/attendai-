@@ -91,7 +91,7 @@ export function NotificationSettingsCard({
             <span className="block text-sm font-bold text-ink">
               {t('whatsapp')}
             </span>
-            <span className="mt-0.5 block text-xs text-muted">
+            <span className="mt-0.5 block text-13 text-muted">
               {whatsappConfigured ? t('whatsappHint') : t('whatsappUnavailable')}
             </span>
           </span>
@@ -119,7 +119,7 @@ export function NotificationSettingsCard({
                 <span className="block text-sm font-semibold text-ink">
                   {t(field.label)}
                 </span>
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="mt-0.5 block text-13 text-muted">
                   {t(field.hint)}
                 </span>
               </span>

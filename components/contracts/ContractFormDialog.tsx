@@ -215,7 +215,7 @@ export function ContractFormDialog({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
+          <p className="mt-2 text-13 leading-relaxed text-muted">
             {t(`typeDesc.${type}`)}
           </p>
         </fieldset>
@@ -267,7 +267,7 @@ export function ContractFormDialog({
               dir="ltr"
             />
             {probationClamped ? (
-              <span className="mt-1 block text-xs font-semibold text-note-ink">
+              <span className="mt-1 block text-13 font-semibold text-note-ink">
                 {t('probationClamped', {
                   from: probation,
                   to: String(probationDays),

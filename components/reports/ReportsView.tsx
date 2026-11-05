@@ -266,7 +266,7 @@ export function ReportsView({
           <h1 className="text-2xl font-bold text-ink">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-muted">
+          <p className="mt-0.5 text-13 font-semibold text-muted">
             {t('subtitle')}
           </p>
         </div>
@@ -387,7 +387,7 @@ export function ReportsView({
       <div id="report-print">
         <div className="mb-3 hidden print:block">
           <h2 className="text-lg font-bold">{t(`kinds.${kind}`)}</h2>
-          <p className="text-xs text-muted">
+          <p className="text-13 text-muted">
             {companyName} ·{' '}
             {kind === 'payroll'
               ? month

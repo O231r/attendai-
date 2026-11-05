@@ -59,7 +59,7 @@ export function DemoBanner() {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-2xl border border-line bg-surface px-3 py-2.5">
       <HardDrive className="h-4 w-4 shrink-0 text-data" />
-      <p className="min-w-0 flex-1 basis-44 text-xs font-semibold leading-snug text-ink">
+      <p className="min-w-0 flex-1 basis-44 text-13 font-semibold leading-snug text-ink">
         {t('banner')}
       </p>
 

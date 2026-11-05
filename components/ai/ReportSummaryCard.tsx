@@ -100,7 +100,7 @@ export function ReportSummaryCard({
       )}
 
       {note && RENDERABLE_NOTES.includes(note) ? (
-        <p className="mt-3 text-xs font-semibold text-muted">
+        <p className="mt-3 text-13 font-semibold text-muted">
           {t(`summaryNotes.${note}`)}
         </p>
       ) : null}

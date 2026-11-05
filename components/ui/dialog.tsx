@@ -87,7 +87,7 @@ export function Dialog({
               {title}
             </h2>
             {description ? (
-              <p className="mt-0.5 text-xs text-muted">{description}</p>
+              <p className="mt-0.5 text-13 text-muted">{description}</p>
             ) : null}
           </div>
           <button

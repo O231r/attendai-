@@ -83,6 +83,13 @@
 
   /* A resting panel gets at most a whisper; only what floats casts a shadow. */
   --shadow-glass: 0 1px 2px rgb(0 0 0 / 0.04);
+
+  /* The 13px rung of the 12/13/14/16/20/24 ladder. Tailwind jumps xs 12 → sm 14,
+     so without this utility every "secondary 13" line falls back to 12 and the
+     screen ends up setting its content in meta. 18px line-height keeps it one
+     pixel-step from xs, so rows barely move. */
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.125rem;
 }
 
 @layer base {

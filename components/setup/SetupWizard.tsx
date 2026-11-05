@@ -164,7 +164,7 @@ export function SetupWizard({ company }: { company: Company }) {
         ))}
       </div>
 
-      <p className="mb-4 text-center text-xs font-semibold text-muted">
+      <p className="mb-4 text-center text-13 font-semibold text-muted">
         {t('stepOf', { current: step + 1, total: 3 })}
       </p>
 
@@ -229,7 +229,7 @@ export function SetupWizard({ company }: { company: Company }) {
               setLng(b);
             }}
           />
-          <p className="text-center text-xs text-muted">
+          <p className="text-center text-13 text-muted">
             {t('mapHint')}
           </p>
 

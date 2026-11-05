@@ -122,7 +122,16 @@ export function ManagerLeavesView({
   }
 
   if (leaves.length === 0) {
-    return <EmptyState icon={CalendarClock} title={t('noLeaves')} />;
+    return (
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
+        <EmptyState
+          icon={CalendarClock}
+          title={t('noLeaves')}
+          hint={t('noLeavesHint')}
+        />
+      </div>
+    );
   }
 
   const empById = new Map(employees.map((e) => [e.id, e]));
@@ -279,11 +288,11 @@ export function ManagerLeavesView({
                       <p className="text-sm font-bold text-ink">
                         {nameFor(leave)}
                       </p>
-                      <p className="text-xs text-muted">
+                      <p className="text-13 text-muted">
                         {formatDate(leave.start_date, locale)} –{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="mt-0.5 text-xs font-semibold text-muted">
+                      <p className="mt-0.5 text-13 font-semibold text-muted">
                         {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
                         {t('daysCount', { count: leave.days })}
                       </p>
@@ -292,7 +301,7 @@ export function ManagerLeavesView({
                   <Badge variant="warning">{t('pending')}</Badge>
                 </div>
                 {leave.reason ? (
-                  <p className="mt-2 rounded-xl bg-raised px-3 py-2 text-xs text-muted">
+                  <p className="mt-2 rounded-xl bg-raised px-3 py-2 text-13 text-muted">
                     {leave.reason}
                   </p>
                 ) : null}
@@ -353,11 +362,11 @@ export function ManagerLeavesView({
                       <p className="text-sm font-bold text-ink">
                         {nameFor(leave)}
                       </p>
-                      <p className="text-xs font-semibold text-muted">
+                      <p className="text-13 font-semibold text-muted">
                         {formatDate(leave.start_date, locale)} –{' '}
                         {formatDate(leave.end_date, locale)}
                       </p>
-                      <p className="text-xs font-semibold text-muted">
+                      <p className="text-13 font-semibold text-muted">
                         {t(TYPE_LABEL[leave.type] ?? 'other')} ·{' '}
                         {t('daysCount', { count: leave.days })}
                         {leave.decision_note

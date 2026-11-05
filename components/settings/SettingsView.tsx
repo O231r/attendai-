@@ -289,7 +289,7 @@ export function SettingsView({
                 onChange={handleRestore}
               />
             </div>
-            <p className="text-xs text-muted">{t('restoreHint')}</p>
+            <p className="text-13 text-muted">{t('restoreHint')}</p>
           </div>
         </Card>
       ) : null}
@@ -412,7 +412,7 @@ export function SettingsView({
         )}
       </Card>
 
-      <p className="text-xs text-muted">{t('phase2')}</p>
+      <p className="text-13 text-muted">{t('phase2')}</p>
     </div>
   );
 }

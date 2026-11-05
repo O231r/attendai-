@@ -390,7 +390,7 @@ export function ManagerShiftsView({
                 <p className="truncate text-xs font-bold text-ink">
                   {shift.name}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-13 text-muted">
                   <bdi dir="ltr">{shiftTimeLabel(shift)}</bdi> ·{" "}
                   {formatMinutes(shiftDurationMinutes(shift), locale)}
                 </p>
@@ -409,7 +409,7 @@ export function ManagerShiftsView({
             <p className="text-sm text-muted">{t('noTemplates')}</p>
           )}
         </div>
-        <p className="text-xs text-muted">{t('dragHint')}</p>
+        <p className="text-13 text-muted">{t('dragHint')}</p>
       </Card>
 
       <FilterBar>
@@ -501,7 +501,7 @@ export function ManagerShiftsView({
                           <p className="truncate text-sm font-semibold text-ink">
                             {nameOf(row)}
                           </p>
-                          <p className="truncate text-xs text-muted">
+                          <p className="truncate text-13 text-muted">
                             {row.employee.position ?? row.employee.department ?? '—'}
                           </p>
                         </div>
@@ -564,7 +564,7 @@ export function ManagerShiftsView({
                                   <bdi dir="ltr">{shiftTimeLabel(shift)}</bdi>
                                 </span>
                                 {shiftDurationMinutes(shift) >= 0 && (
-                                  <span className="block text-xs text-muted">
+                                  <span className="block text-13 text-muted">
                                     {formatMinutes(shiftDurationMinutes(shift), locale)}
                                   </span>
                                 )}
@@ -653,7 +653,7 @@ export function ManagerShiftsView({
               ))}
             </Select>
           </div>
-          <p className="text-xs text-muted">{t('conflictHint')}</p>
+          <p className="text-13 text-muted">{t('conflictHint')}</p>
         </form>
       </Dialog>
 
@@ -735,7 +735,7 @@ export function ManagerShiftsView({
               }
             />
           </div>
-          <p className="text-xs text-muted">{t('overnightHint')}</p>
+          <p className="text-13 text-muted">{t('overnightHint')}</p>
         </form>
       </Dialog>
     </div>

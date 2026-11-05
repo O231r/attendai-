@@ -79,7 +79,7 @@ export function formatDate(iso: string | null | undefined, locale: string): stri
 }
 
 /**
- * Three-letter weekday name for a chart axis.
+ * Weekday for a table or card heading, where there is room for a word.
  *
  * Parsed as UTC noon rather than midnight: `new Date('2026-01-01')`
  * is midnight local, which in a timezone behind UTC is still the
@@ -91,6 +91,23 @@ export function weekdayShort(iso: string, locale: string): string {
     return new Intl.DateTimeFormat(
       locale === 'ar' ? 'ar-SA' : 'en-GB',
       { weekday: 'short', timeZone: 'UTC' }
+    ).format(new Date(`${iso}T12:00:00Z`));
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Weekday for a seven-column axis. Arabic has no abbreviated weekday —
+ * ICU `short` returns the full "الخميس", which clips inside a 37px column
+ * on a phone — so the axis takes the one-letter form Arabic calendars
+ * already use, while Latin keeps the three-letter one.
+ */
+export function weekdayAxis(iso: string, locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(
+      locale === 'ar' ? 'ar-SA' : 'en-GB',
+      { weekday: locale === 'ar' ? 'narrow' : 'short', timeZone: 'UTC' }
     ).format(new Date(`${iso}T12:00:00Z`));
   } catch {
     return '';

@@ -153,7 +153,7 @@ export function AiFlagsView({
                     </span>{' '}
                     · {t(`features.${feature}`)}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="mt-0.5 text-13 text-muted">
                     {t(`about.${feature}`)}
                   </p>
                 </div>
@@ -231,7 +231,7 @@ export function AiFlagsView({
                   </details>
                 ) : null}
                 {flag.status !== 'open' ? (
-                  <p className="mt-2 text-xs text-muted">
+                  <p className="mt-2 text-13 text-muted">
                     {t('reviewedBy', {
                       name:
                         (flag.reviewed_by && employeeNames[flag.reviewed_by]) ||
@@ -307,7 +307,7 @@ export function AiFlagsView({
                     {tc('milliseconds', { value: entry.latency_ms })}
                   </span>
                 ) : null}
-                <span className="min-w-0 flex-1 truncate text-muted">
+                <span className="min-w-0 flex-1 basis-full text-muted sm:basis-auto">
                   {entry.output_summary}
                 </span>
                 <span className="text-muted">

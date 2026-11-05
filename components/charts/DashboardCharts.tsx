@@ -52,7 +52,7 @@ export function DashboardCharts({
   const t = useTranslations('charts');
 
   return (
-    <div className="grid gap-5 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
       <Card className="xl:col-span-2">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -207,7 +207,7 @@ function RankedBars({
       {sorted.map((r) => (
         <div key={r.key} className="flex items-center gap-3">
           <span
-            className="w-20 shrink-0 truncate text-xs font-semibold text-muted"
+            className="w-28 shrink-0 truncate text-xs font-semibold text-muted sm:w-36"
             title={r.label}
           >
             {r.label}

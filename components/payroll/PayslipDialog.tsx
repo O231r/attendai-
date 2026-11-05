@@ -116,7 +116,7 @@ export function PayslipDialog({
               <p dir="rtl" className="text-sm font-bold text-muted">
                 قسيمة الراتب
               </p>
-              <p className="mt-1 text-xs font-semibold text-muted">
+              <p className="mt-1 text-13 font-semibold text-muted">
                 {formatDate(row.periodMonth, locale)}
               </p>
             </div>

@@ -82,7 +82,7 @@ export function DashboardTiles({
       </dl>
 
       {liveStatus ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <p className="mt-2 flex items-center gap-1.5 text-13 font-semibold text-muted">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',

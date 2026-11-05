@@ -87,7 +87,7 @@ export function LeaveCalendar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-ink">{t('calendar')}</h2>
-          <p className="text-xs text-muted">{t('calendarHint')}</p>
+          <p className="text-13 text-muted">{t('calendarHint')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -187,7 +187,7 @@ export function LeaveCalendar({
                   </span>
                 ))}
                 {dayLeaves.length > 2 && (
-                  <span className="block text-xs font-semibold text-muted">
+                  <span className="block text-13 font-semibold text-muted">
                     {t('moreCount', { count: dayLeaves.length - 2 })}
                   </span>
                 )}

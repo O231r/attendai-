@@ -112,7 +112,7 @@ export function ProfileView({
         />
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -171,7 +171,7 @@ export function ProfileView({
               <Wallet className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-xs font-semibold text-muted">
+              <p className="text-13 font-semibold text-muted">
                 {t('leaveBalance')}
               </p>
               <p className="text-2xl font-bold tabular-nums text-ink">
@@ -189,7 +189,7 @@ export function ProfileView({
                   <MessageCircle className="h-4 w-4 text-brand-500" />
                   {t('whatsapp')}
                 </p>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-13 text-muted">
                   {t('whatsappHint')}
                 </p>
               </div>
@@ -202,7 +202,7 @@ export function ProfileView({
                 aria-label={t('whatsapp')}
               />
             </div>
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-13 text-muted">
               {optOut ? t('whatsappOff') : t('whatsappOn')}
             </p>
           </Card>
@@ -292,7 +292,7 @@ export function ProfileView({
         )}
       </Card>
 
-      <p className="text-xs text-muted">
+      <p className="text-13 text-muted">
         {tf('sar')} · {t('salary')}:{' '}
         {formatCurrency(profile.base_salary ?? 0, locale)}
       </p>

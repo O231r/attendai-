@@ -193,7 +193,7 @@ export function DayLane({
                 <p className="truncate text-sm font-semibold text-ink">
                   {lane.name}
                 </p>
-                <p className="text-xs tabular-nums text-faint">
+                <p className="text-13 tabular-nums text-faint">
                   {formatTime(lane.checkInAt, locale)}
                   {lane.distance != null ? (
                     <>

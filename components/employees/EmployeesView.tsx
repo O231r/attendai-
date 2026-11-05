@@ -254,11 +254,12 @@ export function EmployeesView({
                     <p className="truncate text-sm font-bold text-ink">
                       {e.full_name ?? '—'}
                     </p>
-                    <p className="truncate text-xs font-semibold text-muted">
-                      {e.position ?? '—'} · {e.department ?? '—'}
+                    <p className="truncate text-13 font-semibold text-muted">
+                      {[e.position, e.department].filter(Boolean).join(' · ') ||
+                        '—'}
                     </p>
                     <p
-                      className="truncate text-xs font-semibold text-muted"
+                      className="truncate text-13 font-semibold text-muted"
                       dir="ltr"
                     >
                       {e.email ?? ''}

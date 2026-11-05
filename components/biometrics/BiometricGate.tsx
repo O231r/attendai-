@@ -176,11 +176,11 @@ export function BiometricGate({
             <p className="text-sm text-muted">{t('prompt')}</p>
 
             {!enrolled ? (
-              <p className="rounded-xl bg-note-bg px-3 py-2 text-xs font-semibold text-note-ink">
+              <p className="rounded-xl bg-note-bg px-3 py-2 text-13 font-semibold text-note-ink">
                 {t('notEnrolled')}
               </p>
             ) : support !== 'ready' ? (
-              <p className="rounded-xl bg-note-bg px-3 py-2 text-xs font-semibold text-note-ink">
+              <p className="rounded-xl bg-note-bg px-3 py-2 text-13 font-semibold text-note-ink">
                 {support === 'insecure-context'
                   ? t('insecureContext')
                   : t('unsupported')}
@@ -200,7 +200,7 @@ export function BiometricGate({
               {mode === 'demo' ? t('simulateDemo') : t('confirm')}
             </Button>
 
-            <p className="text-xs leading-relaxed text-muted">
+            <p className="text-13 leading-relaxed text-muted">
               {t('caveat')}
             </p>
           </div>
@@ -232,12 +232,12 @@ export function BiometricGate({
         )}
 
         {reason ? (
-          <p className="flex items-start gap-2 rounded-xl bg-neg-bg px-3 py-2 text-xs font-semibold text-neg-ink">
+          <p className="flex items-start gap-2 rounded-xl bg-neg-bg px-3 py-2 text-13 font-semibold text-neg-ink">
             <ShieldX className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t(`errors.${reason}` as never)}
           </p>
         ) : (
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+          <p className="flex items-start gap-2 text-13 leading-relaxed text-muted">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t('noRawData')}
           </p>

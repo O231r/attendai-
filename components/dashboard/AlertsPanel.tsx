@@ -219,7 +219,7 @@ export function PendingLeavesPanel({
                 <p className="text-xs tabular-nums text-muted">
                   {tl('daysCount', { count: leave.days })}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-faint">
+                <p className="mt-1 text-13 font-semibold text-faint">
                   {tl(leave.type)} ·{' '}
                   {formatDate(leave.start_date, locale)} –{' '}
                   {formatDate(leave.end_date, locale)}
@@ -228,7 +228,7 @@ export function PendingLeavesPanel({
               <Badge variant="warning">{tl('pending')}</Badge>
             </div>
             {leave.reason ? (
-              <p className="mb-3 rounded-xl bg-raised px-3 py-2 text-xs text-muted">
+              <p className="mb-3 rounded-xl bg-raised px-3 py-2 text-13 text-muted">
                 {leave.reason}
               </p>
             ) : null}

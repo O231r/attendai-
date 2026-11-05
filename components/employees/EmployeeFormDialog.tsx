@@ -257,7 +257,7 @@ export function EmployeeFormDialog({
               </select>
             </Field>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
+          <p className="mt-3 text-13 leading-relaxed text-muted">
             {t(`roles.${form.role}Desc`)}
           </p>
         </fieldset>

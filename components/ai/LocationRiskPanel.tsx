@@ -62,7 +62,7 @@ export function LocationRiskPanel({
         </CardTitle>
       </CardHeader>
       <div className="space-y-3 px-5 pb-5">
-        <p className="text-xs font-semibold text-muted">{t('hint')}</p>
+        <p className="text-13 font-semibold text-muted">{t('hint')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="sm" onClick={run} disabled={busy}>
             {busy ? t('running') : t('run')}

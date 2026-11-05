@@ -152,7 +152,7 @@ export function EmployeeProfileDialog({
           </dl>
 
           {employee.base_salary !== null ? (
-            <p className="rounded-xl bg-raised px-4 py-3 text-xs font-semibold text-muted">
+            <p className="rounded-xl bg-raised px-4 py-3 text-13 font-semibold text-muted">
               {t('baseSalary')}: {employee.base_salary}
             </p>
           ) : null}

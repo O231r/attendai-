@@ -102,7 +102,7 @@ export function BranchQrPanel({
           </p>
         </div>
 
-        <p className="text-center text-xs leading-relaxed text-muted">
+        <p className="text-center text-13 leading-relaxed text-muted">
           {t('branchLabel')}: {branchName}
           <br />
           {t('hint')}

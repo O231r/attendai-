@@ -37,7 +37,7 @@ import {
   buildOvertime,
   daysBefore,
 } from '@/lib/analytics/attendance';
-import { todayInZone, weekdayShort } from '@/lib/dates';
+import { todayInZone, weekdayAxis } from '@/lib/dates';
 import type { Employee, AttendanceLog } from '@/lib/supabase/types';
 
 export function ManagerDashboardView({
@@ -119,7 +119,7 @@ export function ManagerDashboardView({
     source.employees,
     14,
     today,
-    (iso) => weekdayShort(iso, locale),
+    (iso) => weekdayAxis(iso, locale),
     data.company.weekend_days ?? [5, 6]
   );
   const lateness: LatenessRow[] = buildLateness(
@@ -170,7 +170,7 @@ export function ManagerDashboardView({
       <div
         className={
           data.pendingLeaves.length > 0
-            ? 'grid items-start gap-5 xl:grid-cols-2'
+            ? 'grid grid-cols-1 items-start gap-5 xl:grid-cols-2'
             : ''
         }
       >

@@ -49,7 +49,7 @@ export function PhasePlaceholder({
       <p className="text-sm font-bold text-ink">
         {t('coming', { phase })}
       </p>
-      <p className="max-w-sm text-xs leading-relaxed text-muted">
+      <p className="max-w-sm text-13 leading-relaxed text-muted">
         {t('description', { phase })}
       </p>
     </Card>

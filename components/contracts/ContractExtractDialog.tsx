@@ -355,7 +355,7 @@ export function ContractExtractDialog({
               </Badge>
             ) : null}
             {note && RENDERABLE_NOTES.includes(note) ? (
-              <span className="text-xs font-semibold text-muted">
+              <span className="text-13 font-semibold text-muted">
                 {t(`extract.notes.${note}`)}
               </span>
             ) : null}
@@ -421,7 +421,7 @@ export function ContractExtractDialog({
             </Field>
           </div>
 
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-13 leading-relaxed text-muted">
             {t('extract.extraTermsNote')}
           </p>
 
@@ -553,11 +553,11 @@ export function ContractExtractDialog({
             ) : null}
           </div>
 
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-13 leading-relaxed text-muted">
             {t('extract.scanHint')}
           </p>
           {note === 'no_text' ? (
-            <p className="text-xs font-bold text-note-ink">
+            <p className="text-13 font-bold text-note-ink">
               {t('extract.notes.no_text')}
             </p>
           ) : null}
@@ -590,7 +590,7 @@ function Field({
       </span>
       {children}
       {quote ? (
-        <span className="mt-1 block text-xs leading-relaxed text-muted">
+        <span className="mt-1 block text-13 leading-relaxed text-muted">
           {t('extract.fromDocument')}:{' '}
           <span className="font-semibold text-muted">{quote}</span>
         </span>

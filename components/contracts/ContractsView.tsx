@@ -215,7 +215,7 @@ export function ContractsView({
                         {employee?.full_name ??
                           c.employee_id.slice(0, 8) + '…'}
                       </p>
-                      <p className="truncate text-xs font-semibold text-muted">
+                      <p className="text-13 font-semibold text-muted">
                         {t(c.type)} · {t('startDate')}:{' '}
                         {formatDate(c.start_date, locale)}
                         {c.end_date
@@ -223,7 +223,7 @@ export function ContractsView({
                           : ''}
                       </p>
                       {probationLeft !== null && probationLeft >= 0 ? (
-                        <p className="truncate text-xs font-semibold text-muted">
+                        <p className="text-13 font-semibold text-muted">
                           {t('probationEnds', {
                             date: formatDate(probationEnd, locale),
                             days: probationLeft,

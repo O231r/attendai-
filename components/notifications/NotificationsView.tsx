@@ -255,13 +255,13 @@ export function NotificationsView({
                     <p className="mt-1 whitespace-pre-line text-sm text-muted">
                       {notification.body}
                     </p>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-13 text-muted">
                       {managerView && `${recipient} · `}
                       {formatDate(notification.created_at, locale)}{' '}
                       {formatTime(notification.created_at, locale)}
                     </p>
                     {notification.delivery_error && (
-                      <p className="mt-1 text-xs text-note-ink">
+                      <p className="mt-1 text-13 text-note-ink">
                         {t('deliveryHint')}
                       </p>
                     )}

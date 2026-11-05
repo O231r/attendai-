@@ -159,7 +159,7 @@ export function AvatarEditor({
           aria-hidden
           data-avatar-input={kind}
         />
-        <p className="text-xs text-muted">
+        <p className="text-13 text-muted">
           {t(kind === 'logo' ? 'logoHint' : 'photoHint')}
         </p>
         {src ? (

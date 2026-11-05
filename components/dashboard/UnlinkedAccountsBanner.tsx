@@ -31,7 +31,7 @@ export function UnlinkedAccountsBanner({
           {t('unlinkedTitle')} —{' '}
           {t('unlinkedCount', { count: unlinked.length })}
         </p>
-        <p className="mt-0.5 text-xs text-muted">{t('unlinkedHint')}</p>
+        <p className="mt-0.5 text-13 text-muted">{t('unlinkedHint')}</p>
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {unlinked.map((e) => (
             <li

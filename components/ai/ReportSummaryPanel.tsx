@@ -160,7 +160,7 @@ export function ReportSummaryPanel({
           <Sparkles className="h-4 w-4 text-brand-500" />
           {t('summary.title')}
         </h2>
-        <p className="mt-1 text-xs text-muted">{t('summary.hint')}</p>
+        <p className="mt-1 text-13 text-muted">{t('summary.hint')}</p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div>

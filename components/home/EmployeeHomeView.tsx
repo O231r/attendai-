@@ -163,7 +163,7 @@ export function EmployeeHomeView({
             ) : (
               <MoonStar className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
             )}
-            <p className="text-xs leading-relaxed text-brand-800">
+            <p className="text-13 leading-relaxed text-brand-800">
               {t('biometricNote')}
             </p>
           </div>

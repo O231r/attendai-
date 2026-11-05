@@ -323,7 +323,7 @@ export function PayrollView({
           <h1 className="text-2xl font-bold text-ink">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-semibold text-muted">
+          <p className="mt-0.5 text-13 font-semibold text-muted">
             {t('subtitle')}
           </p>
         </div>
@@ -538,7 +538,7 @@ export function PayrollView({
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-xs font-semibold text-muted">
+                        <p className="text-13 font-semibold text-muted">
                           {t('daysSummary', {
                             present: row.presentDays,
                             absent: row.absentDays,
@@ -569,7 +569,7 @@ export function PayrollView({
                           {t(`statuses.${row.status}`)}
                         </Badge>
                         {row.stale ? (
-                          <p className="mt-1 text-xs font-semibold text-note-ink">
+                          <p className="mt-1 text-13 font-semibold text-note-ink">
                             {t('outOfDate')}
                           </p>
                         ) : null}

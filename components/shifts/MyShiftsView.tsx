@@ -94,7 +94,7 @@ export function MyShiftsView({
                           </Badge>
                         )}
                       </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-13 text-muted">
                         <span className="inline-flex items-center gap-1">
                           <Clock3 className="h-3.5 w-3.5" />
                           <bdi dir="ltr">{shift ? shiftTimeLabel(shift) : "—"}</bdi>
@@ -106,7 +106,7 @@ export function MyShiftsView({
                         )}
                       </p>
                       {assignment.branch_id && (
-                        <p className="mt-0.5 text-xs text-muted">
+                        <p className="mt-0.5 text-13 text-muted">
                           {t('branchAssigned')}
                         </p>
                       )}

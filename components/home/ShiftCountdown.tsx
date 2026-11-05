@@ -81,7 +81,7 @@ export function ShiftCountdown({
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-13 text-muted">
           {t('noShift')}
         </p>
       )}
