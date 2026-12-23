@@ -70,6 +70,16 @@ $$;
 -- logged to audit_log and the user is still returned.
 ---------------------------------------------------------------------------
 
+-- Written by the server (service role) right before it creates an
+-- invited user. Clients can neither read nor write it.
+create table if not exists pending_invites (
+  email text primary key,
+  company_id uuid not null references companies(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table pending_invites enable row level security;
+revoke all on pending_invites from anon, authenticated;
+
 create or replace function handle_new_user()
 returns trigger
 language plpgsql
@@ -78,7 +88,6 @@ set search_path = public
 as $$
 declare
   v_company_id uuid := null;
-  v_meta_company_id uuid := null;
   v_role text;
 begin
   v_role := coalesce(
@@ -86,20 +95,14 @@ begin
     'employee'
   );
 
-  -- Invited users carry the company id in metadata.
-  -- Guard the cast so a bad value can never break signup.
-  begin
-    v_meta_company_id := nullif(
-      new.raw_user_meta_data ->> 'company_id', ''
-    )::uuid;
-  exception when others then
-    v_meta_company_id := null;
-  end;
+  -- Company membership comes ONLY from a server-written invite.
+  -- user_metadata is attacker-controlled and is never trusted.
+  delete from pending_invites
+  where email = lower(new.email)
+  returning company_id into v_company_id;
 
-  if v_meta_company_id is not null then
-    select id into v_company_id
-    from companies
-    where id = v_meta_company_id;
+  if v_company_id is not null then
+    v_role := 'employee';
   end if;
 
   -- First owner signup: create their company.
@@ -115,13 +118,6 @@ begin
     )
     returning id into v_company_id;
     v_role := 'owner';
-  else
-    -- Joining an existing company via invite: the role in
-    -- user_metadata is ATTACKER-CONTROLLED, so it must never be
-    -- trusted here — otherwise anyone could sign up with
-    -- company_id + role=owner and hijack a tenant. Invited users
-    -- always start as 'employee'; a manager promotes them later.
-    v_role := 'employee';
   end if;
 
   insert into employees (

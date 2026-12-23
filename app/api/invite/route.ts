@@ -1,18 +1,17 @@
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
-import { createServiceRoleClient } from '@/lib/supabase/server';
+import { createInvitedUser } from '@/lib/auth/invite.server';
+import { createServer, createServiceRoleClient } from '@/lib/supabase/server';
 
 /**
  * Employee invite (FR-1.4).
  *
  * SERVER ONLY — uses the service role key, which never
  * reaches the browser (Section 8, bug #3). Invited users
- * are attached to the company via `user_metadata`, and the
- * `handle_new_user()` trigger creates their `employees`
- * row with the correct `company_id`.
+ * are attached to the caller's company through a server-written
+ * pending_invites row (see lib/auth/invite.server.ts).
  */
 const InviteSchema = z.object({
-  company_id: z.string().uuid(),
   emails: z
     .array(z.string().email())
     .min(1)
@@ -22,6 +21,29 @@ const InviteSchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = InviteSchema.parse(await request.json());
+
+    // Only a signed-in owner/manager may invite, and only into
+    // their own company (never one named in the request).
+    const session = await createServer();
+    const {
+      data: { user },
+    } = await session.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+    }
+    const { data: me } = await session
+      .from('employees')
+      .select('role, company_id, status')
+      .eq('id', user.id)
+      .single();
+    if (
+      !me?.company_id ||
+      me.status !== 'active' ||
+      (me.role !== 'owner' && me.role !== 'manager')
+    ) {
+      return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
+    }
+
     const supabase = createServiceRoleClient();
 
     const results: {
@@ -32,17 +54,9 @@ export async function POST(request: Request) {
 
     for (const email of body.emails) {
       try {
-        const { data, error } = await supabase.auth.admin.createUser({
-          email,
-          email_confirm: true,
-          user_metadata: {
-            company_id: body.company_id,
-            role: 'employee',
-          },
-        });
+        const { error } = await createInvitedUser(supabase, me.company_id, email);
         if (error) throw error;
         results.push({ email, ok: true, error: undefined });
-        void data;
       } catch (e) {
         results.push({
           email,
