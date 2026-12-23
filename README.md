@@ -567,3 +567,5 @@ identically without a server.
 
 That's it — everything else (company creation, employee
 provisioning, invites) is automatic.
+#   a t t e n d a i -  
+ 
