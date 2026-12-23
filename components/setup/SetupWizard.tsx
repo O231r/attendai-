@@ -103,7 +103,7 @@ export function SetupWizard({ company }: { company: Company }) {
       const res = await fetch('/api/invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ company_id: company.id, emails: list }),
+        body: JSON.stringify({ emails: list }),
       });
       const json = (await res.json()) as {
         ok: boolean;

@@ -341,7 +341,7 @@ describe('handle_new_user trigger (FR-1.1, FR-1.3)', () => {
     expect(cos[0].name).toBe('Acme');
   });
 
-  it('ignores a forged role when joining an existing company', async () => {
+  it('cannot join a company by forging signup metadata', async () => {
     const existing = await sql<{ company_id: string }>(
       `select company_id from employees where id = '${OWNER_ID}'`
     );
@@ -349,17 +349,17 @@ describe('handle_new_user trigger (FR-1.1, FR-1.3)', () => {
     await exec(`
       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
       values (
-        '${EMP2_ID}', 'attacker@test.sa',
+        'abababab-9999-4999-8999-999999999999', 'attacker@test.sa',
         '{"full_name":"Mallory","company_id":"${existing[0].company_id}","role":"owner"}'::jsonb,
         now()
       );
     `);
 
-    const rows = await sql<{ role: string }>(
-      `select role from employees where id = '${EMP2_ID}'`
+    const rows = await sql<{ company_id: string }>(
+      `select company_id from employees where id = 'abababab-9999-4999-8999-999999999999'`
     );
-    // Attacker-controlled metadata must not grant a privileged role.
-    expect(rows[0].role).toBe('employee');
+    // Without a server-written invite they only get their own company.
+    expect(rows[0].company_id).not.toBe(existing[0].company_id);
   });
 
   it('never lets signup fail (bug #4)', async () => {
@@ -392,6 +392,7 @@ describe('seed data for the attendance tests', () => {
     // existing company as employees. (EMP2_ID may already exist
     // from the forged-role test above.)
     await exec(`
+      insert into pending_invites (email, company_id) values ('emp1@test.sa', '${cid}'), ('emp2@test.sa', '${cid}');
       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
       values
         ('${EMP_ID}', 'emp1@test.sa',
@@ -855,6 +856,7 @@ describe('access control on employees (FR-1.4)', () => {
 
     // The other two join that company as ordinary employees.
     await exec(`
+      insert into pending_invites (email, company_id) values ('mgr@test.sa', '${otherCompany}'), ('peer@test.sa', '${otherCompany}');
       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
       values
         ('${MGR_ID}', 'mgr@test.sa',

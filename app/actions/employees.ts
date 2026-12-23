@@ -21,6 +21,7 @@
  */
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { createInvitedUser } from '@/lib/auth/invite.server';
 import { createServer, createServiceRoleClient } from '@/lib/supabase/server';
 
 const EmployeeInput = z.object({
@@ -107,18 +108,12 @@ async function createEmployee(
 ): Promise<void> {
   const admin = createServiceRoleClient();
 
-  const { data, error } = await admin.auth.admin.createUser({
-    email: input.email,
-    // The invitee sets their own password via the reset email.
-    email_confirm: true,
-    user_metadata: {
-      company_id: companyId,
-      full_name: input.full_name,
-      full_name_ar: input.full_name_ar,
-      phone: input.phone,
-      department: input.department,
-      position: input.position,
-    },
+  const { data, error } = await createInvitedUser(admin, companyId, input.email, {
+    full_name: input.full_name,
+    full_name_ar: input.full_name_ar,
+    phone: input.phone,
+    department: input.department,
+    position: input.position,
   });
   if (error) {
     // "already registered" is a user error, not a crash.
