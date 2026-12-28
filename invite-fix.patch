@@ -1,0 +1,289 @@
+diff --git a/app/actions/employees.ts b/app/actions/employees.ts
+index 51543c7..d17ef2e 100644
+--- a/app/actions/employees.ts
++++ b/app/actions/employees.ts
+@@ -21,6 +21,7 @@
+  */
+ import { revalidatePath } from 'next/cache';
+ import { z } from 'zod';
++import { createInvitedUser } from '@/lib/auth/invite.server';
+ import { createServer, createServiceRoleClient } from '@/lib/supabase/server';
+ 
+ const EmployeeInput = z.object({
+@@ -107,18 +108,12 @@ async function createEmployee(
+ ): Promise<void> {
+   const admin = createServiceRoleClient();
+ 
+-  const { data, error } = await admin.auth.admin.createUser({
+-    email: input.email,
+-    // The invitee sets their own password via the reset email.
+-    email_confirm: true,
+-    user_metadata: {
+-      company_id: companyId,
+-      full_name: input.full_name,
+-      full_name_ar: input.full_name_ar,
+-      phone: input.phone,
+-      department: input.department,
+-      position: input.position,
+-    },
++  const { data, error } = await createInvitedUser(admin, companyId, input.email, {
++    full_name: input.full_name,
++    full_name_ar: input.full_name_ar,
++    phone: input.phone,
++    department: input.department,
++    position: input.position,
+   });
+   if (error) {
+     // "already registered" is a user error, not a crash.
+diff --git a/app/api/invite/route.ts b/app/api/invite/route.ts
+index e3d19c7..09ab35b 100644
+--- a/app/api/invite/route.ts
++++ b/app/api/invite/route.ts
+@@ -1,18 +1,17 @@
+ import { z } from 'zod';
+ import { NextResponse } from 'next/server';
+-import { createServiceRoleClient } from '@/lib/supabase/server';
++import { createInvitedUser } from '@/lib/auth/invite.server';
++import { createServer, createServiceRoleClient } from '@/lib/supabase/server';
+ 
+ /**
+  * Employee invite (FR-1.4).
+  *
+  * SERVER ONLY — uses the service role key, which never
+  * reaches the browser (Section 8, bug #3). Invited users
+- * are attached to the company via `user_metadata`, and the
+- * `handle_new_user()` trigger creates their `employees`
+- * row with the correct `company_id`.
++ * are attached to the caller's company through a server-written
++ * pending_invites row (see lib/auth/invite.server.ts).
+  */
+ const InviteSchema = z.object({
+-  company_id: z.string().uuid(),
+   emails: z
+     .array(z.string().email())
+     .min(1)
+@@ -22,6 +21,29 @@ const InviteSchema = z.object({
+ export async function POST(request: Request) {
+   try {
+     const body = InviteSchema.parse(await request.json());
++
++    // Only a signed-in owner/manager may invite, and only into
++    // their own company (never one named in the request).
++    const session = await createServer();
++    const {
++      data: { user },
++    } = await session.auth.getUser();
++    if (!user) {
++      return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
++    }
++    const { data: me } = await session
++      .from('employees')
++      .select('role, company_id, status')
++      .eq('id', user.id)
++      .single();
++    if (
++      !me?.company_id ||
++      me.status !== 'active' ||
++      (me.role !== 'owner' && me.role !== 'manager')
++    ) {
++      return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
++    }
++
+     const supabase = createServiceRoleClient();
+ 
+     const results: {
+@@ -32,17 +54,9 @@ export async function POST(request: Request) {
+ 
+     for (const email of body.emails) {
+       try {
+-        const { data, error } = await supabase.auth.admin.createUser({
+-          email,
+-          email_confirm: true,
+-          user_metadata: {
+-            company_id: body.company_id,
+-            role: 'employee',
+-          },
+-        });
++        const { error } = await createInvitedUser(supabase, me.company_id, email);
+         if (error) throw error;
+         results.push({ email, ok: true, error: undefined });
+-        void data;
+       } catch (e) {
+         results.push({
+           email,
+diff --git a/components/setup/SetupWizard.tsx b/components/setup/SetupWizard.tsx
+index afc0a08..e49269a 100644
+--- a/components/setup/SetupWizard.tsx
++++ b/components/setup/SetupWizard.tsx
+@@ -103,7 +103,7 @@ export function SetupWizard({ company }: { company: Company }) {
+       const res = await fetch('/api/invite', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+-        body: JSON.stringify({ company_id: company.id, emails: list }),
++        body: JSON.stringify({ emails: list }),
+       });
+       const json = (await res.json()) as {
+         ok: boolean;
+diff --git a/lib/auth/invite.server.ts b/lib/auth/invite.server.ts
+new file mode 100644
+index 0000000..6eacb37
+--- /dev/null
++++ b/lib/auth/invite.server.ts
+@@ -0,0 +1,34 @@
++import type { createServiceRoleClient } from '@/lib/supabase/server';
++
++type Admin = ReturnType<typeof createServiceRoleClient>;
++
++/**
++ * Creates an auth user inside `companyId`. The pending_invites row is
++ * what the handle_new_user() trigger trusts, so callers MUST have
++ * checked that the requester manages that company.
++ */
++export async function createInvitedUser(
++  admin: Admin,
++  companyId: string,
++  email: string,
++  metadata: Record<string, unknown> = {}
++) {
++  const address = email.trim().toLowerCase();
++  // `as never`: pending_invites is server-only and not in the client types.
++  const invites = () => admin.from('pending_invites' as never);
++
++  const { error: inviteError } = await invites().upsert({
++    email: address,
++    company_id: companyId,
++  } as never);
++  if (inviteError) throw new Error(inviteError.message);
++
++  const result = await admin.auth.admin.createUser({
++    email: address,
++    email_confirm: true,
++    user_metadata: metadata,
++  });
++  // The trigger consumes the row; remove it if no user was created.
++  if (result.error) await invites().delete().eq('email', address);
++  return result;
++}
+diff --git a/supabase/migrations/002_functions.sql b/supabase/migrations/002_functions.sql
+index 01f0b2d..793d2f8 100644
+--- a/supabase/migrations/002_functions.sql
++++ b/supabase/migrations/002_functions.sql
+@@ -70,6 +70,16 @@ $$;
+ -- logged to audit_log and the user is still returned.
+ ---------------------------------------------------------------------------
+ 
++-- Written by the server (service role) right before it creates an
++-- invited user. Clients can neither read nor write it.
++create table if not exists pending_invites (
++  email text primary key,
++  company_id uuid not null references companies(id) on delete cascade,
++  created_at timestamptz not null default now()
++);
++alter table pending_invites enable row level security;
++revoke all on pending_invites from anon, authenticated;
++
+ create or replace function handle_new_user()
+ returns trigger
+ language plpgsql
+@@ -78,7 +88,6 @@ set search_path = public
+ as $$
+ declare
+   v_company_id uuid := null;
+-  v_meta_company_id uuid := null;
+   v_role text;
+ begin
+   v_role := coalesce(
+@@ -86,20 +95,14 @@ begin
+     'employee'
+   );
+ 
+-  -- Invited users carry the company id in metadata.
+-  -- Guard the cast so a bad value can never break signup.
+-  begin
+-    v_meta_company_id := nullif(
+-      new.raw_user_meta_data ->> 'company_id', ''
+-    )::uuid;
+-  exception when others then
+-    v_meta_company_id := null;
+-  end;
++  -- Company membership comes ONLY from a server-written invite.
++  -- user_metadata is attacker-controlled and is never trusted.
++  delete from pending_invites
++  where email = lower(new.email)
++  returning company_id into v_company_id;
+ 
+-  if v_meta_company_id is not null then
+-    select id into v_company_id
+-    from companies
+-    where id = v_meta_company_id;
++  if v_company_id is not null then
++    v_role := 'employee';
+   end if;
+ 
+   -- First owner signup: create their company.
+@@ -115,13 +118,6 @@ begin
+     )
+     returning id into v_company_id;
+     v_role := 'owner';
+-  else
+-    -- Joining an existing company via invite: the role in
+-    -- user_metadata is ATTACKER-CONTROLLED, so it must never be
+-    -- trusted here — otherwise anyone could sign up with
+-    -- company_id + role=owner and hijack a tenant. Invited users
+-    -- always start as 'employee'; a manager promotes them later.
+-    v_role := 'employee';
+   end if;
+ 
+   insert into employees (
+diff --git a/tests/sql-migrations.test.ts b/tests/sql-migrations.test.ts
+index 7a70963..f85061b 100644
+--- a/tests/sql-migrations.test.ts
++++ b/tests/sql-migrations.test.ts
+@@ -341,7 +341,7 @@ describe('handle_new_user trigger (FR-1.1, FR-1.3)', () => {
+     expect(cos[0].name).toBe('Acme');
+   });
+ 
+-  it('ignores a forged role when joining an existing company', async () => {
++  it('cannot join a company by forging signup metadata', async () => {
+     const existing = await sql<{ company_id: string }>(
+       `select company_id from employees where id = '${OWNER_ID}'`
+     );
+@@ -349,17 +349,17 @@ describe('handle_new_user trigger (FR-1.1, FR-1.3)', () => {
+     await exec(`
+       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+       values (
+-        '${EMP2_ID}', 'attacker@test.sa',
++        'abababab-9999-4999-8999-999999999999', 'attacker@test.sa',
+         '{"full_name":"Mallory","company_id":"${existing[0].company_id}","role":"owner"}'::jsonb,
+         now()
+       );
+     `);
+ 
+-    const rows = await sql<{ role: string }>(
+-      `select role from employees where id = '${EMP2_ID}'`
++    const rows = await sql<{ company_id: string }>(
++      `select company_id from employees where id = 'abababab-9999-4999-8999-999999999999'`
+     );
+-    // Attacker-controlled metadata must not grant a privileged role.
+-    expect(rows[0].role).toBe('employee');
++    // Without a server-written invite they only get their own company.
++    expect(rows[0].company_id).not.toBe(existing[0].company_id);
+   });
+ 
+   it('never lets signup fail (bug #4)', async () => {
+@@ -392,6 +392,7 @@ describe('seed data for the attendance tests', () => {
+     // existing company as employees. (EMP2_ID may already exist
+     // from the forged-role test above.)
+     await exec(`
++      insert into pending_invites (email, company_id) values ('emp1@test.sa', '${cid}'), ('emp2@test.sa', '${cid}');
+       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+       values
+         ('${EMP_ID}', 'emp1@test.sa',
+@@ -855,6 +856,7 @@ describe('access control on employees (FR-1.4)', () => {
+ 
+     // The other two join that company as ordinary employees.
+     await exec(`
++      insert into pending_invites (email, company_id) values ('mgr@test.sa', '${otherCompany}'), ('peer@test.sa', '${otherCompany}');
+       insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+       values
+         ('${MGR_ID}', 'mgr@test.sa',

@@ -185,3 +185,11 @@ payroll screen), and a run that drops the flag looks like a regression. Read the
 screenshots it lists, at 1440, 768 and 390, before claiming a screen is done: a problem
 visible in a screenshot is real whatever the code says. Then run the full
 `npm run verify` with the dev server stopped.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
