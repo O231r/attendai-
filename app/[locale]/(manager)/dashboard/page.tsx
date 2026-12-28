@@ -9,10 +9,6 @@ import {
   type CompanyTodayData as LiveCompanyTodayData,
 } from '@/lib/data/live.server';
 import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
-import {
-  createClient,
-  isSupabaseConfigured,
-} from '@/lib/supabase/client';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
@@ -73,24 +69,10 @@ export default async function DashboardPage({
       data={data}
       locale={activeLocale}
       history={{ logs: data.logs, employees: data.employees }}
-      supabase={createBrowserClientIfConfigured()}
     />
   );
 }
 
-/**
- * The Realtime socket needs a browser client. Returns null when
- * Supabase is not configured so the view can show "offline"
- * instead of throwing during render.
- */
-function createBrowserClientIfConfigured() {
-  if (!isSupabaseConfigured()) return null;
-  try {
-    return createClient();
-  } catch {
-    return null;
-  }
-}
 
 async function getLiveCompanyTodayDataSafe(): Promise<LiveCompanyTodayData> {
   const profile = await getMyProfile();

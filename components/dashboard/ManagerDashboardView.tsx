@@ -5,9 +5,12 @@
  * Presentational — data comes from the page (live) or the
  * demo store (demo mode).
  */
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/client';
 import {
   DashboardTiles,
   type DashboardTilesData,
@@ -45,7 +48,6 @@ export function ManagerDashboardView({
   data: serverData,
   locale,
   history,
-  supabase,
 }: {
   mode: 'demo' | 'live';
   data: CompanyTodayData;
@@ -53,18 +55,30 @@ export function ManagerDashboardView({
   /** Last 30 days of attendance, for the charts. Live mode only
    *  supplies this; Demo Mode reads the store directly. */
   history?: { logs: AttendanceLog[]; employees: Employee[] };
-  /** Browser Supabase client, for the Realtime subscription. */
-  supabase?: SupabaseClient | null;
 }) {
   const t = useTranslations('dashboard');
   const { demo } = useDemo();
   const router = useRouter();
 
+  // The browser client is created HERE, in the client component
+  // — never passed in from a Server Component. A SupabaseClient
+  // instance handed through RSC props makes the serializer walk
+  // its circular references until the server stack overflows
+  // (RangeError: Maximum call stack size exceeded).
+  const supabase = useMemo(() => {
+    if (mode !== 'live' || !isSupabaseConfigured()) return null;
+    try {
+      return createClient();
+    } catch {
+      return null;
+    }
+  }, [mode]);
+
   // FR-6.1: a change on the wire triggers a refresh rather than a
   // local patch, so the tiles always match the database.
   const live = useLiveAttendance({
     mode,
-    client: supabase ?? null,
+    client: supabase,
     onChange: useCallback(() => router.refresh(), [router]),
   });
 

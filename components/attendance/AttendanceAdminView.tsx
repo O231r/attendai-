@@ -5,7 +5,7 @@
  * method and ordering controls so a manager can find one person in a
  * full company list.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ClipboardList, SearchX } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +17,10 @@ import {
   FilterField,
   SearchField,
 } from '@/components/shared/FilterControls';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/client';
 import { useRouter } from '@/lib/navigation';
 import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { formatTime } from '@/lib/dates';
@@ -37,14 +40,10 @@ export function AttendanceAdminView({
   logs,
   employees,
   locale,
-  supabase,
 }: {
   logs: (AttendanceLog & { employee?: Employee | null })[];
   employees: Employee[];
   locale: string;
-  /** Browser Supabase client for the Realtime subscription.
-   *  Absent/unconfigured = static screen, exactly as before. */
-  supabase?: SupabaseClient | null;
 }) {
   const t = useTranslations('attendance');
   const tc = useTranslations('common');
@@ -59,9 +58,20 @@ export function AttendanceAdminView({
   // tables and asks for a router refresh) instead of waiting
   // for a manual reload. Demo Mode never renders this view.
   const router = useRouter();
+  // Created here, never passed from the server page: a
+  // SupabaseClient handed through RSC props overflows the
+  // serializer stack (RangeError) on its circular references.
+  const supabase = useMemo(() => {
+    if (!isSupabaseConfigured()) return null;
+    try {
+      return createClient();
+    } catch {
+      return null;
+    }
+  }, []);
   useLiveAttendance({
     mode: 'live',
-    client: supabase ?? null,
+    client: supabase,
     onChange: useCallback(() => router.refresh(), [router]),
   });
 
