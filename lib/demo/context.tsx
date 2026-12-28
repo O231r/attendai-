@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  DEMO_STORAGE_KEY,
   enterDemo,
   getDemoState,
   leaveDemo,
@@ -44,6 +45,20 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setDemo(getDemoState());
     setMounted(true);
+  }, []);
+
+  // Cross-tab sync: every write goes to localStorage, and the
+  // `storage` event fires in every OTHER tab when it changes.
+  // Without this listener a second tab only saw an action after
+  // a manual reload (and a role switch looked like a re-login).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === DEMO_STORAGE_KEY) {
+        setDemo(getDemoState());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const enter = useCallback((role: DemoRole) => {

@@ -59,11 +59,20 @@ revoke all on companies, employees, branches, shifts, shift_assignments,
   finance_bills, notifications, audit_log
   from anon, authenticated;
 
-grant select on companies to authenticated;
-grant select, update on employees to authenticated;
-grant select on branches to authenticated;
-grant select on shifts to authenticated;
-grant select on shift_assignments to authenticated;
+grant select, update on companies to authenticated;
+-- `delete` matches the employees_delete_managers policy below;
+-- without the table privilege the policy alone cannot delete.
+grant select, update, delete on employees to authenticated;
+-- Manager writes (the policies below already restrict rows to
+-- manager-owned companies). These three were select-only here
+-- and only gained write privileges in 011_grants.sql, so a
+-- project that stopped at 003 — or re-ran 003 afterwards, whose
+-- REVOKE above wipes them — failed every shift/branch write
+-- with "permission denied". Grant them here so 003 is safe to
+-- re-run on its own; 011 and 012 repeat them harmlessly.
+grant select, insert, update, delete on branches to authenticated;
+grant select, insert, update, delete on shifts to authenticated;
+grant select, insert, update, delete on shift_assignments to authenticated;
 grant select on attendance_logs to authenticated;
 grant select on breaks to authenticated;
 grant select, insert on leave_requests to authenticated;

@@ -22,6 +22,13 @@ import {
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
+import { useRouter } from '@/lib/navigation';
+import { useDemo } from '@/lib/demo/context';
+import {
+  demoRemoveEmployee,
+  demoTerminateEmployee,
+} from '@/lib/demo/store';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { EmployeeFormDialog } from '@/components/employees/EmployeeFormDialog';
 import { formatDate } from '@/lib/dates';
@@ -38,21 +45,78 @@ export function EmployeeProfileDialog({
   onClose,
   mode,
   viewerRole,
+  viewerId,
   takenEmails,
 }: {
   employee: Employee | null;
   onClose: () => void;
   mode: 'demo' | 'live';
   viewerRole: 'owner' | 'manager' | 'employee';
+  /** Signed-in person — offering yourself terminate/delete is
+   *  pointless, so those actions hide for your own row. */
+  viewerId?: string;
   takenEmails: string[];
 }) {
   const t = useTranslations('employees');
   const tp = useTranslations('profile');
+  const te = useTranslations('errors');
+  const router = useRouter();
+  const { refreshDemo } = useDemo();
   const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   if (!employee) return null;
 
   const canEdit = viewerRole === 'owner' || viewerRole === 'manager';
+  const isSelf = viewerId !== undefined && viewerId === employee.id;
+  const targetId = employee.id;
+  const targetName = employee.full_name ?? t('noName');
+
+  async function handleTerminate() {
+    if (!window.confirm(t('confirmTerminateEmployee', { name: targetName }))) {
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === 'demo') {
+        demoTerminateEmployee(targetId);
+        refreshDemo();
+      } else {
+        const { terminateEmployee } = await import('@/app/actions/employees');
+        await terminateEmployee(targetId);
+        router.refresh();
+      }
+      toast.success(t('terminateDone'));
+      onClose();
+    } catch (err) {
+      toast.error(te(((err as Error).message || 'unexpected') as never));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(t('confirmDeleteEmployee', { name: targetName }))) {
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === 'demo') {
+        demoRemoveEmployee(targetId);
+        refreshDemo();
+      } else {
+        const { deleteEmployee } = await import('@/app/actions/employees');
+        await deleteEmployee(targetId);
+        router.refresh();
+      }
+      toast.success(t('deleteDone'));
+      onClose();
+    } catch (err) {
+      toast.error(te(((err as Error).message || 'unexpected') as never));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <>
@@ -67,6 +131,26 @@ export function EmployeeProfileDialog({
             <Button type="button" variant="ghost" onClick={onClose}>
               {tp('close')}
             </Button>
+            {canEdit && !isSelf && employee.status !== 'terminated' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void handleTerminate()}
+                disabled={busy}
+              >
+                {t('terminateEmployee')}
+              </Button>
+            ) : null}
+            {canEdit && !isSelf ? (
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => void handleDelete()}
+                disabled={busy}
+              >
+                {t('deleteEmployee')}
+              </Button>
+            ) : null}
             {canEdit ? (
               <Button type="button" onClick={() => setEditing(true)}>
                 {t('editEmployee')}

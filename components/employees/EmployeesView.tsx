@@ -39,10 +39,14 @@ export function EmployeesView({
   employees,
   mode,
   viewerRole,
+  viewerId,
 }: {
   employees: Employee[];
   mode: 'demo' | 'live';
   viewerRole: Role;
+  /** Signed-in person's id (live). Demo mode resolves it from
+   *  the store. Used to hide self-delete/self-terminate. */
+  viewerId?: string;
 }) {
   const t = useTranslations('employees');
   const tc = useTranslations('common');
@@ -61,6 +65,8 @@ export function EmployeesView({
   const [openId, setOpenId] = useState<string | null>(null);
 
   const canManage = viewerRole === 'owner' || viewerRole === 'manager';
+  const effectiveViewerId =
+    mode === 'demo' ? (demo?.profile.id ?? viewerId) : viewerId;
 
   // The store is the source of truth in Demo Mode, so edits show up
   // without a page reload.
@@ -311,6 +317,7 @@ export function EmployeesView({
         onClose={() => setOpenId(null)}
         mode={mode}
         viewerRole={viewerRole}
+        viewerId={effectiveViewerId}
         takenEmails={takenEmails}
       />
     </div>

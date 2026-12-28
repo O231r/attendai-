@@ -99,6 +99,12 @@ export function EmployeeFormDialog({
       toast.error(te('password_short'));
       return;
     }
+    // Editing: the field is optional — blank keeps the current
+    // password, a filled value must meet the same minimum.
+    if (employee && form.password && form.password.length < 8) {
+      toast.error(te('password_short'));
+      return;
+    }
 
     setBusy(true);
     try {
@@ -145,7 +151,7 @@ export function EmployeeFormDialog({
           position: form.position.trim() || null,
           role: form.role,
           status: form.status,
-          password: needsPassword ? form.password : undefined,
+          password: form.password || undefined,
         });
       }
       toast.success(editing ? t('updated') : t('added'));
@@ -219,6 +225,22 @@ export function EmployeeFormDialog({
                 minLength={8}
                 maxLength={72}
               />
+            </Field>
+          ) : null}
+          {mode === 'live' && editing ? (
+            <Field label={t('newPassword')}>
+              <Input
+                type="text"
+                value={form.password}
+                onChange={(e) => set('password', e.target.value)}
+                dir="ltr"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                {t('newPasswordHint')}
+              </p>
             </Field>
           ) : null}
           <Field label={t('phone')}>

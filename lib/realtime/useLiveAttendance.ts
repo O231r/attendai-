@@ -4,8 +4,10 @@
  * Live attendance (FR-6.1).
  *
  * Live Mode subscribes to Postgres changes on `attendance_logs`,
- * `breaks` and `employees` and reports which company-scoped tables
- * moved. It deliberately does NOT apply the change itself — the
+ * `breaks`, `employees`, `leave_requests`, `shift_assignments`,
+ * `branches` and `shifts` — every table the manager dashboard and
+ * attendance screens render from — and reports that something
+ * company-scoped moved. It deliberately does NOT apply the change itself — the
  * row that arrives over the socket is a partial patch, and
  * recomputing the tiles from a patched row is how you end up with a
  * dashboard that says 4 present when the database says 3. Instead
@@ -71,8 +73,22 @@ export function useLiveAttendance({
     let cancelled = false;
 
     const subscribe = () => {
-      const ch = client.channel('attendance-live');
-      for (const table of ['attendance_logs', 'breaks', 'employees']) {
+      // A fixed channel name collides when two live surfaces
+      // mount in the same session (dashboard + attendance), so
+      // each hook instance gets its own.
+      const channelName = `attendance-live-${Math.random()
+        .toString(36)
+        .slice(2, 10)}`;
+      const ch = client.channel(channelName);
+      for (const table of [
+        'attendance_logs',
+        'breaks',
+        'employees',
+        'leave_requests',
+        'shift_assignments',
+        'branches',
+        'shifts',
+      ]) {
         ch.on(
           'postgres_changes',
           // Company scoping happens server-side; the filter can

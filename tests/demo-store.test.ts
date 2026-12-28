@@ -15,7 +15,10 @@ import {
   demoSetAvatar,
   demoSetCompanyLogo,
   demoSetEmployeeAvatar,
+  demoRemoveEmployee,
   demoSetPayslipStatus,
+  demoTerminateEmployee,
+  demoUpdateBranch,
   demoUpdateContract,
   demoUpdateEmployee,
   demoStartBreak,
@@ -24,6 +27,7 @@ import {
   getDemoState,
   isStaleDemoState,
   resetDemo,
+  updateDemo,
 } from '@/lib/demo/store';
 import { DEMO_SEED_VERSION } from '@/lib/demo/seed';
 
@@ -521,5 +525,95 @@ describe('Demo seed version', () => {
     expect(isStaleDemoState(null)).toBe(true);
     enterDemo('employee');
     expect(isStaleDemoState(getDemoState())).toBe(false);
+  });
+});
+
+
+describe('branch editing and employee removal (local guards)', () => {
+  it('updates a branch in place and keeps its QR secret', () => {
+    enterDemo('manager');
+    const branch = getDemoState()!.branches[0];
+    demoUpdateBranch(branch.id, {
+      name: 'Moved Branch',
+      lat: 25.1,
+      lng: 47.2,
+      radius_m: 200,
+    });
+    const after = getDemoState()!.branches.find((b) => b.id === branch.id)!;
+    expect(after.name).toBe('Moved Branch');
+    expect(after.lat).toBe(25.1);
+    expect(after.lng).toBe(47.2);
+    expect(after.radius_m).toBe(200);
+    expect(after.qr_secret).toBe(branch.qr_secret);
+  });
+
+  it('rejects updating a branch that does not exist', () => {
+    enterDemo('manager');
+    expect(() =>
+      demoUpdateBranch('00000000-0000-4000-8000-000000000000', {
+        name: 'Ghost',
+        lat: 0,
+        lng: 0,
+        radius_m: 100,
+      })
+    ).toThrow('branch_missing');
+  });
+
+  it('terminates an employee without deleting their history', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.employees.find(
+      (e) => e.role === 'employee'
+    )!;
+    demoTerminateEmployee(target.id);
+    const state = getDemoState()!;
+    expect(state.employees.find((e) => e.id === target.id)?.status).toBe(
+      'terminated'
+    );
+    // History rows survive a termination.
+    expect(
+      state.leaves.some((l) => l.employee_id === target.id) ||
+        state.attendance.some((a) => a.employee_id === target.id) ||
+        state.contracts.some((c) => c.employee_id === target.id)
+    ).toBe(true);
+  });
+
+  it('refuses to terminate or delete yourself', () => {
+    enterDemo('manager');
+    const me = getDemoState()!.profile;
+    expect(() => demoTerminateEmployee(me.id)).toThrow(
+      'cannot_terminate_self'
+    );
+    expect(() => demoRemoveEmployee(me.id)).toThrow('cannot_delete_self');
+  });
+
+  it('a manager cannot terminate or delete the owner', () => {
+    enterDemo('manager');
+    updateDemo((s) => {
+      s.profile = s.employees.find((e) => e.role === 'manager')!;
+      return s;
+    });
+    const owner = getDemoState()!.employees.find((e) => e.role === 'owner')!;
+    expect(() => demoTerminateEmployee(owner.id)).toThrow('owner_protected');
+    expect(() => demoRemoveEmployee(owner.id)).toThrow('owner_protected');
+  });
+
+  it('hard deletion removes every referencing row and detaches decisions', () => {
+    enterDemo('manager');
+    const target = getDemoState()!.employees.find(
+      (e) => e.role === 'manager'
+    )!;
+    demoRemoveEmployee(target.id);
+    const state = getDemoState()!;
+    expect(state.employees.some((e) => e.id === target.id)).toBe(false);
+    expect(state.attendance.some((a) => a.employee_id === target.id)).toBe(false);
+    expect(state.leaves.some((l) => l.employee_id === target.id)).toBe(false);
+    expect(state.contracts.some((c) => c.employee_id === target.id)).toBe(false);
+    expect(state.payslips.some((p) => p.employee_id === target.id)).toBe(false);
+    expect(state.assignments.some((a) => a.employee_id === target.id)).toBe(false);
+    expect(state.breaks.some((b) => b.employee_id === target.id)).toBe(false);
+    expect(state.notifications.some((n) => n.employee_id === target.id)).toBe(false);
+    // Decisions they made stay, detached; reports lose the manager link.
+    expect(state.leaves.every((l) => l.decided_by !== target.id)).toBe(true);
+    expect(state.employees.every((e) => e.manager_id !== target.id)).toBe(true);
   });
 });

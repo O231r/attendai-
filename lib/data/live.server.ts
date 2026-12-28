@@ -219,14 +219,28 @@ export async function getCompanyTodayData(
       .is('ended_at', null)
   );
 
-  const pendingLeaves = await req(
+  // `leave_requests` has TWO foreign keys to `employees`
+  // (`employee_id` and `decided_by`), so embedding `employees(*)`
+  // is ambiguous and PostgREST rejects the whole query — which
+  // took down every screen fed by this function (dashboard and
+  // attendance alike). The employees are already fetched above,
+  // so join in memory instead: same shape, no embed, and nothing
+  // depends on the constraint names in the deployed database.
+  const pendingLeaveRows = await req(
     supabase
       .from('leave_requests')
-      .select('*, employees(*)')
+      .select('*')
       .eq('company_id', companyId)
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
   );
+  const employeeById = new Map(employees.map((e) => [e.id, e]));
+  const pendingLeaves = (
+    pendingLeaveRows as LeaveRequest[]
+  ).map((leave) => ({
+    ...leave,
+    employee: employeeById.get(leave.employee_id) ?? null,
+  }));
 
   // Contracts expiring within 90 days
   const in90 = zonePlusDays(company.timezone, 90);

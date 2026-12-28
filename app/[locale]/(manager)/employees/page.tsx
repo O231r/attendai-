@@ -42,6 +42,7 @@ export default async function EmployeesPage({
           | 'owner'
           | 'manager'
           | 'employee'}
+        viewerId={profile.id}
       />
     );
   } catch (e) {
