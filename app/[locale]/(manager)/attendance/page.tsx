@@ -8,6 +8,10 @@ import {
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyAttendance } from '@/components/demo/DemoScreens';
 import { AttendanceAdminView } from '@/components/attendance/AttendanceAdminView';
+import {
+  createClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/client';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
@@ -40,6 +44,7 @@ export default async function ManagerAttendancePage({
         logs={data.logs}
         employees={data.employees}
         locale={activeLocale}
+        supabase={createBrowserClientIfConfigured()}
       />
     );
   } catch (e) {
@@ -56,5 +61,16 @@ export default async function ManagerAttendancePage({
         </Card>
       </div>
     );
+  }
+}
+
+/** Same browser-client guard the dashboard page uses: null when
+ *  Supabase is unconfigured, so the view simply stays static. */
+function createBrowserClientIfConfigured() {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    return createClient();
+  } catch {
+    return null;
   }
 }

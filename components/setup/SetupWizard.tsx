@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  LocateFixed,
   MapPin,
   MailPlus,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPicker } from './MapPicker';
+import { getMyPosition } from '@/lib/geolocation';
 import { updateCompany, addBranch } from '@/app/actions/setup';
 import type { Company } from '@/lib/supabase/types';
 import { cn } from '@/lib/utils';
@@ -44,6 +46,7 @@ export function SetupWizard({ company }: { company: Company }) {
   const [lat, setLat] = useState(RIYADH[0]);
   const [lng, setLng] = useState(RIYADH[1]);
   const [radius, setRadius] = useState(150);
+  const [locating, setLocating] = useState(false);
 
   // Step 3 — invites
   const [emails, setEmails] = useState('');
@@ -65,6 +68,31 @@ export function SetupWizard({ company }: { company: Company }) {
       toast.error((err as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  /**
+   * Fills the pin from this device's GPS position. Correct
+   * while the owner is standing at the first branch; the map
+   * click and manual fields remain the fallback.
+   */
+  async function handleUseMyLocation() {
+    setLocating(true);
+    try {
+      const pos = await getMyPosition();
+      setLat(pos.lat);
+      setLng(pos.lng);
+    } catch (err) {
+      const code = (err as Error).message;
+      toast.error(
+        code === 'location_denied'
+          ? t('locationDenied')
+          : code === 'location_unavailable'
+            ? t('locationUnavailable')
+            : t('locationError')
+      );
+    } finally {
+      setLocating(false);
     }
   }
 
@@ -229,6 +257,17 @@ export function SetupWizard({ company }: { company: Company }) {
               setLng(b);
             }}
           />
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleUseMyLocation()}
+              disabled={locating}
+            >
+              <LocateFixed className="h-4 w-4" />
+              {locating ? t('locating') : t('useMyLocation')}
+            </Button>
+          </div>
           <p className="text-center text-13 text-muted">
             {t('mapHint')}
           </p>

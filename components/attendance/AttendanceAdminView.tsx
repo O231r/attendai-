@@ -5,7 +5,7 @@
  * method and ordering controls so a manager can find one person in a
  * full company list.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ClipboardList, SearchX } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +17,9 @@ import {
   FilterField,
   SearchField,
 } from '@/components/shared/FilterControls';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { useRouter } from '@/lib/navigation';
+import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { formatTime } from '@/lib/dates';
 import type { AttendanceLog, Employee } from '@/lib/supabase/types';
 
@@ -34,10 +37,14 @@ export function AttendanceAdminView({
   logs,
   employees,
   locale,
+  supabase,
 }: {
   logs: (AttendanceLog & { employee?: Employee | null })[];
   employees: Employee[];
   locale: string;
+  /** Browser Supabase client for the Realtime subscription.
+   *  Absent/unconfigured = static screen, exactly as before. */
+  supabase?: SupabaseClient | null;
 }) {
   const t = useTranslations('attendance');
   const tc = useTranslations('common');
@@ -46,6 +53,17 @@ export function AttendanceAdminView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [sort, setSort] = useState<SortOrder>('newest');
+
+  // Live Mode: a check-in, leave or assignment change refreshes
+  // this screen by itself (the hook subscribes to the watched
+  // tables and asks for a router refresh) instead of waiting
+  // for a manual reload. Demo Mode never renders this view.
+  const router = useRouter();
+  useLiveAttendance({
+    mode: 'live',
+    client: supabase ?? null,
+    onChange: useCallback(() => router.refresh(), [router]),
+  });
 
   if (logs.length === 0) {
     return (

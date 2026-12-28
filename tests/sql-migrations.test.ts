@@ -54,6 +54,14 @@ const accountingSql = readFileSync(
   'supabase/migrations/010_accounting.sql',
   'utf8'
 );
+const grantsSql = readFileSync(
+  'supabase/migrations/011_grants.sql',
+  'utf8'
+);
+const fixSql = readFileSync(
+  'supabase/migrations/012_fix_grants_realtime.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -192,6 +200,8 @@ beforeAll(async () => {
   await exec(workflowsSql);
   await exec(aiSql);
   await exec(accountingSql);
+  await exec(grantsSql);
+  await exec(fixSql);
 }, 120_000);
 
 afterAll(async () => {
@@ -303,6 +313,29 @@ describe('migrations apply cleanly', () => {
       sql<{ employee_id: string }>(`select employee_id from attendance_logs`)
     );
     expect(rows.every((r) => r.employee_id === EMP_ID)).toBe(true);
+  });
+
+  it('grants authenticated the manager write privileges (011/012)', async () => {
+    // The deployed-project bug: 003 once granted SELECT-only on
+    // these tables, so every manager write failed with
+    // "permission denied". After 011 + 012 the privileges must
+    // be present — and 003 itself now grants them too.
+    const rows = await sql<{ table_name: string; privilege_type: string }>(`
+      select table_name, privilege_type
+      from information_schema.role_table_grants
+      where grantee = 'authenticated'
+        and table_name in ('branches', 'shifts', 'shift_assignments', 'employees', 'companies')
+        and privilege_type in ('INSERT', 'UPDATE', 'DELETE')
+    `);
+    const has = (t: string, p: string) =>
+      rows.some((r) => r.table_name === t && r.privilege_type === p);
+    for (const t of ['branches', 'shifts', 'shift_assignments']) {
+      expect(has(t, 'INSERT'), t).toBe(true);
+      expect(has(t, 'UPDATE'), t).toBe(true);
+      expect(has(t, 'DELETE'), t).toBe(true);
+    }
+    expect(has('employees', 'DELETE')).toBe(true);
+    expect(has('companies', 'UPDATE')).toBe(true);
   });
 
   it('enables RLS on every table', async () => {
@@ -1080,6 +1113,9 @@ describe('realtime publication (FR-6.1)', () => {
         'breaks',
         'employees',
         'leave_requests',
+        'shift_assignments',
+        'branches',
+        'shifts',
       ])
     );
   });

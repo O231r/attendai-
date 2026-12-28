@@ -1,6 +1,7 @@
 'use client';
 
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -21,6 +22,22 @@ const branchPin = L.divIcon({
   iconAnchor: [13, 13],
   popupAnchor: [0, -13],
 });
+
+/**
+ * `MapContainer`'s `center` prop is mount-only, so a position
+ * arriving from "use my location" (or typed into the lat/lng
+ * fields) moved the pin but left the viewport where it was.
+ * Re-center on the values, not the array identity: parents pass
+ * a fresh `[lat, lng]` tuple every render.
+ */
+function Recenter({ center }: { center: [number, number] }) {
+  const map = useMap();
+  const [lat, lng] = center;
+  useEffect(() => {
+    map.setView([lat, lng]);
+  }, [map, lat, lng]);
+  return null;
+}
 
 function ClickHandler({
   onPick,
@@ -60,6 +77,7 @@ export default function MapInner({
           options), which axe flags as a nameless button. */}
       <Marker position={center} icon={branchPin} interactive={false} keyboard={false} />
       <ClickHandler onPick={onPick} />
+      <Recenter center={center} />
     </MapContainer>
   );
 }

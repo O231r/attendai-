@@ -73,3 +73,53 @@ export async function addBranch(input: {
   if (error) throw new Error(error.message);
   return data;
 }
+
+/**
+ * Edits an existing branch (Settings → Branches → Edit).
+ * Scoped to the caller's company so an id from another tenant
+ * matches nothing; the `branches_manage_managers` RLS policy
+ * additionally requires a manager role. `qr_secret` is
+ * deliberately untouched — printed branch QR codes keep working
+ * after a rename or a geofence move.
+ */
+export async function updateBranch(input: {
+  id: string;
+  company_id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  radius_m: number;
+}) {
+  if (!isUuid(input.id) || !isUuid(input.company_id)) {
+    throw new Error('invalid_id');
+  }
+  if (!input.name || input.name.trim().length === 0) {
+    throw new Error('invalid_name');
+  }
+  if (
+    !(input.lat >= -90 && input.lat <= 90) ||
+    !(input.lng >= -180 && input.lng <= 180)
+  ) {
+    throw new Error('invalid_coordinates');
+  }
+  if (!(input.radius_m >= 50 && input.radius_m <= 10_000)) {
+    throw new Error('invalid_radius');
+  }
+
+  const supabase = await createServer();
+  const { data, error } = await supabase
+    .from('branches')
+    .update({
+      name: input.name.trim(),
+      lat: input.lat,
+      lng: input.lng,
+      radius_m: input.radius_m,
+    })
+    .eq('id', input.id)
+    .eq('company_id', input.company_id)
+    .select()
+    .single();
+
+  if (error) throw new Error(error.message);
+  return data;
+}

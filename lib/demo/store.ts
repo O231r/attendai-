@@ -57,6 +57,9 @@ import {
  */
 
 const STORAGE_KEY = 'attendai.demo.v1';
+/** Exported so cross-tab sync (the `storage` listener in the
+ *  demo context) can recognise writes from other tabs. */
+export const DEMO_STORAGE_KEY = STORAGE_KEY;
 const SAVED_AT_KEY = 'attendai.demo.savedAt';
 const COOKIE_NAME = 'attendai_demo';
 // Local Mode is the product, not a 24-hour demo: keep the cookie for
@@ -1147,14 +1150,84 @@ export function demoPayPayroll(periodMonth: string): DemoState {
   });
 }
 
-/** Removes an employee from the company. The owner cannot go. */
+/**
+ * Removal guards shared by local termination and deletion —
+ * the same rules the Live Mode server actions enforce:
+ * nobody removes their own account here, only an owner may
+ * remove the owner, and the last active owner stays.
+ */
+function assertLocalCanRemove(
+  state: DemoState,
+  target: Employee,
+  kind: 'terminate' | 'delete'
+): void {
+  if (target.id === state.profile.id) {
+    throw new Error(
+      kind === 'delete' ? 'cannot_delete_self' : 'cannot_terminate_self'
+    );
+  }
+  if (target.role === 'owner') {
+    if (state.profile.role !== 'owner') {
+      throw new Error('owner_protected');
+    }
+    const activeOwners = state.employees.filter(
+      (e) => e.role === 'owner' && e.status === 'active'
+    ).length;
+    if (activeOwners <= 1) throw new Error('last_owner_protected');
+  }
+}
+
+/** Soft removal: status becomes `terminated`; history survives. */
+export function demoTerminateEmployee(id: string): DemoState {
+  return updateDemo((state) => {
+    const target = state.employees.find((e) => e.id === id);
+    if (!target) throw new Error('employee_missing');
+    assertLocalCanRemove(state, target, 'terminate');
+    state.employees = state.employees.map((e) =>
+      e.id === id ? { ...e, status: 'terminated' as const } : e
+    );
+    return state;
+  });
+}
+
+/**
+ * Hard removal from the local company, with every referencing
+ * row cleaned up — contracts, payslips, breaks, assignments
+ * and notifications included, not just attendance and leave.
+ * Leave decisions the person made are detached, not deleted.
+ */
 export function demoRemoveEmployee(id: string): DemoState {
   return updateDemo((state) => {
-    state.employees = state.employees.filter((e) => e.id !== id);
+    const target = state.employees.find((e) => e.id === id);
+    if (!target) throw new Error('employee_missing');
+    assertLocalCanRemove(state, target, 'delete');
+    state.employees = state.employees
+      .filter((e) => e.id !== id)
+      .map((e) => (e.manager_id === id ? { ...e, manager_id: null } : e));
     state.attendance = state.attendance.filter(
       (a) => a.employee_id !== id
     );
-    state.leaves = state.leaves.filter((l) => l.employee_id !== id);
+    state.breaks = state.breaks.filter((b) => b.employee_id !== id);
+    state.leaves = state.leaves
+      .filter((l) => l.employee_id !== id)
+      .map((l) =>
+        l.decided_by === id ? { ...l, decided_by: null } : l
+      );
+    state.contracts = state.contracts.filter(
+      (c) => c.employee_id !== id
+    );
+    state.payslips = state.payslips.filter(
+      (p) => p.employee_id !== id
+    );
+    state.assignments = state.assignments.filter(
+      (a) => a.employee_id !== id
+    );
+    state.notifications = state.notifications.filter(
+      (n) => n.employee_id !== id
+    );
+    if (state.local_employee_id === id) {
+      state.local_employee_id = null;
+    }
     return state;
   });
 }
@@ -1202,6 +1275,33 @@ export function demoSetCompanyLogo(dataUrl: string | null): DemoState {
 export function resetDemo(): DemoState {
   const current = getDemoState();
   return enterDemo(current?.role ?? 'employee', { reset: true });
+}
+
+/**
+ * Edits a branch's name, position and radius. `qr_secret` is
+ * deliberately kept so printed branch QR codes survive a move.
+ */
+export function demoUpdateBranch(
+  id: string,
+  patch: { name: string; lat: number; lng: number; radius_m: number }
+): DemoState {
+  return updateDemo((state) => {
+    if (!state.branches.some((b) => b.id === id)) {
+      throw new Error('branch_missing');
+    }
+    state.branches = state.branches.map((b) =>
+      b.id === id
+        ? {
+            ...b,
+            name: patch.name.trim(),
+            lat: patch.lat,
+            lng: patch.lng,
+            radius_m: patch.radius_m,
+          }
+        : b
+    );
+    return state;
+  });
 }
 
 export function demoAddBranch(branch: {

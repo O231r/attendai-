@@ -70,6 +70,45 @@ export async function saveEmployee(raw: unknown): Promise<void> {
   }
 
   if (input.id) {
+    // Resolve the target inside the caller's company first:
+    // editing must never touch another tenant's row, and the
+    // optional password reset needs the target's current role.
+    const { data: target, error: targetError } = await supabase
+      .from('employees')
+      .select('id, company_id, role')
+      .eq('id', input.id)
+      .maybeSingle();
+    if (
+      targetError ||
+      !target ||
+      target.company_id !== me.company_id
+    ) {
+      throw new Error('employee_missing');
+    }
+
+    // Optional password reset on edit (blank = keep current).
+    // Only the account owner may change the owner's password;
+    // managers may reset everyone else in their company. Done
+    // before the row update so a rejected password leaves the
+    // record untouched.
+    if (input.password) {
+      if (target.role === 'owner' && me.id !== target.id) {
+        throw new Error('cannot_change_owner_password');
+      }
+      const admin = createServiceRoleClient();
+      const { error: pwError } = await admin.auth.admin.updateUserById(
+        input.id,
+        { password: input.password }
+      );
+      if (pwError) {
+        throw new Error(
+          /password/i.test(pwError.message)
+            ? 'password_short'
+            : 'unexpected'
+        );
+      }
+    }
+
     const { error } = await supabase
       .from('employees')
       .update({
@@ -82,7 +121,8 @@ export async function saveEmployee(raw: unknown): Promise<void> {
         status: input.status,
         role: input.role,
       })
-      .eq('id', input.id);
+      .eq('id', input.id)
+      .eq('company_id', me.company_id);
     if (error) throw new Error(error.message);
     revalidatePath('/employees');
     return;
@@ -137,17 +177,121 @@ async function createEmployee(
   if (updErr) throw new Error(updErr.message);
 }
 
+type ManagerContext = Awaited<ReturnType<typeof requireManager>>;
+
+/** Loads a target employee inside the caller's company, or throws. */
+async function loadManagedTarget(
+  ctx: ManagerContext,
+  employeeId: string
+): Promise<{ id: string; company_id: string | null; role: string; status: string }> {
+  const targetId = z.string().uuid().parse(employeeId);
+  const { data: target, error } = await ctx.supabase
+    .from('employees')
+    .select('id, company_id, role, status')
+    .eq('id', targetId)
+    .maybeSingle();
+  if (error || !target || target.company_id !== ctx.me.company_id) {
+    throw new Error('employee_missing');
+  }
+  return target;
+}
+
+/**
+ * Guards shared by termination and hard deletion: nobody removes
+ * their own account here, a non-owner never touches the owner,
+ * and the company's last active owner can never be removed
+ * (the company would be left with nobody able to administer it).
+ */
+async function assertCanRemove(
+  ctx: ManagerContext,
+  target: { id: string; role: string },
+  kind: 'terminate' | 'delete'
+): Promise<void> {
+  if (target.id === ctx.me.id) {
+    throw new Error(
+      kind === 'delete' ? 'cannot_delete_self' : 'cannot_terminate_self'
+    );
+  }
+  if (target.role === 'owner') {
+    if (ctx.me.role !== 'owner') throw new Error('owner_protected');
+    const { count } = await ctx.supabase
+      .from('employees')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', ctx.me.company_id)
+      .eq('role', 'owner')
+      .eq('status', 'active');
+    if ((count ?? 0) <= 1) throw new Error('last_owner_protected');
+  }
+}
+
 /** Toggles a person's status without opening the full form. */
 export async function setEmployeeStatus(
   employeeId: string,
   status: 'active' | 'inactive' | 'terminated'
 ): Promise<void> {
-  const supabase = await requireManager().then((r) => r.supabase);
-  const { error } = await supabase
+  const ctx = await requireManager();
+  const target = await loadManagedTarget(ctx, employeeId);
+  if (status === 'terminated') {
+    await assertCanRemove(ctx, target, 'terminate');
+  }
+  const { error } = await ctx.supabase
     .from('employees')
     .update({ status })
-    .eq('id', employeeId);
+    .eq('id', target.id)
+    .eq('company_id', ctx.me.company_id);
   if (error) throw new Error(error.message);
+  revalidatePath('/employees');
+}
+
+/**
+ * Soft removal: the person becomes `terminated`. The row, the
+ * login account, history and payroll survive; reactivation is
+ * just setting the status back to `active`.
+ */
+export async function terminateEmployee(employeeId: string): Promise<void> {
+  const ctx = await requireManager();
+  const target = await loadManagedTarget(ctx, employeeId);
+  await assertCanRemove(ctx, target, 'terminate');
+  const { error } = await ctx.supabase
+    .from('employees')
+    .update({ status: 'terminated' })
+    .eq('id', target.id)
+    .eq('company_id', ctx.me.company_id);
+  if (error) throw new Error(error.message);
+  revalidatePath('/employees');
+}
+
+/**
+ * Hard removal: deletes the auth user (which cascades to the
+ * employee row and their attendance, leave, contracts, payslips,
+ * breaks and assignments) so the person can no longer sign in.
+ * Irreversible — the UI confirms separately from termination.
+ *
+ * Two foreign keys point at employees WITHOUT cascade and are
+ * nulled first, or the cascade would be rejected: leave
+ * decisions (`decided_by`) and direct reports (`manager_id`).
+ */
+export async function deleteEmployee(employeeId: string): Promise<void> {
+  const ctx = await requireManager();
+  const target = await loadManagedTarget(ctx, employeeId);
+  await assertCanRemove(ctx, target, 'delete');
+
+  const admin = createServiceRoleClient();
+  const { error: detachError } = await admin
+    .from('leave_requests')
+    .update({ decided_by: null })
+    .eq('decided_by', target.id)
+    .eq('company_id', ctx.me.company_id);
+  if (detachError) throw new Error('unexpected');
+  const { error: reportsError } = await admin
+    .from('employees')
+    .update({ manager_id: null })
+    .eq('manager_id', target.id)
+    .eq('company_id', ctx.me.company_id);
+  if (reportsError) throw new Error('unexpected');
+
+  const { error } = await admin.auth.admin.deleteUser(target.id);
+  if (error) throw new Error('unexpected');
   revalidatePath('/employees');
 }
 

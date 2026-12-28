@@ -338,6 +338,14 @@ safe to re-run:
     approved and a payment when it is paid. It records
     money and cannot change what a payslip pays; managers
     read it, nothing writes it from a client.
+11. `supabase/migrations/011_grants.sql` — the write
+    privileges the manager screens need (branches, shifts,
+    shift_assignments, companies). Re-run it after 003.
+12. `supabase/migrations/012_fix_grants_realtime.sql` — repairs
+    projects deployed before those grants existed (the
+    "permission denied" on adding a shift or a branch) and
+    publishes the remaining tables for live updates. Safe to
+    re-run at any time.
 
 (Optional reference data: `supabase/seed.sql`.)
 

@@ -85,6 +85,10 @@ const SHIFT_ERROR_KEYS: Record<string, string> = {
   shift_in_use: 'inUse',
   invalid_assignment: 'invalidAssignment',
   branch_missing: 'missingBranch',
+  permission_denied: 'permissionDenied',
+  unauthorized: 'unauthorized',
+  not_manager: 'notManager',
+  profile_missing: 'profileMissing',
 };
 
 export function ManagerShiftsView({

@@ -51,6 +51,20 @@ async function managerContext() {
   return { supabase, profile };
 }
 
+/**
+ * Maps the one database failure the manager can act on —
+ * missing table privileges on a deployed project (see
+ * migration 012) — to a stable code the planner translates
+ * into plain language instead of the generic toast.
+ */
+function dbError(error: { message: string }): Error {
+  return new Error(
+    /permission denied/i.test(error.message)
+      ? 'permission_denied'
+      : error.message
+  );
+}
+
 function refresh(): void {
   revalidatePath('/shifts');
   revalidatePath('/dashboard');
@@ -78,7 +92,7 @@ export async function createShift(input: unknown) {
     })
     .select()
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   refresh();
   return data;
 }
@@ -92,7 +106,7 @@ export async function deleteShift(id: string) {
     .select('id', { count: 'exact', head: true })
     .eq('company_id', profile.company_id)
     .eq('shift_id', shiftId);
-  if (countError) throw new Error(countError.message);
+  if (countError) throw dbError(countError);
   if ((count ?? 0) > 0) throw new Error('shift_in_use');
 
   const { error } = await supabase
@@ -100,7 +114,7 @@ export async function deleteShift(id: string) {
     .delete()
     .eq('company_id', profile.company_id)
     .eq('id', shiftId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   refresh();
 }
 
@@ -174,7 +188,7 @@ export async function assignShift(input: unknown) {
       })
       .eq('id', existing.id)
       .eq('company_id', profile.company_id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   } else {
     const { error } = await supabase.from('shift_assignments').insert({
       company_id: profile.company_id,
@@ -183,7 +197,7 @@ export async function assignShift(input: unknown) {
       branch_id: parsed.branch_id,
       work_date: parsed.work_date,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   }
 
   refresh();
@@ -197,6 +211,6 @@ export async function removeAssignment(id: string) {
     .delete()
     .eq('id', assignmentId)
     .eq('company_id', profile.company_id);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   refresh();
 }

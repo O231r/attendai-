@@ -14,7 +14,9 @@ import {
   Database,
   Download,
   HardDrive,
+  LocateFixed,
   MapPin,
+  Pencil,
   Plus,
   RotateCcw,
   Upload,
@@ -28,10 +30,11 @@ import { MapPicker } from '@/components/setup/MapPicker';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { LaborLawCard } from '@/components/settings/LaborLawCard';
-import { addBranch } from '@/app/actions/setup';
+import { addBranch, updateBranch } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import {
   demoAddBranch,
+  demoUpdateBranch,
   exportDemoState,
   getDemoSavedAt,
   getDemoStorageBytes,
@@ -39,6 +42,7 @@ import {
   resetDemo,
 } from '@/lib/demo/store';
 import { downloadJson, safeFilename } from '@/lib/export/download';
+import { getMyPosition } from '@/lib/geolocation';
 import { formatDate, formatNumber, formatTime, todayInZone } from '@/lib/dates';
 import type { Branch, Company } from '@/lib/supabase/types';
 
@@ -75,6 +79,10 @@ export function SettingsView({
   const [lat, setLat] = useState(24.7136);
   const [lng, setLng] = useState(46.6753);
   const [radius, setRadius] = useState(150);
+  // Non-null while the branch form is editing an existing branch
+  // instead of adding a new one.
+  const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+  const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
@@ -125,11 +133,73 @@ export function SettingsView({
     window.setTimeout(() => window.location.reload(), 600);
   }
 
+  function openEditBranch(b: Branch) {
+    setEditingBranch(b);
+    setBranchName(b.name);
+    setLat(b.lat);
+    setLng(b.lng);
+    setRadius(b.radius_m);
+    setAddingBranch(true);
+  }
+
+  function closeBranchForm() {
+    setAddingBranch(false);
+    setEditingBranch(null);
+    setBranchName('');
+  }
+
+  /**
+   * Fills the form from this device's GPS position and moves
+   * the map pin there. Only correct while the person filling
+   * the form is physically at the branch — the map and the
+   * manual lat/lng fields stay as the fallback.
+   */
+  async function handleUseMyLocation() {
+    setLocating(true);
+    try {
+      const pos = await getMyPosition();
+      setLat(pos.lat);
+      setLng(pos.lng);
+    } catch (err) {
+      const code = (err as Error).message;
+      toast.error(
+        code === 'location_denied'
+          ? t('locationDenied')
+          : code === 'location_unavailable'
+            ? t('locationUnavailable')
+            : t('locationError')
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
+
   async function handleAddBranch(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      if (mode === 'demo') {
+      if (editingBranch) {
+        if (mode === 'demo') {
+          demoUpdateBranch(editingBranch.id, {
+            name: branchName.trim(),
+            lat,
+            lng,
+            radius_m: radius,
+          });
+          refreshDemo();
+        } else {
+          await updateBranch({
+            id: editingBranch.id,
+            company_id: company.id,
+            name: branchName.trim(),
+            lat,
+            lng,
+            radius_m: radius,
+          });
+          router.refresh();
+        }
+        toast.success(t('branchUpdated'));
+      } else if (mode === 'demo') {
         demoAddBranch({
           name: branchName.trim(),
           lat,
@@ -137,6 +207,7 @@ export function SettingsView({
           radius_m: radius,
         });
         refreshDemo();
+        toast.success(t('branchAdded'));
       } else {
         await addBranch({
           company_id: company.id,
@@ -146,12 +217,18 @@ export function SettingsView({
           radius_m: radius,
         });
         router.refresh();
+        toast.success(t('branchAdded'));
       }
-      toast.success(t('branchAdded'));
-      setBranchName('');
-      setAddingBranch(false);
+      closeBranchForm();
     } catch (err) {
-      toast.error((err as Error).message);
+      const code = (err as Error).message;
+      toast.error(
+        /permission denied/i.test(code)
+          ? t('permissionDenied')
+          : code === 'branch_missing'
+            ? t('branchMissing')
+            : code
+      );
     } finally {
       setBusy(false);
     }
@@ -316,9 +393,21 @@ export function SettingsView({
                     {b.lat.toFixed(4)}, {b.lng.toFixed(4)}
                   </p>
                 </div>
-                <Badge variant="info">
-                  {tc('meters', { value: b.radius_m })}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="info">
+                    {tc('meters', { value: b.radius_m })}
+                  </Badge>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openEditBranch(b)}
+                    aria-label={`${t('editBranch')}: ${b.name}`}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    {t('editBranch')}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -330,7 +419,14 @@ export function SettingsView({
 
         {!addingBranch ? (
           <div className="border-t border-line px-5 py-4">
-            <Button type="button" variant="secondary" onClick={() => setAddingBranch(true)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setEditingBranch(null);
+                setAddingBranch(true);
+              }}
+            >
               <Plus className="h-4 w-4 text-brand-500" />
               {t('addBranch')}
             </Button>
@@ -341,8 +437,12 @@ export function SettingsView({
           className="mt-4 space-y-4 border-t border-line pt-5"
         >
           <p className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Plus className="h-4 w-4 text-brand-500" />
-            {t('addBranch')}
+            {editingBranch ? (
+              <Pencil className="h-4 w-4 text-brand-500" />
+            ) : (
+              <Plus className="h-4 w-4 text-brand-500" />
+            )}
+            {editingBranch ? t('editBranch') : t('addBranch')}
           </p>
           <div className="space-y-1.5">
             <Label htmlFor="newBranchName">
@@ -363,6 +463,17 @@ export function SettingsView({
               setLng(b);
             }}
           />
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleUseMyLocation()}
+              disabled={locating}
+            >
+              <LocateFixed className="h-4 w-4" />
+              {locating ? t('locating') : ts('useMyLocation')}
+            </Button>
+          </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="newLat">{ts('latitude')}</Label>
@@ -404,10 +515,20 @@ export function SettingsView({
               />
             </div>
           </div>
-          <Button type="submit" disabled={busy}>
-            <Plus className="h-4 w-4" />
-            {busy ? '…' : t('addBranch')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={busy}>
+              <Plus className="h-4 w-4" />
+              {busy ? '…' : editingBranch ? t('editBranch') : t('addBranch')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={closeBranchForm}
+              disabled={busy}
+            >
+              {tc('cancel')}
+            </Button>
+          </div>
         </form>
         )}
       </Card>
