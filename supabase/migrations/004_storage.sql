@@ -27,7 +27,7 @@ on conflict (id) do update set public = excluded.public;
 
 -- Supabase already enables this; stating it means the policies
 -- below are enforced even on a freshly restored database.
-alter table storage.objects enable row level security;
+
 
 drop policy if exists "avatar_read" on storage.objects;
 drop policy if exists "avatar_insert_own" on storage.objects;

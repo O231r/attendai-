@@ -11,7 +11,8 @@ export async function createInvitedUser(
   admin: Admin,
   companyId: string,
   email: string,
-  metadata: Record<string, unknown> = {}
+  metadata: Record<string, unknown> = {},
+  password?: string
 ) {
   const address = email.trim().toLowerCase();
   // `as never`: pending_invites is server-only and not in the client types.
@@ -26,6 +27,7 @@ export async function createInvitedUser(
   const result = await admin.auth.admin.createUser({
     email: address,
     email_confirm: true,
+    password,
     user_metadata: metadata,
   });
   // The trigger consumes the row; remove it if no user was created.

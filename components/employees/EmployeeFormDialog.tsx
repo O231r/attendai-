@@ -94,6 +94,12 @@ export function EmployeeFormDialog({
       return;
     }
 
+    const needsPassword = mode === 'live' && !employee;
+    if (needsPassword && form.password.length < 8) {
+      toast.error(te('password_short'));
+      return;
+    }
+
     setBusy(true);
     try {
       if (mode === 'demo') {
@@ -139,6 +145,7 @@ export function EmployeeFormDialog({
           position: form.position.trim() || null,
           role: form.role,
           status: form.status,
+          password: needsPassword ? form.password : undefined,
         });
       }
       toast.success(editing ? t('updated') : t('added'));
@@ -201,6 +208,19 @@ export function EmployeeFormDialog({
               placeholder="sara@example.com"
             />
           </Field>
+          {mode === 'live' && !editing ? (
+            <Field label={t('password')} required>
+              <Input
+                type="text"
+                value={form.password}
+                onChange={(e) => set('password', e.target.value)}
+                dir="ltr"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+              />
+            </Field>
+          ) : null}
           <Field label={t('phone')}>
             <Input
               value={form.phone}
@@ -298,6 +318,7 @@ interface Form {
   full_name: string;
   full_name_ar: string;
   email: string;
+  password: string;
   phone: string;
   department: string;
   position: string;
@@ -313,6 +334,7 @@ function blank(e: Employee | null): Form {
     full_name: e?.full_name ?? '',
     full_name_ar: e?.full_name_ar ?? '',
     email: e?.email ?? '',
+    password: '',
     phone: e?.phone ?? '',
     department: e?.department ?? '',
     position: e?.position ?? '',

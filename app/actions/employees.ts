@@ -34,6 +34,8 @@ const EmployeeInput = z.object({
   position: z.string().trim().max(120).nullable(),
   role: z.enum(['owner', 'manager', 'employee']),
   status: z.enum(['active', 'inactive', 'terminated']),
+  // Only used when creating: the first sign-in password.
+  password: z.string().min(8, 'password_short').max(72).optional(),
 });
 
 export type EmployeeInput = z.infer<typeof EmployeeInput>;
@@ -114,7 +116,7 @@ async function createEmployee(
     phone: input.phone,
     department: input.department,
     position: input.position,
-  });
+  }, input.password);
   if (error) {
     // "already registered" is a user error, not a crash.
     throw new Error(

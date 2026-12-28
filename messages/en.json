@@ -61,6 +61,7 @@
     "liveUnavailableHint": "The cloud database could not be reached. Continue in Local Mode; your data stays in this browser.",
     "liveUnavailableTitle": "Cloud database unavailable",
     "errors": {
+      "password_short": "The password must be at least 8 characters.",
       "invalidCredentials": "Invalid email or password.",
       "signupFailed": "Could not create your account. Please try again.",
       "network": "Network error. Check your connection and try again.",
@@ -327,7 +328,8 @@
     "exportExcel": "Export Excel (Phase 4)",
     "countSuffix": "employees",
     "viewProfile": "View profile and access",
-    "addEmployeeHint": "They can sign in with this email address and set their own password.",
+    "addEmployeeHint": "The employee signs in with this email and password.",
+    "password": "Password",
     "editEmployee": "Edit employee",
     "added": "Employee added.",
     "updated": "Employee updated.",
