@@ -358,6 +358,7 @@
     "housingAllowance": "Housing allowance",
     "transportAllowance": "Transport allowance",
     "otherAllowance": "Other allowances",
+    "totalSalary": "Total monthly salary",
     "noName": "Unnamed employee",
     "roles": {
       "owner": "Owner",
@@ -832,6 +833,10 @@
     "outside_geofence": "You are outside the work area. Check-in was rejected.",
     "gps_accuracy_poor": "Location accuracy is too poor ({accuracy} m). Move to an open area and try again.",
     "gps_accuracy_invalid": "Invalid GPS reading. Please try again.",
+    "profile_missing": "Your profile was not found. Contact your administrator.",
+    "company_missing": "Company not found. Contact your administrator.",
+    "branch_missing": "Branch not found. Contact your administrator.",
+    "break_too_long": "Break exceeds the allowed duration.",
     "already_checked_in": "You are already checked in today.",
     "already_checked_out": "You have already checked out today.",
     "not_checked_in": "You must check in before checking out.",

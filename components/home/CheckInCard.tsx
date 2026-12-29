@@ -173,7 +173,7 @@ export function CheckInCard({
         refreshDemo();
         toast.success(t('checkedIn'));
       } catch (err) {
-        toast.error(tc(rpcErrorKey(err)));
+        toast.error(te(rpcErrorKey(err)));
       }
       return;
     }
@@ -218,12 +218,14 @@ export function CheckInCard({
       // Supabase RPC errors contain the exception key
       // (e.g. "outside_geofence") inside the message.
       const key = rpcErrorKey({ message: raw });
-      setError(
+      const message =
         key === 'gps_accuracy_poor'
-          ? te('gps_accuracy_poor', { accuracy: String(Math.round(position.accuracy)) })
-          : tc(key)
-      );
-      toast.error(tc(key));
+          ? te('gps_accuracy_poor', {
+              accuracy: String(Math.round(position.accuracy)),
+            })
+          : te(key);
+      setError(message);
+      toast.error(message);
     } finally {
       setStatus('idle');
     }
@@ -237,7 +239,7 @@ export function CheckInCard({
         refreshDemo();
         toast.success(t('checkedOut'));
       } catch (err) {
-        toast.error(tc(rpcErrorKey(err)));
+        toast.error(te(rpcErrorKey(err)));
       }
       return;
     }
@@ -267,8 +269,14 @@ export function CheckInCard({
     } catch (err) {
       const raw = (err as Error).message ?? 'unexpected';
       const key = rpcErrorKey({ message: raw });
-      setError(tc(key));
-      toast.error(tc(key));
+      const message =
+        key === 'gps_accuracy_poor'
+          ? te('gps_accuracy_poor', {
+              accuracy: String(Math.round(position.accuracy)),
+            })
+          : te(key);
+      setError(message);
+      toast.error(message);
     } finally {
       setStatus('idle');
     }

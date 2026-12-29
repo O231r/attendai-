@@ -63,13 +63,20 @@ export function ProfileView({
 }) {
   const t = useTranslations('profile');
   const tc = useTranslations('contracts');
-  const tf = useTranslations('finance');
   const tp = useTranslations('payroll');
+  const ts = useTranslations('employees');
   const router = useRouter();
   const { refreshDemo } = useDemo();
   const [openPayslip, setOpenPayslip] = useState<Payslip | null>(null);
   const [optOut, setOptOut] = useState(profile.whatsapp_opt_out ?? false);
   const [savingOptOut, setSavingOptOut] = useState(false);
+  const salaryRows = [
+    { label: ts('baseSalary'), value: profile.base_salary ?? 0 },
+    { label: ts('housingAllowance'), value: profile.housing_allowance ?? 0 },
+    { label: ts('transportAllowance'), value: profile.transport_allowance ?? 0 },
+    { label: ts('otherAllowance'), value: profile.other_allowance ?? 0 },
+  ];
+  const salaryTotal = salaryRows.reduce((sum, r) => sum + r.value, 0);
 
   async function changeWhatsApp(next: boolean) {
     setOptOut(next);
@@ -292,10 +299,35 @@ export function ProfileView({
         )}
       </Card>
 
-      <p className="text-13 text-muted">
-        {tf('sar')} · {t('salary')}:{' '}
-        {formatCurrency(profile.base_salary ?? 0, locale)}
-      </p>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-brand-500" />
+            {t('salary')}
+          </CardTitle>
+        </CardHeader>
+        <ul className="divide-y divide-rule">
+          {salaryRows.map((row) => (
+            <li
+              key={row.label}
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+            >
+              <span className="text-sm text-ink">{row.label}</span>
+              <span className="text-sm font-bold text-ink">
+                {formatCurrency(row.value, locale)}
+              </span>
+            </li>
+          ))}
+          <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <span className="text-sm font-bold text-ink">
+              {ts('totalSalary')}
+            </span>
+            <span className="text-sm font-bold text-brand-600">
+              {formatCurrency(salaryTotal, locale)}
+            </span>
+          </li>
+        </ul>
+      </Card>
 
       <PayslipDialog
         open={openPayslip !== null}
