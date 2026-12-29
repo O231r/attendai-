@@ -310,6 +310,7 @@ export function EmployeesView({
         employee={null}
         takenEmails={takenEmails}
         viewerRole={viewerRole}
+        viewerId={effectiveViewerId}
       />
 
       <EmployeeProfileDialog

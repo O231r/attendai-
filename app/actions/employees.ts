@@ -36,7 +36,25 @@ const EmployeeInput = z.object({
   status: z.enum(['active', 'inactive', 'terminated']),
   // Only used when creating: the first sign-in password.
   password: z.string().min(8, 'password_short').max(72).optional(),
+  // Salary fields (SAR/month). Managers/owners only — enforced
+  // again by the database guard (no self-raise, no editing the
+  // owner's salary as a manager). `null` clears the base salary.
+  base_salary: z.number().min(0).max(999_999_999).nullable().optional(),
+  housing_allowance: z.number().min(0).max(999_999_999).nullable().optional(),
+  transport_allowance: z.number().min(0).max(999_999_999).nullable().optional(),
+  other_allowance: z.number().min(0).max(999_999_999).nullable().optional(),
 });
+
+/** The DB guard raises `forbidden_field_change` for protected
+ *  fields (own salary, owner's salary as manager, …). Map it to
+ *  a stable code the client translates instead of leaking SQL. */
+function employeeDbError(error: { message: string }): Error {
+  return new Error(
+    /forbidden_field_change/.test(error.message)
+      ? 'forbidden_field_change'
+      : error.message
+  );
+}
 
 export type EmployeeInput = z.infer<typeof EmployeeInput>;
 
@@ -120,10 +138,25 @@ export async function saveEmployee(raw: unknown): Promise<void> {
         position: input.position,
         status: input.status,
         role: input.role,
+        // Salary: only sent when the form provided the fields;
+        // the DB guard still blocks self-raises and managers
+        // editing the owner's salary.
+        ...(input.base_salary !== undefined
+          ? { base_salary: input.base_salary }
+          : {}),
+        ...(input.housing_allowance !== undefined
+          ? { housing_allowance: input.housing_allowance ?? 0 }
+          : {}),
+        ...(input.transport_allowance !== undefined
+          ? { transport_allowance: input.transport_allowance ?? 0 }
+          : {}),
+        ...(input.other_allowance !== undefined
+          ? { other_allowance: input.other_allowance ?? 0 }
+          : {}),
       })
       .eq('id', input.id)
       .eq('company_id', me.company_id);
-    if (error) throw new Error(error.message);
+    if (error) throw employeeDbError(error);
     revalidatePath('/employees');
     return;
   }
@@ -171,10 +204,25 @@ async function createEmployee(
 
   const { error: updErr } = await caller.supabase
     .from('employees')
-    .update({ role: input.role, status: input.status })
+    .update({
+      role: input.role,
+      status: input.status,
+      ...(input.base_salary !== undefined
+        ? { base_salary: input.base_salary }
+        : {}),
+      ...(input.housing_allowance !== undefined
+        ? { housing_allowance: input.housing_allowance ?? 0 }
+        : {}),
+      ...(input.transport_allowance !== undefined
+        ? { transport_allowance: input.transport_allowance ?? 0 }
+        : {}),
+      ...(input.other_allowance !== undefined
+        ? { other_allowance: input.other_allowance ?? 0 }
+        : {}),
+    })
     .eq('id', newId)
     .eq('company_id', companyId);
-  if (updErr) throw new Error(updErr.message);
+  if (updErr) throw employeeDbError(updErr);
 }
 
 type ManagerContext = Awaited<ReturnType<typeof requireManager>>;

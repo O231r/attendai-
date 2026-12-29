@@ -8,6 +8,7 @@
  * RLS enforces company scoping in the database; these helpers only
  * read the current user's session cookie (never the service role key).
  */
+import { cache } from 'react';
 import { createServer } from '@/lib/supabase/server';
 import type {
   Account,
@@ -48,23 +49,30 @@ async function req<T>(
   return (data ?? []) as T;
 }
 
-export async function getMyProfile(): Promise<Employee | null> {
-  const supabase = await createServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  return req(
-    supabase.from('employees').select('*').eq('id', user.id).limit(1)
-  ).then((rows) => rows[0] ?? null);
-}
+// `cache()` dedupes identical calls within a single server
+// request (layout + page + loaders often ask for the same
+// profile/company). It never shares across requests or users.
+export const getMyProfile = cache(
+  async (): Promise<Employee | null> => {
+    const supabase = await createServer();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+    return req(
+      supabase.from('employees').select('*').eq('id', user.id).limit(1)
+    ).then((rows) => rows[0] ?? null);
+  }
+);
 
-export async function getCompany(id: string): Promise<Company | null> {
-  const supabase = await createServer();
-  return req(
-    supabase.from('companies').select('*').eq('id', id).limit(1)
-  ).then((rows) => rows[0] ?? null);
-}
+export const getCompany = cache(
+  async (id: string): Promise<Company | null> => {
+    const supabase = await createServer();
+    return req(
+      supabase.from('companies').select('*').eq('id', id).limit(1)
+    ).then((rows) => rows[0] ?? null);
+  }
+);
 
 export async function getCompanyEmployees(
   companyId: string
@@ -112,71 +120,77 @@ export async function getMyTodayData(): Promise<MyTodayData | null> {
   const supabase = await createServer();
   const today = todayInZone(company.timezone);
 
-  const assignment = await req(
-    supabase
-      .from('shift_assignments')
-      .select('*')
-      .eq('employee_id', profile.id)
-      .eq('work_date', today)
-      .limit(1)
-  ).then((rows) => rows[0] ?? null);
-
-  let shift: Shift | null = null;
-  let branch: Branch | null = null;
-
-  if (assignment) {
-    shift = await req(
-      supabase
-        .from('shifts')
-        .select('*')
-        .eq('id', assignment.shift_id)
-        .limit(1)
-    ).then((rows) => rows[0] ?? null);
-    if (assignment.branch_id) {
-      branch = await req(
+  // Independent reads run in one parallel wave; only the
+  // assignment-specific shift/branch need the assignment row.
+  // The first-branch/first-shift fallbacks are also fetched in
+  // the wave and used exactly when the previous serial version
+  // would have fallen back to them.
+  const [assignment, log, openBreak, fallbackBranch, fallbackShift] =
+    await Promise.all([
+      req(
+        supabase
+          .from('shift_assignments')
+          .select('*')
+          .eq('employee_id', profile.id)
+          .eq('work_date', today)
+          .limit(1)
+      ).then((rows) => rows[0] ?? null),
+      req(
+        supabase
+          .from('attendance_logs')
+          .select('*')
+          .eq('employee_id', profile.id)
+          .eq('work_date', today)
+          .limit(1)
+      ).then((rows) => rows[0] ?? null),
+      req(
+        supabase
+          .from('breaks')
+          .select('*')
+          .eq('employee_id', profile.id)
+          .eq('work_date', today)
+          .is('ended_at', null)
+          .limit(1)
+      ).then((rows) => rows[0] ?? null),
+      req(
         supabase
           .from('branches')
           .select('*')
-          .eq('id', assignment.branch_id)
+          .eq('company_id', company.id)
           .limit(1)
-      ).then((rows) => rows[0] ?? null);
-    }
-  }
+      ).then((rows) => rows[0] ?? null),
+      req(
+        supabase
+          .from('shifts')
+          .select('*')
+          .eq('company_id', company.id)
+          .limit(1)
+      ).then((rows) => rows[0] ?? null),
+    ]);
 
-  if (!branch) {
-    // Fall back to the first company branch
-    branch = await req(
-      supabase
-        .from('branches')
-        .select('*')
-        .eq('company_id', company.id)
-        .limit(1)
-    ).then((rows) => rows[0] ?? null);
-  }
-  if (!shift) {
-    shift = await req(
-      supabase.from('shifts').select('*').eq('company_id', company.id).limit(1)
-    ).then((rows) => rows[0] ?? null);
-  }
+  const [assignmentShift, assignmentBranch] = await Promise.all([
+    assignment?.shift_id
+      ? req(
+          supabase
+            .from('shifts')
+            .select('*')
+            .eq('id', assignment.shift_id)
+            .limit(1)
+        ).then((rows) => rows[0] ?? null)
+      : Promise.resolve(null),
+    assignment?.branch_id
+      ? req(
+          supabase
+            .from('branches')
+            .select('*')
+            .eq('id', assignment.branch_id)
+            .limit(1)
+        ).then((rows) => rows[0] ?? null)
+      : Promise.resolve(null),
+  ]);
 
-  const log = await req(
-    supabase
-      .from('attendance_logs')
-      .select('*')
-      .eq('employee_id', profile.id)
-      .eq('work_date', today)
-      .limit(1)
-  ).then((rows) => rows[0] ?? null);
-
-  const openBreak = await req(
-    supabase
-      .from('breaks')
-      .select('*')
-      .eq('employee_id', profile.id)
-      .eq('work_date', today)
-      .is('ended_at', null)
-      .limit(1)
-  ).then((rows) => rows[0] ?? null);
+  const shift: Shift | null = assignmentShift ?? fallbackShift;
+  const branch: Branch | null = assignmentBranch ?? fallbackBranch;
 
   return { profile, company, assignment, shift, branch, log, openBreak };
 }
@@ -197,43 +211,60 @@ export async function getCompanyTodayData(
 ): Promise<CompanyTodayData> {
   const company = await getCompany(companyId);
   if (!company) throw new Error('company_missing');
-  const employees = await getCompanyEmployees(companyId);
   const today = todayInZone(company.timezone);
+  // Contracts expiring within 90 days
+  const in90 = zonePlusDays(company.timezone, 90);
 
   const supabase = await createServer();
 
-  const logs = await req(
-    supabase
-      .from('attendance_logs')
-      .select('*, employees(*)')
-      .eq('company_id', companyId)
-      .eq('work_date', today)
-  );
+  // Everything below depends only on the company id (+ timezone
+  // dates computed above), so fetch it in one parallel wave
+  // instead of six serial round trips — the main source of
+  // slow-feeling navigation on this screen.
+  const [employees, logs, openBreaks, pendingLeaveRows, contracts] =
+    await Promise.all([
+      getCompanyEmployees(companyId),
+      req(
+        supabase
+          .from('attendance_logs')
+          .select('*, employees(*)')
+          .eq('company_id', companyId)
+          .eq('work_date', today)
+      ),
+      req(
+        supabase
+          .from('breaks')
+          .select('*, employees(*)')
+          .eq('company_id', companyId)
+          .eq('work_date', today)
+          .is('ended_at', null)
+      ),
+      // `leave_requests` has TWO foreign keys to `employees`
+      // (`employee_id` and `decided_by`), so embedding
+      // `employees(*)` is ambiguous and PostgREST rejects the
+      // whole query — which took down every screen fed by this
+      // function (dashboard and attendance alike). Join in
+      // memory below instead: same shape, no embed, and nothing
+      // depends on constraint names in the deployed database.
+      req(
+        supabase
+          .from('leave_requests')
+          .select('*')
+          .eq('company_id', companyId)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false })
+      ),
+      req(
+        supabase
+          .from('contracts')
+          .select('*, employees(*)')
+          .eq('company_id', companyId)
+          .eq('status', 'active')
+          .lte('end_date', in90)
+          .gte('end_date', today)
+      ),
+    ]);
 
-  const openBreaks = await req(
-    supabase
-      .from('breaks')
-      .select('*, employees(*)')
-      .eq('company_id', companyId)
-      .eq('work_date', today)
-      .is('ended_at', null)
-  );
-
-  // `leave_requests` has TWO foreign keys to `employees`
-  // (`employee_id` and `decided_by`), so embedding `employees(*)`
-  // is ambiguous and PostgREST rejects the whole query — which
-  // took down every screen fed by this function (dashboard and
-  // attendance alike). The employees are already fetched above,
-  // so join in memory instead: same shape, no embed, and nothing
-  // depends on the constraint names in the deployed database.
-  const pendingLeaveRows = await req(
-    supabase
-      .from('leave_requests')
-      .select('*')
-      .eq('company_id', companyId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-  );
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const pendingLeaves = (
     pendingLeaveRows as LeaveRequest[]
@@ -241,18 +272,6 @@ export async function getCompanyTodayData(
     ...leave,
     employee: employeeById.get(leave.employee_id) ?? null,
   }));
-
-  // Contracts expiring within 90 days
-  const in90 = zonePlusDays(company.timezone, 90);
-  const contracts = await req(
-    supabase
-      .from('contracts')
-      .select('*, employees(*)')
-      .eq('company_id', companyId)
-      .eq('status', 'active')
-      .lte('end_date', in90)
-      .gte('end_date', today)
-  );
 
   const unlinked = employees.filter(
     (e) => !e.department || !e.position
@@ -549,9 +568,6 @@ export async function getCompanyShiftsWithAssignments(
   to?: string
 ): Promise<{ shifts: Shift[]; assignments: ShiftAssignment[] }> {
   const supabase = await createServer();
-  const shifts = await req(
-    supabase.from('shifts').select('*').eq('company_id', companyId)
-  );
   let query = supabase
     .from('shift_assignments')
     .select('*')
@@ -559,7 +575,10 @@ export async function getCompanyShiftsWithAssignments(
     .gte('work_date', from)
     .limit(1_000);
   if (to) query = query.lte('work_date', to);
-  const assignments = await req(query);
+  const [shifts, assignments] = await Promise.all([
+    req(supabase.from('shifts').select('*').eq('company_id', companyId)),
+    req(query),
+  ]);
   return { shifts, assignments };
 }
 

@@ -20,7 +20,28 @@ export async function updateCompany(input: {
     throw new Error('invalid_name');
   }
 
+  // Editing company details is manager-only, and only for your
+  // own company. RLS (`companies_update_managers`) enforces the
+  // same rule in the database; checking here too gives a clear
+  // error instead of an empty result from `.single()`.
   const supabase = await createServer();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) throw new Error('unauthorized');
+  const { data: profile } = await supabase
+    .from('employees')
+    .select('role, company_id')
+    .eq('id', user.id)
+    .single();
+  if (
+    !profile ||
+    profile.company_id !== input.id ||
+    (profile.role !== 'owner' && profile.role !== 'manager')
+  ) {
+    throw new Error('forbidden');
+  }
   const { data, error } = await supabase
     .from('companies')
     .update({

@@ -34,6 +34,7 @@ export function EmployeeFormDialog({
   /** ids that already have an account — email must stay unique. */
   takenEmails,
   viewerRole,
+  viewerId,
 }: {
   open: boolean;
   onClose: () => void;
@@ -42,6 +43,9 @@ export function EmployeeFormDialog({
   employee: Employee | null;
   takenEmails: string[];
   viewerRole: Role;
+  /** Signed-in person — salary fields hide for your own row
+   *  (the database blocks self-raises anyway). */
+  viewerId?: string;
 }) {
   const t = useTranslations('employees');
   const tf = useTranslations('setup');
@@ -49,6 +53,18 @@ export function EmployeeFormDialog({
   const { refreshDemo } = useDemo();
 
   const editing = employee !== null;
+  // Salary is visible to owner/manager viewers, except: a
+  // manager never sees/edits the owner's salary here, and
+  // nobody edits their own salary through this form. The
+  // server + DB guard enforce the same rules regardless.
+  const canSeeSalary =
+    viewerRole !== 'employee' &&
+    !(employee && employee.role === 'owner' && viewerRole !== 'owner') &&
+    !(
+      employee &&
+      viewerId !== undefined &&
+      employee.id === viewerId
+    );
   const [form, setForm] = useState(() => blank(employee));
   const [busy, setBusy] = useState(false);
 
@@ -106,6 +122,19 @@ export function EmployeeFormDialog({
       return;
     }
 
+    const amounts = [
+      form.base_salary,
+      form.housing_allowance,
+      form.transport_allowance,
+      form.other_allowance,
+    ].map(parseAmount);
+    if (canSeeSalary && amounts.some((a) => a === 'invalid')) {
+      toast.error(te('invalid_salary'));
+      return;
+    }
+    const [baseSalary, housingAllowance, transportAllowance, otherAllowance] =
+      amounts as (number | null)[];
+
     setBusy(true);
     try {
       if (mode === 'demo') {
@@ -122,6 +151,14 @@ export function EmployeeFormDialog({
             national_id_iqama: form.national_id_iqama.trim() || null,
             hire_date: form.hire_date || null,
             status: form.status,
+            ...(canSeeSalary
+              ? {
+                  base_salary: baseSalary,
+                  housing_allowance: housingAllowance ?? 0,
+                  transport_allowance: transportAllowance ?? 0,
+                  other_allowance: otherAllowance ?? 0,
+                }
+              : {}),
           });
         } else {
           demoAddEmployee({
@@ -136,6 +173,14 @@ export function EmployeeFormDialog({
             national_id_iqama: form.national_id_iqama.trim() || null,
             hire_date: form.hire_date || null,
             status: form.status,
+            ...(canSeeSalary
+              ? {
+                  base_salary: baseSalary,
+                  housing_allowance: housingAllowance,
+                  transport_allowance: transportAllowance,
+                  other_allowance: otherAllowance,
+                }
+              : {}),
           });
         }
         refreshDemo();
@@ -152,6 +197,14 @@ export function EmployeeFormDialog({
           role: form.role,
           status: form.status,
           password: form.password || undefined,
+          ...(canSeeSalary
+            ? {
+                base_salary: baseSalary,
+                housing_allowance: housingAllowance,
+                transport_allowance: transportAllowance,
+                other_allowance: otherAllowance,
+              }
+            : {}),
         });
       }
       toast.success(editing ? t('updated') : t('added'));
@@ -303,6 +356,60 @@ export function EmployeeFormDialog({
             {t(`roles.${form.role}Desc`)}
           </p>
         </fieldset>
+
+        {canSeeSalary ? (
+          <fieldset className="rounded-2xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">
+              {t('salary')}
+            </legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('baseSalary')}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  dir="ltr"
+                  value={form.base_salary}
+                  onChange={(e) => set('base_salary', e.target.value)}
+                />
+              </Field>
+              <Field label={t('housingAllowance')}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  dir="ltr"
+                  value={form.housing_allowance}
+                  onChange={(e) => set('housing_allowance', e.target.value)}
+                />
+              </Field>
+              <Field label={t('transportAllowance')}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  dir="ltr"
+                  value={form.transport_allowance}
+                  onChange={(e) => set('transport_allowance', e.target.value)}
+                />
+              </Field>
+              <Field label={t('otherAllowance')}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  dir="ltr"
+                  value={form.other_allowance}
+                  onChange={(e) => set('other_allowance', e.target.value)}
+                />
+              </Field>
+            </div>
+          </fieldset>
+        ) : null}
       </form>
     </Dialog>
   );
@@ -349,6 +456,19 @@ interface Form {
   nationality: string;
   national_id_iqama: string;
   hire_date: string;
+  base_salary: string;
+  housing_allowance: string;
+  transport_allowance: string;
+  other_allowance: string;
+}
+
+/** Blank = null (cleared); anything non-numeric/negative is
+ *  flagged so the caller can show the translated error. */
+function parseAmount(value: string): number | null | 'invalid' {
+  const trimmed = value.trim();
+  if (trimmed === '') return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= 0 ? n : 'invalid';
 }
 
 function blank(e: Employee | null): Form {
@@ -365,5 +485,14 @@ function blank(e: Employee | null): Form {
     nationality: e?.nationality ?? 'Saudi',
     national_id_iqama: e?.national_id_iqama ?? '',
     hire_date: e?.hire_date ?? '',
+    base_salary:
+      e?.base_salary === null || e?.base_salary === undefined
+        ? ''
+        : String(e.base_salary),
+    housing_allowance: e?.housing_allowance ? String(e.housing_allowance) : '',
+    transport_allowance: e?.transport_allowance
+      ? String(e.transport_allowance)
+      : '',
+    other_allowance: e?.other_allowance ? String(e.other_allowance) : '',
   };
 }

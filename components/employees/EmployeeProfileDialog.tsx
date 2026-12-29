@@ -246,6 +246,7 @@ export function EmployeeProfileDialog({
       {editing ? (
         <EmployeeFormDialog
           open={editing}
+          viewerId={viewerId}
           onClose={() => {
             setEditing(false);
             onClose();

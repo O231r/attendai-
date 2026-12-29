@@ -813,6 +813,9 @@ export function demoAddEmployee(employee: {
   status?: 'active' | 'inactive' | 'terminated';
   leave_balance?: number | null;
   base_salary?: number | null;
+  housing_allowance?: number | null;
+  transport_allowance?: number | null;
+  other_allowance?: number | null;
 }): DemoState {
   return updateDemo((state) => {
     state.employees = [
@@ -834,9 +837,9 @@ export function demoAddEmployee(employee: {
         status: employee.status ?? 'active',
         leave_balance: employee.leave_balance ?? 21,
         base_salary: employee.base_salary ?? null,
-        housing_allowance: 0,
-        transport_allowance: 0,
-        other_allowance: 0,
+        housing_allowance: employee.housing_allowance ?? 0,
+        transport_allowance: employee.transport_allowance ?? 0,
+        other_allowance: employee.other_allowance ?? 0,
         manager_id: state.profile.id,
         avatar_url: null,
         whatsapp_opt_out: false,
@@ -878,6 +881,9 @@ export function demoUpdateEmployee(
       | 'status'
       | 'leave_balance'
       | 'base_salary'
+      | 'housing_allowance'
+      | 'transport_allowance'
+      | 'other_allowance'
       | 'avatar_url'
     >
   >
@@ -1259,6 +1265,30 @@ export function demoSetEmployeeAvatar(
     if (state.profile.id === employeeId) {
       state.profile = { ...state.profile, avatar_url: dataUrl };
     }
+    return state;
+  });
+}
+
+/**
+ * Edits the company profile shown in Settings (name, Arabic
+ * name, commercial register). Manager/owner only — the same
+ * rule Live Mode enforces in `updateCompany` + RLS.
+ */
+export function demoUpdateCompany(patch: {
+  name: string;
+  name_ar: string | null;
+  cr_number: string | null;
+}): DemoState {
+  return updateDemo((state) => {
+    if (state.profile.role !== 'owner' && state.profile.role !== 'manager') {
+      throw new Error('forbidden');
+    }
+    state.company = {
+      ...state.company,
+      name: patch.name.trim(),
+      name_ar: patch.name_ar?.trim() ? patch.name_ar.trim() : null,
+      cr_number: patch.cr_number?.trim() ? patch.cr_number.trim() : null,
+    };
     return state;
   });
 }

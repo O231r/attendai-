@@ -19,6 +19,7 @@ import {
   demoSetPayslipStatus,
   demoTerminateEmployee,
   demoUpdateBranch,
+  demoUpdateCompany,
   demoUpdateContract,
   demoUpdateEmployee,
   demoStartBreak,
@@ -615,5 +616,63 @@ describe('branch editing and employee removal (local guards)', () => {
     // Decisions they made stay, detached; reports lose the manager link.
     expect(state.leaves.every((l) => l.decided_by !== target.id)).toBe(true);
     expect(state.employees.every((e) => e.manager_id !== target.id)).toBe(true);
+  });
+});
+
+
+describe('company editing and salary fields (local)', () => {
+  it('updates company name, Arabic name and CR number', () => {
+    enterDemo('manager');
+    const before = getDemoState()!.company;
+    demoUpdateCompany({
+      name: 'New Trading Co.',
+      name_ar: 'شركة جديدة',
+      cr_number: '1010998877',
+    });
+    const company = getDemoState()!.company;
+    expect(company.name).toBe('New Trading Co.');
+    expect(company.name_ar).toBe('شركة جديدة');
+    expect(company.cr_number).toBe('1010998877');
+    // Untouched fields survive the edit.
+    expect(company.id).toBe(before.id);
+    expect(company.timezone).toBe(before.timezone);
+  });
+
+  it('an employee-role profile cannot edit company details', () => {
+    enterDemo('employee');
+    expect(() =>
+      demoUpdateCompany({ name: 'X', name_ar: null, cr_number: null })
+    ).toThrow('forbidden');
+  });
+
+  it('stores salary and allowances on add, updates them on edit', () => {
+    enterDemo('manager');
+    demoAddEmployee({
+      full_name: 'Paid Person',
+      email: 'paid@example.attendai',
+      department: 'Ops',
+      position: 'Tech',
+      role: 'employee',
+      base_salary: 9000,
+      housing_allowance: 1500,
+      transport_allowance: 600,
+      other_allowance: 250,
+    });
+    const added = getDemoState()!.employees.find(
+      (e) => e.email === 'paid@example.attendai'
+    )!;
+    expect(added.base_salary).toBe(9000);
+    expect(added.housing_allowance).toBe(1500);
+    expect(added.transport_allowance).toBe(600);
+    expect(added.other_allowance).toBe(250);
+
+    demoUpdateEmployee(added.id, {
+      base_salary: 9500,
+      housing_allowance: 1800,
+    });
+    const updated = getDemoState()!.employees.find((e) => e.id === added.id)!;
+    expect(updated.base_salary).toBe(9500);
+    expect(updated.housing_allowance).toBe(1800);
+    expect(updated.transport_allowance).toBe(600);
   });
 });

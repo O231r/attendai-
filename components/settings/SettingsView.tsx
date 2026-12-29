@@ -30,11 +30,12 @@ import { MapPicker } from '@/components/setup/MapPicker';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { LaborLawCard } from '@/components/settings/LaborLawCard';
-import { addBranch, updateBranch } from '@/app/actions/setup';
+import { addBranch, updateBranch, updateCompany } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import {
   demoAddBranch,
   demoUpdateBranch,
+  demoUpdateCompany,
   exportDemoState,
   getDemoSavedAt,
   getDemoStorageBytes,
@@ -67,6 +68,7 @@ export function SettingsView({
   const t = useTranslations('settings');
   const ts = useTranslations('setup');
   const tc = useTranslations('common');
+  const te = useTranslations('errors');
   const locale = useLocale();
   const router = useRouter();
   const { demo, refreshDemo } = useDemo();
@@ -83,11 +85,52 @@ export function SettingsView({
   // instead of adding a new one.
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
   const [locating, setLocating] = useState(false);
+  const [editingCompany, setEditingCompany] = useState(false);
+  const [companyName, setCompanyName] = useState(company.name);
+  const [companyNameAr, setCompanyNameAr] = useState(company.name_ar ?? '');
+  const [crNumber, setCrNumber] = useState(company.cr_number ?? '');
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
   const lastSaved = demo ? getDemoSavedAt() : null;
   const bytes = demo ? getDemoStorageBytes() : 0;
+
+  function openEditCompany() {
+    setCompanyName(company.name);
+    setCompanyNameAr(company.name_ar ?? '');
+    setCrNumber(company.cr_number ?? '');
+    setEditingCompany(true);
+  }
+
+  async function handleSaveCompany(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const input = {
+        name: companyName.trim(),
+        name_ar: companyNameAr.trim() || null,
+        cr_number: crNumber.trim() || null,
+      };
+      if (mode === 'demo') {
+        demoUpdateCompany(input);
+        refreshDemo();
+      } else {
+        await updateCompany({ id: company.id, ...input });
+        router.refresh();
+      }
+      toast.success(t('companyUpdated'));
+      setEditingCompany(false);
+    } catch (err) {
+      const code = (err as Error).message;
+      toast.error(
+        ['forbidden', 'unauthorized', 'invalid_name'].includes(code)
+          ? te(code as never)
+          : code
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function handleBackup() {
     try {
@@ -258,6 +301,61 @@ export function SettingsView({
           />
         </div>
 
+        {editingCompany ? (
+          <form onSubmit={handleSaveCompany} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="companyName">{t('companyName')}</Label>
+                <Input
+                  id="companyName"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="companyNameAr">{t('companyNameAr')}</Label>
+                <Input
+                  id="companyNameAr"
+                  dir="rtl"
+                  value={companyNameAr}
+                  onChange={(e) => setCompanyNameAr(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="crNumber">{t('crNumber')}</Label>
+                <Input
+                  id="crNumber"
+                  dir="ltr"
+                  value={crNumber}
+                  onChange={(e) => setCrNumber(e.target.value)}
+                />
+              </div>
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-muted">
+                  {t('timezone')}
+                </p>
+                <p className="py-2 text-sm font-bold text-ink" dir="ltr">
+                  {company.timezone}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" disabled={busy}>
+                {busy ? '…' : tc('save')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setEditingCompany(false)}
+                disabled={busy}
+              >
+                {tc('cancel')}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-semibold text-muted">
@@ -292,6 +390,19 @@ export function SettingsView({
             </dd>
           </div>
         </dl>
+            <div className="mt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={openEditCompany}
+              >
+                <Pencil className="h-4 w-4" />
+                {t('editCompany')}
+              </Button>
+            </div>
+          </>
+        )}
       </Card>
 
       <NotificationSettingsCard
