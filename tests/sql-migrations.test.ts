@@ -62,6 +62,10 @@ const fixSql = readFileSync(
   'supabase/migrations/012_fix_grants_realtime.sql',
   'utf8'
 );
+const thresholdSql = readFileSync(
+  'supabase/migrations/013_gps_accuracy_threshold.sql',
+  'utf8'
+);
 
 let db: PGlite;
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
@@ -202,6 +206,7 @@ beforeAll(async () => {
   await exec(accountingSql);
   await exec(grantsSql);
   await exec(fixSql);
+  await exec(thresholdSql);
 }, 120_000);
 
 afterAll(async () => {

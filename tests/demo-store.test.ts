@@ -676,3 +676,30 @@ describe('company editing and salary fields (local)', () => {
     expect(updated.transport_allowance).toBe(600);
   });
 });
+
+
+describe('GPS accuracy threshold (local)', () => {
+  it('merges gps_accuracy_threshold_m into company settings', () => {
+    enterDemo('owner');
+    const before = (getDemoState()!.company.settings ?? {}) as Record<
+      string,
+      unknown
+    >;
+    demoUpdateCompany({
+      name: 'Threshold Co',
+      name_ar: null,
+      cr_number: null,
+      gps_accuracy_threshold_m: 300,
+    });
+    const after = (getDemoState()!.company.settings ?? {}) as Record<
+      string,
+      unknown
+    >;
+    expect(after.gps_accuracy_threshold_m).toBe(300);
+    expect(after).toMatchObject({
+      ...before,
+      gps_accuracy_threshold_m: 300,
+    });
+    expect(getDemoState()!.company.name).toBe('Threshold Co');
+  });
+});

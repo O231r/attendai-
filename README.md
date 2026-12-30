@@ -346,6 +346,7 @@ safe to re-run:
     "permission denied" on adding a shift or a branch) and
     publishes the remaining tables for live updates. Safe to
     re-run at any time.
+13. `supabase/migrations/013_gps_accuracy_threshold.sql` — raises the GPS accuracy limit to 300 m for companies without their own setting, so indoor (Wi-Fi) check-ins are not rejected. Safe to re-run.
 
 (Optional reference data: `supabase/seed.sql`.)
 

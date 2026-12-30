@@ -85,10 +85,20 @@ export function SettingsView({
   // instead of adding a new one.
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
   const [locating, setLocating] = useState(false);
+  function thresholdValue(): string {
+    const raw = (
+      company.settings as Record<string, unknown> | null | undefined
+    )?.gps_accuracy_threshold_m;
+    return typeof raw === 'number' && Number.isFinite(raw)
+      ? String(raw)
+      : '50';
+  }
+
   const [editingCompany, setEditingCompany] = useState(false);
   const [companyName, setCompanyName] = useState(company.name);
   const [companyNameAr, setCompanyNameAr] = useState(company.name_ar ?? '');
   const [crNumber, setCrNumber] = useState(company.cr_number ?? '');
+  const [gpsThreshold, setGpsThreshold] = useState(() => thresholdValue());
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
@@ -99,17 +109,24 @@ export function SettingsView({
     setCompanyName(company.name);
     setCompanyNameAr(company.name_ar ?? '');
     setCrNumber(company.cr_number ?? '');
+    setGpsThreshold(thresholdValue());
     setEditingCompany(true);
   }
 
   async function handleSaveCompany(e: FormEvent) {
     e.preventDefault();
+    const threshold = Number(gpsThreshold);
+    if (!Number.isInteger(threshold) || threshold < 10 || threshold > 2000) {
+      toast.error(te('invalid_gps_threshold'));
+      return;
+    }
     setBusy(true);
     try {
       const input = {
         name: companyName.trim(),
         name_ar: companyNameAr.trim() || null,
         cr_number: crNumber.trim() || null,
+        gps_accuracy_threshold_m: threshold,
       };
       if (mode === 'demo') {
         demoUpdateCompany(input);
@@ -123,7 +140,7 @@ export function SettingsView({
     } catch (err) {
       const code = (err as Error).message;
       toast.error(
-        ['forbidden', 'unauthorized', 'invalid_name'].includes(code)
+        ['forbidden', 'unauthorized', 'invalid_name', 'invalid_gps_threshold'].includes(code)
           ? te(code as never)
           : code
       );
@@ -331,6 +348,19 @@ export function SettingsView({
                   onChange={(e) => setCrNumber(e.target.value)}
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="gpsThreshold">{t('gpsAccuracy')}</Label>
+                <Input
+                  id="gpsThreshold"
+                  type="number"
+                  dir="ltr"
+                  min={10}
+                  max={2000}
+                  value={gpsThreshold}
+                  onChange={(e) => setGpsThreshold(e.target.value)}
+                />
+                <p className="text-13 text-muted">{t('gpsAccuracyHint')}</p>
+              </div>
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-muted">
                   {t('timezone')}
@@ -387,6 +417,14 @@ export function SettingsView({
             </dt>
             <dd className="text-sm font-bold text-ink" dir="ltr">
               {company.timezone}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-muted">
+              {t('gpsAccuracy')}
+            </dt>
+            <dd className="text-sm font-bold text-ink" dir="ltr">
+              {thresholdValue()} m
             </dd>
           </div>
         </dl>

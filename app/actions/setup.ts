@@ -8,16 +8,26 @@
  */
 import { createServer } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/auth/routing';
+import type { Json } from '@/lib/supabase/types';
 
 export async function updateCompany(input: {
   id: string;
   name: string;
   name_ar: string | null;
   cr_number: string | null;
+  gps_accuracy_threshold_m?: number | null;
 }) {
   if (!isUuid(input.id)) throw new Error('invalid_id');
   if (!input.name || input.name.trim().length === 0) {
     throw new Error('invalid_name');
+  }
+  if (
+    input.gps_accuracy_threshold_m != null &&
+    (!Number.isInteger(input.gps_accuracy_threshold_m) ||
+      input.gps_accuracy_threshold_m < 10 ||
+      input.gps_accuracy_threshold_m > 2000)
+  ) {
+    throw new Error('invalid_gps_threshold');
   }
 
   // Editing company details is manager-only, and only for your
@@ -42,12 +52,31 @@ export async function updateCompany(input: {
   ) {
     throw new Error('forbidden');
   }
+  const settingsPatch: { settings?: Record<string, Json> } = {};
+  if (input.gps_accuracy_threshold_m != null) {
+    const { data: current } = await supabase
+      .from('companies')
+      .select('settings')
+      .eq('id', input.id)
+      .single();
+    const currentSettings =
+      current?.settings &&
+      typeof current.settings === 'object' &&
+      !Array.isArray(current.settings)
+        ? (current.settings as Record<string, Json>)
+        : {};
+    settingsPatch.settings = {
+      ...currentSettings,
+      gps_accuracy_threshold_m: input.gps_accuracy_threshold_m,
+    };
+  }
   const { data, error } = await supabase
     .from('companies')
     .update({
       name: input.name.trim(),
       name_ar: input.name_ar?.trim() || null,
       cr_number: input.cr_number?.trim() || null,
+      ...settingsPatch,
     })
     .eq('id', input.id)
     .select()

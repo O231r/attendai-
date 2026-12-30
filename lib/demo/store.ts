@@ -1278,6 +1278,7 @@ export function demoUpdateCompany(patch: {
   name: string;
   name_ar: string | null;
   cr_number: string | null;
+  gps_accuracy_threshold_m?: number | null;
 }): DemoState {
   return updateDemo((state) => {
     if (state.profile.role !== 'owner' && state.profile.role !== 'manager') {
@@ -1289,6 +1290,18 @@ export function demoUpdateCompany(patch: {
       name_ar: patch.name_ar?.trim() ? patch.name_ar.trim() : null,
       cr_number: patch.cr_number?.trim() ? patch.cr_number.trim() : null,
     };
+    if (patch.gps_accuracy_threshold_m != null) {
+      const raw = state.company.settings;
+      const settings: Record<string, unknown> =
+        raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? { ...(raw as Record<string, unknown>) }
+          : {};
+      settings.gps_accuracy_threshold_m = patch.gps_accuracy_threshold_m;
+      state.company = {
+        ...state.company,
+        settings: settings as typeof state.company.settings,
+      };
+    }
     return state;
   });
 }
