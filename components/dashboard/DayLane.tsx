@@ -14,6 +14,7 @@ import { Clock } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar } from '@/components/shared/Avatar';
 import { formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import { cn } from '@/lib/utils';
 import type { AttendanceLog, BreakRow, Employee } from '@/lib/supabase/types';
 
@@ -54,6 +55,7 @@ export function DayLane({
 }) {
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
+  const hourCycle = useHourCycle();
   const now = Date.now();
 
   const breakByEmployee = new Map<string, number>();
@@ -129,10 +131,10 @@ export function DayLane({
   const onTheClock = lanes.filter((l) => l.open).length;
 
   function describe(lane: Lane): string {
-    const from = formatTime(lane.checkInAt, locale);
+    const from = formatTime(lane.checkInAt, locale, undefined, hourCycle);
     const base = lane.open
       ? t('laneSpanOpen', { from })
-      : t('laneSpan', { from, to: formatTime(lane.checkOutAt, locale) });
+      : t('laneSpan', { from, to: formatTime(lane.checkOutAt, locale, undefined, hourCycle) });
     const late =
       lane.lateMinutes > 0
         ? ` — ${t('lateSuffix', { minutes: lane.lateMinutes })}`
@@ -167,7 +169,7 @@ export function DayLane({
               )}
               style={{ insetInlineStart: `${pct(ms)}%` }}
             >
-              {formatTime(new Date(ms).toISOString(), locale)}
+              {formatTime(new Date(ms).toISOString(), locale, undefined, hourCycle)}
             </span>
           ))}
         </div>
@@ -194,7 +196,7 @@ export function DayLane({
                   {lane.name}
                 </p>
                 <p className="text-13 tabular-nums text-faint">
-                  {formatTime(lane.checkInAt, locale)}
+                  {formatTime(lane.checkInAt, locale, undefined, hourCycle)}
                   {lane.distance != null ? (
                     <>
                       {' · '}

@@ -31,6 +31,7 @@ import { useRouter } from '@/lib/navigation';
 import { AI_FEATURE_CODES } from '@/lib/ai/rules';
 import type { AiFeatureCode, AiFlagStatus, AiSeverity } from '@/lib/ai/rules';
 import { formatDate, formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type {
   AiAuditRow,
   AiFlagRow,
@@ -71,6 +72,7 @@ export function AiFlagsView({
 }) {
   const t = useTranslations('ai');
   const tc = useTranslations('common');
+  const hourCycle = useHourCycle();
   const { refreshDemo } = useDemo();
   const router = useRouter();
 
@@ -211,7 +213,7 @@ export function AiFlagsView({
                   ) : null}
                   <span className="ms-auto text-xs text-muted">
                     {formatDate(flag.created_at, locale)}{' '}
-                    {formatTime(flag.created_at, locale)}
+                    {formatTime(flag.created_at, locale, undefined, hourCycle)}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-ink">
@@ -236,7 +238,7 @@ export function AiFlagsView({
                       name:
                         (flag.reviewed_by && employeeNames[flag.reviewed_by]) ||
                         t('reviewerManager'),
-                      time: formatTime(flag.reviewed_at ?? flag.created_at, locale),
+                      time: formatTime(flag.reviewed_at ?? flag.created_at, locale, undefined, hourCycle),
                     })}
                     {flag.reviewer_note ? ` — ${flag.reviewer_note}` : ''}
                   </p>
@@ -312,7 +314,7 @@ export function AiFlagsView({
                 </span>
                 <span className="text-muted">
                   {formatDate(entry.occurred_at, locale)}{' '}
-                  {formatTime(entry.occurred_at, locale)}
+                  {formatTime(entry.occurred_at, locale, undefined, hourCycle)}
                 </span>
               </li>
             ))}

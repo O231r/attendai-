@@ -51,6 +51,7 @@ import {
   formatTime,
   todayInZone,
 } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import { tableCsv } from '@/lib/export/csv';
 import { downloadCsv, safeFilename } from '@/lib/export/download';
 import type {
@@ -126,6 +127,7 @@ export function ReportsView({
 }) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
+  const hourCycle = useHourCycle();
   const today = todayInZone();
 
   const [kind, setKind] = useState<ReportKind>('monthly');
@@ -217,7 +219,7 @@ export function ReportsView({
       case 'date':
         return formatDate(String(value), locale);
       case 'time':
-        return formatTime(String(value), locale);
+        return formatTime(String(value), locale, undefined, hourCycle);
       case 'money':
         return formatCurrency(Number(value), locale);
       case 'number':

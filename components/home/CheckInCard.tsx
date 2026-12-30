@@ -30,6 +30,7 @@ import { Card } from '@/components/ui/card';
 import { haversineMeters } from './haversine';
 import { formatCountdown } from './useCountdown';
 import { formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import { useDemo } from '@/lib/demo/context';
 import {
   demoCheckIn,
@@ -64,6 +65,7 @@ export function CheckInCard({
   const te = useTranslations('errors');
   const router = useRouter();
   const locale = useLocale();
+  const hourCycle = useHourCycle();
   const { refreshDemo } = useDemo();
 
   const [status, setStatus] = useState<Status>('idle');
@@ -317,7 +319,7 @@ export function CheckInCard({
           <div className="mb-4 rounded-2xl bg-pos-bg p-4">
             <p className="text-13 font-bold text-pos-ink">
               {t('checkedInAt', {
-                time: formatTime(log?.check_in_at ?? null, locale),
+                time: formatTime(log?.check_in_at ?? null, locale, undefined, hourCycle),
               })}
             </p>
             <p className="mt-1 text-3xl font-bold tabular-nums text-pos-ink">

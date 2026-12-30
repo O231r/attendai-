@@ -12,6 +12,7 @@ import {
   useCountdown,
 } from './useCountdown';
 import { formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type { Shift } from '@/lib/supabase/types';
 
 function shiftDate(isoDate: string, time: string): Date {
@@ -32,6 +33,7 @@ export function ShiftCountdown({
 }) {
   const t = useTranslations('home');
   const locale = useLocale();
+  const hourCycle = useHourCycle();
 
   const startTarget = shift
     ? shiftDate(workDate, shift.start_time).toISOString()
@@ -59,12 +61,12 @@ export function ShiftCountdown({
             <span className="text-xs font-semibold text-muted">
               {formatTime(
                 shiftDate(workDate, shift.start_time).toISOString(),
-                locale
+                locale, undefined, hourCycle
               )}{' '}
               –{' '}
               {formatTime(
                 shiftDate(workDate, shift.end_time).toISOString(),
-                locale
+                locale, undefined, hourCycle
               )}
             </span>
             <span className="text-xs font-bold text-muted">

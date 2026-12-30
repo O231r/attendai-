@@ -30,6 +30,7 @@ import { MapPicker } from '@/components/setup/MapPicker';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { LaborLawCard } from '@/components/settings/LaborLawCard';
+import { TimeFormatToggle } from '@/components/shared/TimeFormatToggle';
 import { addBranch, updateBranch, updateCompany } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import {
@@ -45,6 +46,7 @@ import {
 import { downloadJson, safeFilename } from '@/lib/export/download';
 import { getMyPosition } from '@/lib/geolocation';
 import { formatDate, formatNumber, formatTime, todayInZone } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type { Branch, Company } from '@/lib/supabase/types';
 
 function formatBytes(bytes: number, locale: string): string {
@@ -70,6 +72,7 @@ export function SettingsView({
   const tc = useTranslations('common');
   const te = useTranslations('errors');
   const locale = useLocale();
+  const hourCycle = useHourCycle();
   const router = useRouter();
   const { demo, refreshDemo } = useDemo();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -441,6 +444,9 @@ export function SettingsView({
             </div>
           </>
         )}
+        <div className="mt-4 border-t border-rule pt-4">
+          <TimeFormatToggle />
+        </div>
       </Card>
 
       <NotificationSettingsCard
@@ -475,7 +481,7 @@ export function SettingsView({
                   {lastSaved
                     ? `${formatDate(lastSaved, locale)} · ${formatTime(
                         lastSaved,
-                        locale
+                        locale, undefined, hourCycle
                       )}`
                     : t('neverSaved')}
                   {' · '}

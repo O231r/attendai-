@@ -14,6 +14,7 @@ import {
   formatMinutes,
   formatTime,
 } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type { AttendanceLog } from '@/lib/supabase/types';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'info' | 'default'> = {
@@ -32,6 +33,7 @@ export function AttendanceHistoryView({
   locale: string;
 }) {
   const t = useTranslations('attendance');
+  const hourCycle = useHourCycle();
 
   if (logs.length === 0) {
     return (
@@ -63,9 +65,9 @@ export function AttendanceHistoryView({
                 </p>
                 <p className="text-13 font-semibold text-muted">
                   {t('checkIn')}:{' '}
-                  {formatTime(log.check_in_at, locale)}{' '}
+                  {formatTime(log.check_in_at, locale, undefined, hourCycle)}{' '}
                   · {t('checkOut')}:{' '}
-                  {formatTime(log.check_out_at, locale)}
+                  {formatTime(log.check_out_at, locale, undefined, hourCycle)}
                 </p>
               </div>
               <div className="flex items-center gap-2">

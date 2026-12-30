@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { PayslipDialog } from '@/components/payroll/PayslipDialog';
+import { TimeFormatToggle } from '@/components/shared/TimeFormatToggle';
 import { useDemo } from '@/lib/demo/context';
 import { demoSetWhatsappOptOut } from '@/lib/demo/store';
 import { setWhatsappOptOut } from '@/app/actions/notifications';
@@ -212,6 +213,10 @@ export function ProfileView({
             <p className="mt-2 text-13 text-muted">
               {optOut ? t('whatsappOff') : t('whatsappOn')}
             </p>
+          </Card>
+
+          <Card className="p-5">
+            <TimeFormatToggle />
           </Card>
         </div>
       </div>

@@ -51,7 +51,13 @@ export function minutesBetween(a: string | Date, b: string | Date): number {
 export function formatTime(
   iso: string | null | undefined,
   locale: string,
-  timezone?: string
+  timezone?: string,
+  /**
+   * Explicit 12h/24h choice from the viewer's device preference
+   * (see lib/timeFormat). Omitted = the locale's own default,
+   * which is the behavior the app had before the toggle existed.
+   */
+  hourCycle?: 'h12' | 'h23'
 ): string {
   if (!iso) return '—';
   try {
@@ -59,6 +65,7 @@ export function formatTime(
       hour: '2-digit',
       minute: '2-digit',
       timeZone: timezone,
+      ...(hourCycle ? { hourCycle } : {}),
     }).format(new Date(iso));
   } catch {
     return '—';

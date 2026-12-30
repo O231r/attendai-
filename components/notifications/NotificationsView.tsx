@@ -46,6 +46,7 @@ import {
 } from '@/app/actions/notifications';
 import { NOTIFICATION_KINDS } from '@/lib/notifications/settings';
 import { formatDate, formatNumber, formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type { NotificationRow } from '@/lib/supabase/types';
 
 const KIND_ICON: Record<string, typeof Bell> = {
@@ -70,6 +71,7 @@ export function NotificationsView({
 }) {
   const t = useTranslations('notifications');
   const locale = useLocale();
+  const hourCycle = useHourCycle();
   const router = useRouter();
   const { isDemo, refreshDemo } = useDemo();
   const [query, setQuery] = useState('');
@@ -258,7 +260,7 @@ export function NotificationsView({
                     <p className="mt-1 text-13 text-muted">
                       {managerView && `${recipient} · `}
                       {formatDate(notification.created_at, locale)}{' '}
-                      {formatTime(notification.created_at, locale)}
+                      {formatTime(notification.created_at, locale, undefined, hourCycle)}
                     </p>
                     {notification.delivery_error && (
                       <p className="mt-1 text-13 text-note-ink">

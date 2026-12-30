@@ -24,6 +24,7 @@ import {
 import { useRouter } from '@/lib/navigation';
 import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { formatTime } from '@/lib/dates';
+import { useHourCycle } from '@/lib/timeFormat';
 import type { AttendanceLog, Employee } from '@/lib/supabase/types';
 
 type StatusFilter =
@@ -47,6 +48,7 @@ export function AttendanceAdminView({
 }) {
   const t = useTranslations('attendance');
   const tc = useTranslations('common');
+  const hourCycle = useHourCycle();
 
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -191,8 +193,8 @@ export function AttendanceAdminView({
                     {employee?.full_name ?? '—'}
                   </p>
                   <p className="text-13 font-semibold text-muted">
-                    {t('checkIn')}: {formatTime(log.check_in_at, locale)} ·{' '}
-                    {t('checkOut')}: {formatTime(log.check_out_at, locale)}
+                    {t('checkIn')}: {formatTime(log.check_in_at, locale, undefined, hourCycle)} ·{' '}
+                    {t('checkOut')}: {formatTime(log.check_out_at, locale, undefined, hourCycle)}
                     {log.method ? ` · ${t(log.method)}` : ''}
                   </p>
                 </div>
