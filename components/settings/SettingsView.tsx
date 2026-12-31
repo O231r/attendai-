@@ -31,6 +31,8 @@ import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { LaborLawCard } from '@/components/settings/LaborLawCard';
 import { TimeFormatToggle } from '@/components/shared/TimeFormatToggle';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { FormField } from '@/components/shared/FormField';
 import { addBranch, updateBranch, updateCompany } from '@/app/actions/setup';
 import { useDemo } from '@/lib/demo/context';
 import {
@@ -104,6 +106,8 @@ export function SettingsView({
   const [gpsThreshold, setGpsThreshold] = useState(() => thresholdValue());
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
 
   const lastSaved = demo ? getDemoSavedAt() : null;
   const bytes = demo ? getDemoStorageBytes() : 0;
@@ -120,9 +124,10 @@ export function SettingsView({
     e.preventDefault();
     const threshold = Number(gpsThreshold);
     if (!Number.isInteger(threshold) || threshold < 10 || threshold > 2000) {
-      toast.error(te('invalid_gps_threshold'));
+      setGpsError(te('invalid_gps_threshold'));
       return;
     }
+    setGpsError(null);
     setBusy(true);
     try {
       const input = {
@@ -189,7 +194,7 @@ export function SettingsView({
   }
 
   function handleReset() {
-    if (!window.confirm(t('resetConfirm'))) return;
+    setConfirmReset(false);
     resetDemo();
     refreshDemo();
     toast.success(t('resetDone'));
@@ -324,35 +329,36 @@ export function SettingsView({
         {editingCompany ? (
           <form onSubmit={handleSaveCompany} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="companyName">{t('companyName')}</Label>
+              <FormField label={t('companyName')} htmlFor="companyName">
                 <Input
                   id="companyName"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   required
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="companyNameAr">{t('companyNameAr')}</Label>
+              </FormField>
+              <FormField label={t('companyNameAr')} htmlFor="companyNameAr">
                 <Input
                   id="companyNameAr"
                   dir="rtl"
                   value={companyNameAr}
                   onChange={(e) => setCompanyNameAr(e.target.value)}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="crNumber">{t('crNumber')}</Label>
+              </FormField>
+              <FormField label={t('crNumber')} htmlFor="crNumber">
                 <Input
                   id="crNumber"
                   dir="ltr"
                   value={crNumber}
                   onChange={(e) => setCrNumber(e.target.value)}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="gpsThreshold">{t('gpsAccuracy')}</Label>
+              </FormField>
+              <FormField
+                label={t('gpsAccuracy')}
+                htmlFor="gpsThreshold"
+                hint={t('gpsAccuracyHint')}
+                error={gpsError ?? undefined}
+              >
                 <Input
                   id="gpsThreshold"
                   type="number"
@@ -360,10 +366,12 @@ export function SettingsView({
                   min={10}
                   max={2000}
                   value={gpsThreshold}
-                  onChange={(e) => setGpsThreshold(e.target.value)}
+                  onChange={(e) => {
+                    setGpsThreshold(e.target.value);
+                    setGpsError(null);
+                  }}
                 />
-                <p className="text-13 text-muted">{t('gpsAccuracyHint')}</p>
-              </div>
+              </FormField>
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-muted">
                   {t('timezone')}
@@ -374,8 +382,8 @@ export function SettingsView({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" disabled={busy}>
-                {busy ? '…' : tc('save')}
+              <Button type="submit" loading={busy}>
+                {tc('save')}
               </Button>
               <Button
                 type="button"
@@ -449,6 +457,15 @@ export function SettingsView({
         </div>
       </Card>
 
+      <ConfirmDialog
+        open={confirmReset}
+        title={t('resetSample')}
+        description={t('resetConfirm')}
+        confirmLabel={t('resetSample')}
+        destructive
+        onConfirm={handleReset}
+        onCancel={() => setConfirmReset(false)}
+      />
       <NotificationSettingsCard
         mode={mode}
         company={company}
@@ -499,15 +516,15 @@ export function SettingsView({
                 type="button"
                 variant="secondary"
                 onClick={() => fileRef.current?.click()}
-                disabled={restoring}
+                loading={restoring}
               >
                 <Upload className="h-4 w-4" />
-                {restoring ? '…' : t('restore')}
+                {t('restore')}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                onClick={handleReset}
+                onClick={() => setConfirmReset(true)}
               >
                 <RotateCcw className="h-4 w-4" />
                 {t('resetSample')}
@@ -671,9 +688,9 @@ export function SettingsView({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" loading={busy}>
               <Plus className="h-4 w-4" />
-              {busy ? '…' : editingBranch ? t('editBranch') : t('addBranch')}
+              {editingBranch ? t('editBranch') : t('addBranch')}
             </Button>
             <Button
               type="button"

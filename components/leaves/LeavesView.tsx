@@ -253,9 +253,9 @@ export function LeavesView({
             <p className="text-13 font-medium text-muted">
               {t('daysCount', { count: days })}
             </p>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" loading={busy}>
               <Send className="h-4 w-4" />
-              {busy ? '…' : t('submit')}
+              {t('submit')}
             </Button>
           </div>
           {type === 'sick' && (

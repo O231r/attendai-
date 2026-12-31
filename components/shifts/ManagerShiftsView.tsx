@@ -35,6 +35,7 @@ import {
   FilterField,
   SearchField,
 } from '@/components/shared/FilterControls';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useDemo } from '@/lib/demo/context';
 import {
   demoAddShift,
@@ -126,6 +127,8 @@ export function ManagerShiftsView({
   const [dialogShift, setDialogShift] = useState('');
   const [dialogBranch, setDialogBranch] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shiftToDelete, setShiftToDelete] = useState<Shift | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [newShift, setNewShift] = useState({
     name: '',
@@ -317,7 +320,7 @@ export function ManagerShiftsView({
   }
 
   async function removeTemplate(shift: Shift) {
-    if (!window.confirm(t('confirmDeleteShift', { name: shift.name }))) return;
+    setDeleteBusy(true);
     try {
       if (isDemo) {
         demoDeleteShift(shift.id);
@@ -327,13 +330,30 @@ export function ManagerShiftsView({
         router.refresh();
       }
       toast.success(t('shiftDeleted'));
+      setShiftToDelete(null);
     } catch (error) {
       showError(error);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
   return (
     <div className="space-y-5">
+      <ConfirmDialog
+        open={shiftToDelete !== null}
+        title={t('deleteShift')}
+        description={t('confirmDeleteShift', {
+          name: shiftToDelete?.name ?? '',
+        })}
+        confirmLabel={t('deleteShift')}
+        destructive
+        loading={deleteBusy}
+        onConfirm={() => {
+          if (shiftToDelete) void removeTemplate(shiftToDelete);
+        }}
+        onCancel={() => setShiftToDelete(null)}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">{t('title')}</h1>
@@ -401,7 +421,7 @@ export function ManagerShiftsView({
               </div>
               <button
                 type="button"
-                onClick={() => void removeTemplate(shift)}
+                onClick={() => setShiftToDelete(shift)}
                 className="rounded-lg p-1 text-faint opacity-70 transition hover:bg-neg-bg hover:text-negative group-hover:opacity-100"
                 aria-label={t('deleteShift')}
               >

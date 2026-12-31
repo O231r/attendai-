@@ -31,6 +31,7 @@ import {
 } from '@/lib/demo/store';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { EmployeeFormDialog } from '@/components/employees/EmployeeFormDialog';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { formatDate } from '@/lib/dates';
 import type { Employee } from '@/lib/supabase/types';
 
@@ -64,6 +65,9 @@ export function EmployeeProfileDialog({
   const { refreshDemo } = useDemo();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmKind, setConfirmKind] = useState<'terminate' | 'delete' | null>(
+    null
+  );
 
   if (!employee) return null;
 
@@ -73,9 +77,6 @@ export function EmployeeProfileDialog({
   const targetName = employee.full_name ?? t('noName');
 
   async function handleTerminate() {
-    if (!window.confirm(t('confirmTerminateEmployee', { name: targetName }))) {
-      return;
-    }
     setBusy(true);
     try {
       if (mode === 'demo') {
@@ -87,6 +88,7 @@ export function EmployeeProfileDialog({
         router.refresh();
       }
       toast.success(t('terminateDone'));
+      setConfirmKind(null);
       onClose();
     } catch (err) {
       toast.error(te(((err as Error).message || 'unexpected') as never));
@@ -96,9 +98,6 @@ export function EmployeeProfileDialog({
   }
 
   async function handleDelete() {
-    if (!window.confirm(t('confirmDeleteEmployee', { name: targetName }))) {
-      return;
-    }
     setBusy(true);
     try {
       if (mode === 'demo') {
@@ -110,6 +109,7 @@ export function EmployeeProfileDialog({
         router.refresh();
       }
       toast.success(t('deleteDone'));
+      setConfirmKind(null);
       onClose();
     } catch (err) {
       toast.error(te(((err as Error).message || 'unexpected') as never));
@@ -135,7 +135,7 @@ export function EmployeeProfileDialog({
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => void handleTerminate()}
+                onClick={() => setConfirmKind('terminate')}
                 disabled={busy}
               >
                 {t('terminateEmployee')}
@@ -145,7 +145,7 @@ export function EmployeeProfileDialog({
               <Button
                 type="button"
                 variant="danger"
-                onClick={() => void handleDelete()}
+                onClick={() => setConfirmKind('delete')}
                 disabled={busy}
               >
                 {t('deleteEmployee')}
@@ -257,6 +257,30 @@ export function EmployeeProfileDialog({
           viewerRole={viewerRole}
         />
       ) : null}
+      <ConfirmDialog
+        open={confirmKind !== null}
+        title={
+          confirmKind === 'delete'
+            ? t('deleteEmployee')
+            : t('terminateEmployee')
+        }
+        description={
+          confirmKind === 'delete'
+            ? t('confirmDeleteEmployee', { name: targetName })
+            : t('confirmTerminateEmployee', { name: targetName })
+        }
+        confirmLabel={
+          confirmKind === 'delete'
+            ? t('deleteEmployee')
+            : t('terminateEmployee')
+        }
+        destructive={confirmKind === 'delete'}
+        loading={busy}
+        onConfirm={() =>
+          void (confirmKind === 'delete' ? handleDelete() : handleTerminate())
+        }
+        onCancel={() => setConfirmKind(null)}
+      />
     </>
   );
 }

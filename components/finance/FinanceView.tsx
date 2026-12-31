@@ -246,9 +246,9 @@ export function FinanceView({
               />
             </div>
           </div>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" loading={busy}>
             <Plus className="h-4 w-4" />
-            {busy ? '…' : t('addBill')}
+            {t('addBill')}
           </Button>
         </form>
       </Card>
@@ -340,8 +340,9 @@ export function FinanceView({
                       variant="secondary"
                       disabled={busyPayId === bill.id}
                       onClick={() => void handlePay(bill.id)}
+                      loading={busyPayId === bill.id}
                     >
-                      {busyPayId === bill.id ? '…' : t('pay')}
+                      {t('pay')}
                     </Button>
                   ) : null}
                 </div>

@@ -140,9 +140,9 @@ export function NotificationSettingsCard({
         </div>
 
         <div className="flex justify-end">
-          <Button type="button" onClick={() => void save()} disabled={busy}>
+          <Button type="button" onClick={() => void save()} loading={busy}>
             <Save className="h-4 w-4" />
-            {busy ? '…' : t('save')}
+            {t('save')}
           </Button>
         </div>
       </div>
