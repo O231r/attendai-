@@ -207,6 +207,7 @@
   },
   "dashboard": {
     "title": "لوحة التحكم",
+    "totalEmployees": "إجمالي الموظفين",
     "presentNow": "الحاضرون الآن",
     "late": "متأخرون",
     "absent": "غائبون",

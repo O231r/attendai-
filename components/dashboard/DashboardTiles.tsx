@@ -6,6 +6,7 @@ import { formatNumber } from '@/lib/dates';
 import type { LiveStatus } from '@/lib/realtime/useLiveAttendance';
 
 export interface DashboardTilesData {
+  total: number;
   present: number;
   late: number;
   absent: number;
@@ -18,10 +19,13 @@ const CELLS: {
   labelKey: string;
   /** Counting something that went wrong, so a non-zero prints in red. */
   alarm?: boolean;
+  /** The board's one answer figure, set larger than its siblings. */
+  lead?: boolean;
 }[] = [
-  { key: 'present', labelKey: 'presentNow' },
-  { key: 'late', labelKey: 'late', alarm: true },
+  { key: 'total', labelKey: 'totalEmployees' },
+  { key: 'present', labelKey: 'presentNow', lead: true },
   { key: 'absent', labelKey: 'absent', alarm: true },
+  { key: 'late', labelKey: 'late', alarm: true },
   { key: 'onBreak', labelKey: 'onBreak' },
   { key: 'onLeave', labelKey: 'onLeave' },
 ];
@@ -29,8 +33,8 @@ const CELLS: {
 /**
  * Headcount strip (FR-6.1).
  *
- * One panel divided by hairlines rather than five cards: the five
- * numbers are one reading of the same moment, and five gradient tiles
+ * One panel divided by hairlines rather than separate cards: the six
+ * numbers are one reading of the same moment, and gradient tiles
  * made a manager rank them by colour instead of by value.
  *
  * The numbers come from one authoritative read; the socket only says
@@ -51,26 +55,18 @@ export function DashboardTiles({
 
   return (
     <div>
-      <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3 xl:grid-cols-5">
-        {CELLS.map(({ key, labelKey, alarm }, i) => {
+      <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-3 xl:grid-cols-6">
+        {CELLS.map(({ key, labelKey, alarm, lead }) => {
           const value = data[key];
-          // Five cells never fill a 2- or 3-column row, and the gap
-          // would show the hairline ground through it.
-          const last = i === CELLS.length - 1;
           return (
-            <div
-              key={key}
-              className={cn(
-                'bg-surface px-4 py-3.5',
-                last && 'col-span-2 sm:col-span-2 xl:col-span-1'
-              )}
-            >
+            <div key={key} className="bg-surface px-4 py-3.5">
               <dt className="text-xs font-semibold text-muted">
                 {t(labelKey)}
               </dt>
               <dd
                 className={cn(
-                  'mt-1 text-2xl font-bold tabular-nums',
+                  'mt-1 font-bold tabular-nums',
+                  lead ? 'text-[30px] leading-[1.15]' : 'text-2xl',
                   alarm && value > 0 ? 'text-negative' : 'text-ink'
                 )}
               >

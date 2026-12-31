@@ -7,6 +7,7 @@
  */
 import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { CalendarDays, ClipboardList, Users, Wallet } from 'lucide-react';
 import {
   createClient,
   isSupabaseConfigured,
@@ -29,7 +30,7 @@ import {
   type TrendPoint,
 } from '@/components/charts/DashboardCharts';
 import { useDemo } from '@/lib/demo/context';
-import { useRouter } from '@/lib/navigation';
+import { Link, useRouter } from '@/lib/navigation';
 import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { Avatar } from '@/components/shared/Avatar';
 import { selectDemoCompanyTodayData } from '@/lib/data/demo';
@@ -40,8 +41,11 @@ import {
   buildOvertime,
   daysBefore,
 } from '@/lib/analytics/attendance';
-import { todayInZone, weekdayAxis } from '@/lib/dates';
+import { formatNumber, todayInZone, weekdayAxis } from '@/lib/dates';
 import type { Employee, AttendanceLog } from '@/lib/supabase/types';
+
+const QUICK_ACTION_CLASS =
+  'inline-flex h-8 items-center gap-1.5 rounded-xl bg-raised px-3 text-xs font-bold text-ink transition-colors hover:bg-active';
 
 export function ManagerDashboardView({
   mode,
@@ -57,6 +61,7 @@ export function ManagerDashboardView({
   history?: { logs: AttendanceLog[]; employees: Employee[] };
 }) {
   const t = useTranslations('dashboard');
+  const tn = useTranslations('nav');
   const { demo } = useDemo();
   const router = useRouter();
 
@@ -108,6 +113,7 @@ export function ManagerDashboardView({
   const onBreak = data.openBreaks.length;
 
   const tiles: DashboardTilesData = {
+    total: activeEmployees,
     present,
     late,
     absent,
@@ -171,6 +177,30 @@ export function ManagerDashboardView({
           />
           <span className="truncate">{data.company.name}</span>
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href="/employees" className={QUICK_ACTION_CLASS}>
+          <Users className="h-4 w-4" aria-hidden />
+          {tn('employees')}
+        </Link>
+        <Link href="/leaves" className={QUICK_ACTION_CLASS}>
+          <CalendarDays className="h-4 w-4" aria-hidden />
+          {tn('leaves')}
+          {data.pendingLeaves.length > 0 ? (
+            <span className="rounded-full bg-neg-bg px-1.5 text-xs font-bold text-neg-ink">
+              {formatNumber(data.pendingLeaves.length, locale)}
+            </span>
+          ) : null}
+        </Link>
+        <Link href="/payroll" className={QUICK_ACTION_CLASS}>
+          <Wallet className="h-4 w-4" aria-hidden />
+          {tn('payroll')}
+        </Link>
+        <Link href="/attendance" className={QUICK_ACTION_CLASS}>
+          <ClipboardList className="h-4 w-4" aria-hidden />
+          {tn('attendance')}
+        </Link>
       </div>
 
       <DashboardTiles data={tiles} liveStatus={live.status} />

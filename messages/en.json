@@ -207,6 +207,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "totalEmployees": "Total employees",
     "presentNow": "Present now",
     "late": "Late",
     "absent": "Absent",
