@@ -37,7 +37,7 @@ export function LanguageSwitcher() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-muted transition-colors hover:bg-raised hover:text-ink"
+        className="flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-muted transition-colors hover:bg-raised hover:text-ink"
         aria-label="Language"
       >
         <Languages className="h-4.5 w-4.5" />

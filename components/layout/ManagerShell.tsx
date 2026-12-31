@@ -99,6 +99,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
   const { signOut } = useSession();
   const { profile: person } = useCurrentPerson();
   const [moreOpen, setMoreOpen] = useState(false);
+  const currentItem = ALL_ITEMS.find((item) => isActive(pathname, item.href));
 
   return (
     <div className="flex min-h-dvh bg-ground">
@@ -107,7 +108,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Desktop sidebar — stays put while the page scrolls. */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col self-start border-e border-line bg-surface lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col self-start border-e border-line bg-ground lg:flex">
         <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5">
           <Avatar
             src={person?.avatar_url ?? null}
@@ -139,14 +140,14 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                         href={href}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-semibold transition-colors',
+                          'flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm font-medium transition-colors',
                           active
                             ? 'bg-active text-ink'
                             : 'text-muted hover:bg-raised hover:text-ink'
                         )}
                       >
                         <Icon
-                          className="h-[18px] w-[18px] shrink-0"
+                          className="h-4 w-4 shrink-0"
                           strokeWidth={active ? 2.3 : 1.9}
                         />
                         <span className="truncate">{t(key)}</span>
@@ -189,17 +190,24 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 border-b border-line bg-surface lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
-            <Link href="/dashboard" className="flex items-center gap-2">
+            <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
               <Avatar
                 src={person?.avatar_url ?? null}
                 name={person?.full_name ?? ''}
                 id={person?.id}
                 size="sm"
                 shape="square"
-                className="h-7 w-7 bg-ink text-white"
+                className="h-7 w-7 shrink-0 bg-ink text-white"
               />
-              <span className="text-base font-bold tracking-tight text-ink">
-                {t('app.name')}
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-base font-bold tracking-tight text-ink">
+                  {t('app.name')}
+                </span>
+                {currentItem ? (
+                  <span className="block truncate text-xs text-muted">
+                    {t(currentItem.key)}
+                  </span>
+                ) : null}
               </span>
             </Link>
             <div className="flex items-center gap-1">
@@ -207,7 +215,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               <LanguageSwitcher />
               <button
                 onClick={() => void signOut()}
-                className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-ink"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
                 aria-label={t('nav.logout')}
                 title={t('nav.logout')}
               >
@@ -246,7 +254,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                     className="h-[22px] w-[22px]"
                     strokeWidth={active ? 2.3 : 1.9}
                   />
-                  {t(key)}
+                  <span className="max-w-full truncate">{t(key)}</span>
                 </Link>
               );
             })}
@@ -258,7 +266,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
               className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold text-faint transition-colors hover:text-ink"
             >
               <MoreHorizontal className="h-[22px] w-[22px]" strokeWidth={1.9} />
-              {t('nav.more')}
+              <span className="max-w-full truncate">{t('nav.more')}</span>
             </button>
           </div>
         </nav>
@@ -310,13 +318,13 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
                   onClick={onClose}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm font-semibold transition-colors',
+                    'flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm font-medium transition-colors',
                     active
                       ? 'bg-active text-ink'
                       : 'text-muted hover:bg-raised hover:text-ink'
                   )}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.9} />
                   <span className="truncate">{t(key)}</span>
                 </Link>
               </li>

@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { Link, usePathname } from '@/lib/navigation';
 import { useDemo } from '@/lib/demo/context';
+import { useTranslations } from 'next-intl';
 
 export function NotificationBell({
   managerView = false,
@@ -18,6 +19,7 @@ export function NotificationBell({
 }) {
   const { demo, isDemo, mounted } = useDemo();
   const pathname = usePathname();
+  const t = useTranslations('notifications');
   const [liveCount, setLiveCount] = useState(0);
 
   useEffect(() => {
@@ -65,10 +67,8 @@ export function NotificationBell({
   return (
     <Link
       href={href as never}
-      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink ${className}`}
-      aria-label={
-        count > 0 ? `Notifications, ${count} unread` : 'Notifications'
-      }
+      className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink ${className}`}
+      aria-label={count > 0 ? t('bellUnread', { count }) : t('title')}
     >
       <Bell className="h-5 w-5" />
       {count > 0 && (

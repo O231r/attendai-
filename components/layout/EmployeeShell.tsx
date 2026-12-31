@@ -40,6 +40,9 @@ export function EmployeeShell({
   const pathname = usePathname();
   const { signOut } = useSession();
   const { profile: person } = useCurrentPerson();
+  const currentItem = NAV.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-ground">
@@ -48,17 +51,24 @@ export function EmployeeShell({
       </a>
       <header className="sticky top-0 z-40 border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href="/home" className="flex items-center gap-2">
+          <Link href="/home" className="flex min-w-0 items-center gap-2">
             <Avatar
               src={person?.avatar_url ?? null}
               name={person?.full_name ?? ''}
               id={person?.id}
               size="sm"
               shape="square"
-              className="h-7 w-7 bg-ink text-white"
+              className="h-7 w-7 shrink-0 bg-ink text-white"
             />
-            <span className="text-base font-bold tracking-tight text-ink">
-              {t('app.name')}
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-base font-bold tracking-tight text-ink">
+                {t('app.name')}
+              </span>
+              {currentItem ? (
+                <span className="block truncate text-xs text-muted">
+                  {t(currentItem.key)}
+                </span>
+              ) : null}
             </span>
           </Link>
           <div className="flex items-center gap-1">
@@ -66,7 +76,7 @@ export function EmployeeShell({
             <LanguageSwitcher />
             <button
               onClick={() => void signOut()}
-              className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-ink"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
               aria-label={t('nav.logout')}
               title={t('nav.logout')}
             >
@@ -105,7 +115,7 @@ export function EmployeeShell({
                   className="h-[22px] w-[22px]"
                   strokeWidth={active ? 2.3 : 1.9}
                 />
-                {t(key)}
+                <span className="max-w-full truncate">{t(key)}</span>
               </Link>
             );
           })}
