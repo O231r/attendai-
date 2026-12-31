@@ -311,7 +311,7 @@ export function SettingsView({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-brand-500" />
+            <Building2 className="h-4 w-4 text-muted" />
             {t('companyProfile')}
           </CardTitle>
         </CardHeader>
@@ -478,7 +478,7 @@ export function SettingsView({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-brand-500" />
+              <Database className="h-4 w-4 text-muted" />
               {t('localData')}
             </CardTitle>
           </CardHeader>
@@ -546,7 +546,7 @@ export function SettingsView({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-brand-500" />
+            <MapPin className="h-4 w-4 text-muted" />
             {t('branchCount', { count: branches.length })}
           </CardTitle>
         </CardHeader>
@@ -599,7 +599,7 @@ export function SettingsView({
                 setAddingBranch(true);
               }}
             >
-              <Plus className="h-4 w-4 text-brand-500" />
+              <Plus className="h-4 w-4" />
               {t('addBranch')}
             </Button>
           </div>
@@ -610,9 +610,9 @@ export function SettingsView({
         >
           <p className="flex items-center gap-2 text-sm font-bold text-ink">
             {editingBranch ? (
-              <Pencil className="h-4 w-4 text-brand-500" />
+              <Pencil className="h-4 w-4 text-muted" />
             ) : (
-              <Plus className="h-4 w-4 text-brand-500" />
+              <Plus className="h-4 w-4 text-muted" />
             )}
             {editingBranch ? t('editBranch') : t('addBranch')}
           </p>
@@ -640,10 +640,10 @@ export function SettingsView({
               type="button"
               variant="secondary"
               onClick={() => void handleUseMyLocation()}
-              disabled={locating}
+              loading={locating}
             >
               <LocateFixed className="h-4 w-4" />
-              {locating ? t('locating') : ts('useMyLocation')}
+              {ts('useMyLocation')}
             </Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">

@@ -292,9 +292,9 @@ export function ReportsView({
             type="button"
             onClick={() => pickKind(k)}
             aria-pressed={kind === k}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
               kind === k
-                ? 'bg-brand-600 text-white shadow-sm'
+                ? 'bg-primary text-white'
                 : 'bg-raised text-muted hover:bg-line'
             }`}
           >
@@ -386,7 +386,7 @@ export function ReportsView({
         </div>
       </FilterBar>
 
-      <div id="report-print">
+      <Card id="report-print" className="p-0 print:border-0 print:shadow-none">
         <div className="mb-3 hidden print:block">
           <h2 className="text-lg font-bold">{t(`kinds.${kind}`)}</h2>
           <p className="text-13 text-muted">
@@ -410,8 +410,8 @@ export function ReportsView({
             }
           />
         ) : (
-          <Card className="overflow-hidden p-0">
-            <div className="overflow-x-auto">
+          <div className="overflow-x-auto">
+            <div>
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-raised text-xs font-semibold text-muted">
                   <tr>
@@ -445,12 +445,13 @@ export function ReportsView({
                             type="button"
                             onClick={() => toggleSort(index)}
                             title={tc('sortHint')}
+                            aria-label={`${t(`columns.${column.key}`)} — ${tc('sortHint')}`}
                             className="inline-flex items-center gap-1 hover:text-ink"
                           >
                             {t(`columns.${column.key}`)}
                             <SortIcon
                               className={`h-3 w-3 print:hidden ${
-                                active ? 'text-brand-600' : 'text-faint'
+                                active ? 'text-ink' : 'text-faint'
                               }`}
                             />
                           </button>
@@ -485,9 +486,9 @@ export function ReportsView({
                 </tbody>
               </table>
             </div>
-          </Card>
+          </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
