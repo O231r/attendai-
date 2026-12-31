@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 export function FormField({
   label,
   htmlFor,
+  required,
   hint,
   error,
   className,
@@ -18,6 +19,7 @@ export function FormField({
 }: {
   label: string;
   htmlFor?: string;
+  required?: boolean;
   hint?: string;
   error?: string;
   className?: string;
@@ -25,7 +27,14 @@ export function FormField({
 }) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>
+        {label}
+        {required ? (
+          <span aria-hidden className="ms-1 text-negative">
+            *
+          </span>
+        ) : null}
+      </Label>
       {children}
       {error ? (
         <p className="text-13 text-negative" role="alert">

@@ -19,6 +19,8 @@ import { toast } from 'sonner';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { FormField } from '@/components/shared/FormField';
 import { useDemo } from '@/lib/demo/context';
 import { demoAddEmployee, demoUpdateEmployee } from '@/lib/demo/store';
 import type { Employee } from '@/lib/supabase/types';
@@ -67,9 +69,22 @@ export function EmployeeFormDialog({
     );
   const [form, setForm] = useState(() => blank(employee));
   const [busy, setBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [salaryErrorField, setSalaryErrorField] = useState<string | null>(
+    null
+  );
 
   function set<K extends keyof Form>(key: K, value: Form[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+    if (key === 'password') setPasswordError(null);
+    if (
+      key === 'base_salary' ||
+      key === 'housing_allowance' ||
+      key === 'transport_allowance' ||
+      key === 'other_allowance'
+    ) {
+      setSalaryErrorField(null);
+    }
   }
 
   // Re-seed the form whenever the dialog opens on a different
@@ -112,13 +127,13 @@ export function EmployeeFormDialog({
 
     const needsPassword = mode === 'live' && !employee;
     if (needsPassword && form.password.length < 8) {
-      toast.error(te('password_short'));
+      setPasswordError(te('password_short'));
       return;
     }
     // Editing: the field is optional — blank keeps the current
     // password, a filled value must meet the same minimum.
     if (employee && form.password && form.password.length < 8) {
-      toast.error(te('password_short'));
+      setPasswordError(te('password_short'));
       return;
     }
 
@@ -128,8 +143,15 @@ export function EmployeeFormDialog({
       form.transport_allowance,
       form.other_allowance,
     ].map(parseAmount);
-    if (canSeeSalary && amounts.some((a) => a === 'invalid')) {
-      toast.error(te('invalid_salary'));
+    const salaryFieldNames = [
+      'base_salary',
+      'housing_allowance',
+      'transport_allowance',
+      'other_allowance',
+    ] as const;
+    const badAmountIndex = amounts.findIndex((a) => a === 'invalid');
+    if (canSeeSalary && badAmountIndex >= 0) {
+      setSalaryErrorField(salaryFieldNames[badAmountIndex]);
       return;
     }
     const [baseSalary, housingAllowance, transportAllowance, otherAllowance] =
@@ -230,8 +252,8 @@ export function EmployeeFormDialog({
           <Button type="button" variant="ghost" onClick={onClose}>
             {tf('cancel')}
           </Button>
-          <Button type="submit" form="employee-form" disabled={busy}>
-            {busy ? tf('saving') : editing ? t('save') : t('addEmployee')}
+          <Button type="submit" form="employee-form" loading={busy}>
+            {editing ? t('save') : t('addEmployee')}
           </Button>
         </>
       }
@@ -243,33 +265,42 @@ export function EmployeeFormDialog({
             picture with the new hire's. */}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('fullName')} required>
+          <FormField label={t('fullName')} required htmlFor="emp-full-name">
             <Input
+              id="emp-full-name"
               value={form.full_name}
               onChange={(e) => set('full_name', e.target.value)}
               placeholder="Sara Al-Qahtani"
             />
-          </Field>
-          <Field label={t('fullNameAr')}>
+          </FormField>
+          <FormField label={t('fullNameAr')} htmlFor="emp-full-name-ar">
             <Input
+              id="emp-full-name-ar"
               value={form.full_name_ar}
               onChange={(e) => set('full_name_ar', e.target.value)}
               dir="rtl"
               placeholder="سارة القحطاني"
             />
-          </Field>
-          <Field label={t('email')} required>
+          </FormField>
+          <FormField label={t('email')} required htmlFor="emp-email">
             <Input
+              id="emp-email"
               type="email"
               value={form.email}
               onChange={(e) => set('email', e.target.value)}
               dir="ltr"
               placeholder="sara@example.com"
             />
-          </Field>
+          </FormField>
           {mode === 'live' && !editing ? (
-            <Field label={t('password')} required>
+            <FormField
+              label={t('password')}
+              required
+              htmlFor="emp-password"
+              error={passwordError ?? undefined}
+            >
               <Input
+                id="emp-password"
                 type="text"
                 value={form.password}
                 onChange={(e) => set('password', e.target.value)}
@@ -278,11 +309,17 @@ export function EmployeeFormDialog({
                 minLength={8}
                 maxLength={72}
               />
-            </Field>
+            </FormField>
           ) : null}
           {mode === 'live' && editing ? (
-            <Field label={t('newPassword')}>
+            <FormField
+              label={t('newPassword')}
+              htmlFor="emp-password"
+              hint={t('newPasswordHint')}
+              error={passwordError ?? undefined}
+            >
               <Input
+                id="emp-password"
                 type="text"
                 value={form.password}
                 onChange={(e) => set('password', e.target.value)}
@@ -291,31 +328,31 @@ export function EmployeeFormDialog({
                 minLength={8}
                 maxLength={72}
               />
-              <p className="mt-1.5 text-xs text-muted">
-                {t('newPasswordHint')}
-              </p>
-            </Field>
+            </FormField>
           ) : null}
-          <Field label={t('phone')}>
+          <FormField label={t('phone')} htmlFor="emp-phone">
             <Input
+              id="emp-phone"
               value={form.phone}
               onChange={(e) => set('phone', e.target.value)}
               dir="ltr"
               placeholder="+9665xxxxxxxx"
             />
-          </Field>
-          <Field label={t('department')}>
+          </FormField>
+          <FormField label={t('department')} htmlFor="emp-department">
             <Input
+              id="emp-department"
               value={form.department}
               onChange={(e) => set('department', e.target.value)}
             />
-          </Field>
-          <Field label={t('position')}>
+          </FormField>
+          <FormField label={t('position')} htmlFor="emp-position">
             <Input
+              id="emp-position"
               value={form.position}
               onChange={(e) => set('position', e.target.value)}
             />
-          </Field>
+          </FormField>
         </div>
 
         <fieldset className="rounded-2xl border border-brand-100 bg-brand-50/50 p-4">
@@ -323,34 +360,34 @@ export function EmployeeFormDialog({
             {t('access')}
           </legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('role')}>
-              <select
+            <FormField label={t('role')} htmlFor="emp-role">
+              <Select
+                id="emp-role"
                 value={form.role}
                 onChange={(e) => set('role', e.target.value as Role)}
-                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
               >
                 {roles.map((r) => (
                   <option key={r} value={r}>
                     {t(`roles.${r}`)}
                   </option>
                 ))}
-              </select>
-            </Field>
-            <Field label={t('status')}>
-              <select
+              </Select>
+            </FormField>
+            <FormField label={t('status')} htmlFor="emp-status">
+              <Select
+                id="emp-status"
                 value={form.status}
                 onChange={(e) =>
                   set('status', e.target.value as Form['status'])
                 }
-                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-brand-500 focus:outline-none"
               >
                 {(['active', 'inactive', 'terminated'] as const).map((s) => (
                   <option key={s} value={s}>
                     {t(s)}
                   </option>
                 ))}
-              </select>
-            </Field>
+              </Select>
+            </FormField>
           </div>
           <p className="mt-3 text-13 leading-relaxed text-muted">
             {t(`roles.${form.role}Desc`)}
@@ -363,8 +400,17 @@ export function EmployeeFormDialog({
               {t('salary')}
             </legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('baseSalary')}>
+              <FormField
+                label={t('baseSalary')}
+                htmlFor="emp-base-salary"
+                error={
+                  salaryErrorField === 'base_salary'
+                    ? te('invalid_salary')
+                    : undefined
+                }
+              >
                 <Input
+                  id="emp-base-salary"
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -373,9 +419,18 @@ export function EmployeeFormDialog({
                   value={form.base_salary}
                   onChange={(e) => set('base_salary', e.target.value)}
                 />
-              </Field>
-              <Field label={t('housingAllowance')}>
+              </FormField>
+              <FormField
+                label={t('housingAllowance')}
+                htmlFor="emp-housing-allowance"
+                error={
+                  salaryErrorField === 'housing_allowance'
+                    ? te('invalid_salary')
+                    : undefined
+                }
+              >
                 <Input
+                  id="emp-housing-allowance"
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -384,9 +439,18 @@ export function EmployeeFormDialog({
                   value={form.housing_allowance}
                   onChange={(e) => set('housing_allowance', e.target.value)}
                 />
-              </Field>
-              <Field label={t('transportAllowance')}>
+              </FormField>
+              <FormField
+                label={t('transportAllowance')}
+                htmlFor="emp-transport-allowance"
+                error={
+                  salaryErrorField === 'transport_allowance'
+                    ? te('invalid_salary')
+                    : undefined
+                }
+              >
                 <Input
+                  id="emp-transport-allowance"
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -395,9 +459,18 @@ export function EmployeeFormDialog({
                   value={form.transport_allowance}
                   onChange={(e) => set('transport_allowance', e.target.value)}
                 />
-              </Field>
-              <Field label={t('otherAllowance')}>
+              </FormField>
+              <FormField
+                label={t('otherAllowance')}
+                htmlFor="emp-other-allowance"
+                error={
+                  salaryErrorField === 'other_allowance'
+                    ? te('invalid_salary')
+                    : undefined
+                }
+              >
                 <Input
+                  id="emp-other-allowance"
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -406,7 +479,7 @@ export function EmployeeFormDialog({
                   value={form.other_allowance}
                   onChange={(e) => set('other_allowance', e.target.value)}
                 />
-              </Field>
+              </FormField>
             </div>
           </fieldset>
         ) : null}
@@ -415,33 +488,6 @@ export function EmployeeFormDialog({
   );
 }
 
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  // The <label> WRAPS the control rather than pointing at it with
-  // htmlFor: the control is created by the caller, so there is no
-  // id to reference, and a label with no associated control is
-  // announced as nothing at all by a screen reader.
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-ink">
-        {label}
-        {required ? (
-          <span aria-hidden className="ms-1 text-negative">
-            *
-          </span>
-        ) : null}
-      </span>
-      {children}
-    </label>
-  );
-}
 
 interface Form {
   full_name: string;

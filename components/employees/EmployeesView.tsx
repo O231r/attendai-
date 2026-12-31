@@ -169,9 +169,9 @@ export function EmployeesView({
                   key={s}
                   onClick={() => setStatusFilter(s)}
                   aria-pressed={statusFilter === s}
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                     statusFilter === s
-                      ? 'bg-brand-600 text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-raised text-ink hover:bg-line'
                   }`}
                 >
@@ -260,12 +260,12 @@ export function EmployeesView({
                     <p className="truncate text-sm font-bold text-ink">
                       {e.full_name ?? '—'}
                     </p>
-                    <p className="truncate text-13 font-semibold text-muted">
+                    <p className="text-13 font-semibold text-muted">
                       {[e.position, e.department].filter(Boolean).join(' · ') ||
                         '—'}
                     </p>
                     <p
-                      className="truncate text-13 font-semibold text-muted"
+                      className="break-all text-13 font-semibold text-muted"
                       dir="ltr"
                     >
                       {e.email ?? ''}
@@ -292,7 +292,7 @@ export function EmployeesView({
                     onClick={() => setOpenId(e.id)}
                     aria-label={t('viewProfile')}
                     title={t('viewProfile')}
-                    className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-ink"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
