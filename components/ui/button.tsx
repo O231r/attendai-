@@ -11,7 +11,7 @@ const buttonVariants = cva(
         primary: 'btn-primary',
         secondary: 'bg-raised text-ink hover:bg-active',
         ghost: 'text-muted hover:bg-raised hover:text-ink',
-        danger: 'bg-negative text-white hover:bg-neg-ink',
+        danger: 'bg-negative text-on-primary hover:bg-neg-ink',
         outline: 'border border-control bg-transparent text-ink hover:bg-raised',
       },
       size: {

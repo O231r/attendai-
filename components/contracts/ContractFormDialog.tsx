@@ -207,7 +207,7 @@ export function ContractFormDialog({
                 aria-pressed={type === value}
                 className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-xs font-bold transition-colors ${
                   type === value
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-on-primary'
                     : 'bg-raised text-ink hover:bg-line'
                 }`}
               >

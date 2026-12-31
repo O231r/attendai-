@@ -31,6 +31,7 @@ import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { NotificationSettingsCard } from '@/components/settings/NotificationSettingsCard';
 import { LaborLawCard } from '@/components/settings/LaborLawCard';
 import { TimeFormatToggle } from '@/components/shared/TimeFormatToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { FormField } from '@/components/shared/FormField';
 import { addBranch, updateBranch, updateCompany } from '@/app/actions/setup';
@@ -454,6 +455,9 @@ export function SettingsView({
         )}
         <div className="mt-4 border-t border-rule pt-4">
           <TimeFormatToggle />
+        </div>
+        <div className="mt-4 border-t border-rule pt-4">
+          <ThemeToggle />
         </div>
       </Card>
 

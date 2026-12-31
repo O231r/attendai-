@@ -67,7 +67,7 @@ export function PayslipDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/45 p-4 print:block print:overflow-visible print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-4 print:block print:overflow-visible print:bg-white print:p-0"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

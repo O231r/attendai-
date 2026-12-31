@@ -35,6 +35,7 @@ const FIELDS: Array<{
   { key: 'payslips', label: 'payslips', hint: 'payslipsHint' },
   { key: 'late', label: 'late', hint: 'lateHint' },
   { key: 'breaks', label: 'breaks', hint: 'breaksHint' },
+  { key: 'absence', label: 'absence', hint: 'absenceHint' },
 ];
 
 export function NotificationSettingsCard({

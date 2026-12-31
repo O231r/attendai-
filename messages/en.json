@@ -207,6 +207,8 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "absenceAlertTitle": "Absence alert today",
+    "absenceAlertBody": "No check-in today and no leave on record:",
     "totalEmployees": "Total employees",
     "presentNow": "Present now",
     "late": "Late",
@@ -633,6 +635,10 @@
   },
   "settings": {
     "title": "Settings",
+    "theme": "Appearance",
+    "themeAuto": "Automatic",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "companyProfile": "Company profile",
     "companyName": "Company name",
     "companyNameAr": "Name in Arabic",
@@ -799,6 +805,8 @@
   },
   "notifications": {
     "title": "Notifications",
+    "absence": "Absence alerts",
+    "absenceHint": "When an employee has no check-in and no leave",
     "bellUnread": "Notifications, {count, number, num} unread",
     "noNotifications": "No notifications yet.",
     "markRead": "Mark read",

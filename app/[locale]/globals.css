@@ -32,6 +32,7 @@
 
   /* The one filled button is near-black; the one hue belongs to data. */
   --color-primary: #1d1f20;
+  --color-on-primary: #ffffff;
   --color-data: #0f6e7d;
 
   /* Status. Colour says good or bad, never up or down. */
@@ -92,8 +93,62 @@
   --text-13--line-height: 1.125rem;
 }
 
+
+/* Dark theme — screen only, so print stays on the light tokens and
+   payslips/reports remain clean A4 documents. Same token names,
+   flipped values: every utility already reading a token follows
+   without a single component change. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ground: #131518;
+    --color-surface: #1b1e22;
+    --color-raised: #22262b;
+    --color-active: #2b3037;
+    --color-line: #2e333a;
+    --color-rule: #262b31;
+    --color-control: #3d434b;
+    --color-ink: #eceff1;
+    --color-muted: #a7adb3;
+    --color-faint: #9aa1a6;
+    --color-primary: #eceff1;
+    --color-on-primary: #15181b;
+    --color-data: #5fb3c2;
+    --color-positive: #4cc38a;
+    --color-negative: #ff8a8f;
+    --color-pos-bg: #123524;
+    --color-pos-ink: #9fe8bb;
+    --color-neg-bg: #3d1a1d;
+    --color-neg-ink: #ffb3b8;
+    --color-note-bg: #3a2d10;
+    --color-note-line: #6b5518;
+    --color-note-ink: #ffd479;
+    --color-brand-50: #0d232a;
+    --color-brand-100: #123039;
+    --color-brand-200: #17414e;
+    --color-brand-300: #1f5768;
+    --color-brand-400: #2e7f93;
+    --color-brand-500: #3d9db2;
+    --color-brand-600: #4fb0c3;
+    --color-brand-700: #63bccb;
+    --color-brand-800: #86cbd7;
+    --color-brand-900: #a9dbe3;
+    --color-slate-50: #131518;
+    --color-slate-100: #1b1e22;
+    --color-slate-200: #23272d;
+    --color-slate-300: #2f343b;
+    --color-slate-400: #454b53;
+    --color-slate-500: #9aa1a6;
+    --color-slate-600: #aab0b6;
+    --color-slate-700: #c6ccd1;
+    --color-slate-800: #e3e8ec;
+    --color-slate-900: #f2f5f7;
+  }
+}
+
 @layer base {
   html {
+    color-scheme: light;
     scroll-behavior: smooth;
   }
   body {
@@ -118,14 +173,14 @@
     @apply rounded-3xl border border-line bg-surface;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-muted active:bg-faint disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition-colors hover:bg-muted active:bg-faint disabled:pointer-events-none disabled:opacity-45;
   }
   .field {
     @apply w-full min-h-10 rounded-xl border border-control bg-surface px-3.5 py-2 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-data;
   }
   /* Off-screen until the keyboard reaches it. */
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white;
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-on-primary;
     inset-inline-start: 0.75rem;
   }
 }

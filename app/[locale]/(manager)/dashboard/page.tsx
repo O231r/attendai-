@@ -9,6 +9,7 @@ import {
   type CompanyTodayData as LiveCompanyTodayData,
 } from '@/lib/data/live.server';
 import { ManagerDashboardView } from '@/components/dashboard/ManagerDashboardView';
+import { ensureAbsenceAlerts } from '@/lib/notifications/absence';
 import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
@@ -61,6 +62,16 @@ export default async function DashboardPage({
         </Card>
       </div>
     );
+  }
+
+  // Automatic absence alert: notify the company's managers once
+  // per day about employees with no check-in and no leave today.
+  // Best-effort — the dashboard card shows the same list even
+  // when notifications are not configured.
+  try {
+    await ensureAbsenceAlerts(data.company.id, activeLocale);
+  } catch {
+    // Never block the dashboard on an alert.
   }
 
   return (

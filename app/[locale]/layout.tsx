@@ -41,7 +41,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f6f7f6',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f7f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#131518' },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -72,8 +75,16 @@ export default async function LocaleLayout({
       dir={dir}
       className="h-full"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
     >
       <head>
+        {/* Apply the stored (or OS) theme before first paint so dark
+            mode never flashes light. The key mirrors lib/theme.ts. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=window.localStorage.getItem('attendai.theme');var d=p==='dark'||(p!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`,
+          }}
+        />
         {/* Fonts via <link> so builds work offline (docs/DECISIONS.md) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

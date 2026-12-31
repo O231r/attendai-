@@ -171,7 +171,7 @@ export function EmployeesView({
                   aria-pressed={statusFilter === s}
                   className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                     statusFilter === s
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-on-primary'
                       : 'bg-raised text-ink hover:bg-line'
                   }`}
                 >

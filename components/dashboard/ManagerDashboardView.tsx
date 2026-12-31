@@ -7,7 +7,7 @@
  */
 import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { CalendarDays, ClipboardList, Users, Wallet } from 'lucide-react';
+import { CalendarDays, ClipboardList, UserX, Users, Wallet } from 'lucide-react';
 import {
   createClient,
   isSupabaseConfigured,
@@ -42,6 +42,7 @@ import {
   daysBefore,
 } from '@/lib/analytics/attendance';
 import { formatNumber, todayInZone, weekdayAxis } from '@/lib/dates';
+import { computeAbsentEmployees } from '@/lib/notifications/absent';
 import type { Employee, AttendanceLog } from '@/lib/supabase/types';
 
 const QUICK_ACTION_CLASS =
@@ -111,6 +112,7 @@ export function ManagerDashboardView({
       data.logs.filter((l) => l.check_in_at || l.status === 'leave').length
   );
   const onBreak = data.openBreaks.length;
+  const absentEmployees = computeAbsentEmployees(data.employees, data.logs);
 
   const tiles: DashboardTilesData = {
     total: activeEmployees,
@@ -204,6 +206,32 @@ export function ManagerDashboardView({
       </div>
 
       <DashboardTiles data={tiles} liveStatus={live.status} />
+
+      {absentEmployees.length > 0 ? (
+        <div className="flex items-start gap-3 rounded-3xl border border-negative/30 bg-neg-bg p-4">
+          <UserX
+            className="mt-0.5 h-5 w-5 shrink-0 text-negative"
+            aria-hidden
+          />
+          <div>
+            <p className="text-sm font-bold text-neg-ink">
+              {t('absenceAlertTitle')}
+            </p>
+            <p className="mt-1 text-13 font-semibold text-ink">
+              {t('absenceAlertBody')}{' '}
+              {absentEmployees
+                .map((e) => e.full_name ?? e.email ?? e.id.slice(0, 8))
+                .join(locale === 'ar' ? '، ' : ', ')}
+            </p>
+            <Link
+              href="/attendance"
+              className="mt-1 inline-block text-13 font-bold text-data underline underline-offset-2"
+            >
+              {tn('attendance')}
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <DayLane logs={data.logs} openBreaks={data.openBreaks} locale={locale} />
 

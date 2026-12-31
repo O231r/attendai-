@@ -138,7 +138,7 @@ export function HumainPanel() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-20 end-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white shadow-lg transition-colors hover:bg-muted sm:bottom-5"
+        className="fixed bottom-20 end-4 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-on-primary shadow-lg transition-colors hover:bg-muted sm:bottom-5"
         aria-label={t('open')}
         aria-expanded={open}
       >
@@ -155,7 +155,7 @@ export function HumainPanel() {
         >
           <div className="flex items-center justify-between border-b border-rule px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-on-primary">
                 <Bot className="h-4 w-4" />
               </span>
               <div>
@@ -216,7 +216,7 @@ export function HumainPanel() {
                 key={message.id}
                 className={
                   message.role === 'user'
-                    ? 'ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-3 py-2 text-sm text-white'
+                    ? 'ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-3 py-2 text-sm text-on-primary'
                     : 'me-auto max-w-[92%] whitespace-pre-line rounded-2xl rounded-es-sm bg-raised px-3 py-2 text-sm text-ink'
                 }
               >

@@ -285,7 +285,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 lg:hidden"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 lg:hidden"
       onMouseUp={(e) => {
         if (e.currentTarget === e.target) onClose();
       }}

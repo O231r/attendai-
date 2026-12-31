@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { AvatarEditor } from '@/components/profile/AvatarEditor';
 import { PayslipDialog } from '@/components/payroll/PayslipDialog';
 import { TimeFormatToggle } from '@/components/shared/TimeFormatToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useDemo } from '@/lib/demo/context';
 import { demoSetWhatsappOptOut } from '@/lib/demo/store';
 import { setWhatsappOptOut } from '@/app/actions/notifications';
@@ -217,6 +218,10 @@ export function ProfileView({
 
           <Card className="p-5">
             <TimeFormatToggle />
+          </Card>
+
+          <Card className="p-5">
+            <ThemeToggle />
           </Card>
         </div>
       </div>

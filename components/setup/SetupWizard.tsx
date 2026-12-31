@@ -171,7 +171,7 @@ export function SetupWizard({ company }: { company: Company }) {
                 i < step
                   ? 'bg-positive text-white'
                   : i === step
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-on-primary'
                     : 'bg-raised text-muted'
               )}
             >

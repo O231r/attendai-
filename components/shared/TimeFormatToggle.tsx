@@ -51,7 +51,7 @@ export function TimeFormatToggle() {
               className={cn(
                 'inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-13 font-bold transition-colors',
                 active
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-primary'
                   : 'border border-rule text-muted hover:text-ink'
               )}
             >

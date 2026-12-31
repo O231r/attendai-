@@ -294,7 +294,7 @@ export function ReportsView({
             aria-pressed={kind === k}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
               kind === k
-                ? 'bg-primary text-white'
+                ? 'bg-primary text-on-primary'
                 : 'bg-raised text-muted hover:bg-line'
             }`}
           >

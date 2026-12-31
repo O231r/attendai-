@@ -207,6 +207,8 @@
   },
   "dashboard": {
     "title": "لوحة التحكم",
+    "absenceAlertTitle": "تنبيه غياب اليوم",
+    "absenceAlertBody": "لم يحضر اليوم (لا تسجيل دخول ولا إجازة):",
     "totalEmployees": "إجمالي الموظفين",
     "presentNow": "الحاضرون الآن",
     "late": "متأخرون",
@@ -633,6 +635,10 @@
   },
   "settings": {
     "title": "الإعدادات",
+    "theme": "المظهر",
+    "themeAuto": "تلقائي",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
     "companyProfile": "ملف الشركة",
     "companyName": "اسم الشركة",
     "companyNameAr": "الاسم بالعربية",
@@ -799,6 +805,8 @@
   },
   "notifications": {
     "title": "الإشعارات",
+    "absence": "تنبيه الغياب",
+    "absenceHint": "عند غياب موظف دون تسجيل دخول أو إجازة",
     "bellUnread": "الإشعارات، {count, number, num} غير مقروءة",
     "noNotifications": "لا توجد إشعارات بعد.",
     "markRead": "تعليم كمقروء",

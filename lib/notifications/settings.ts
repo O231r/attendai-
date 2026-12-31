@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   'payslip_ready',
   'late_arrival',
   'break_over',
+  'absence_alert',
   'system',
 ] as const;
 
@@ -28,6 +29,7 @@ export interface NotificationSettings {
   payslips: boolean;
   late: boolean;
   breaks: boolean;
+  absence: boolean;
 }
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
@@ -38,6 +40,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   payslips: true,
   late: true,
   breaks: true,
+  absence: true,
 };
 
 const SETTING_BY_KIND: Record<Exclude<NotificationKind, 'system'>, keyof NotificationSettings> = {
@@ -48,6 +51,7 @@ const SETTING_BY_KIND: Record<Exclude<NotificationKind, 'system'>, keyof Notific
   payslip_ready: 'payslips',
   late_arrival: 'late',
   break_over: 'breaks',
+  absence_alert: 'absence',
 };
 
 function settingsObject(value: Json | null | undefined): Record<string, Json> {
