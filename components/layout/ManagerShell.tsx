@@ -140,14 +140,14 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                         href={href}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm font-medium transition-colors',
+                          'group flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm font-medium transition-colors',
                           active
                             ? 'bg-active text-ink'
                             : 'text-muted hover:bg-raised hover:text-ink'
                         )}
                       >
                         <Icon
-                          className="h-4 w-4 shrink-0"
+                          className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
                           strokeWidth={active ? 2.3 : 1.9}
                         />
                         <span className="truncate">{t(key)}</span>
@@ -285,7 +285,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 lg:hidden"
+      className="animate-[scrim-in_0.18s_ease-out] fixed inset-0 z-50 flex items-end justify-center bg-black/45 lg:hidden"
       onMouseUp={(e) => {
         if (e.currentTarget === e.target) onClose();
       }}
@@ -295,7 +295,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label={t('nav.more')}
-        className="w-full rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl"
+        className="animate-[dialog-in_0.2s_ease-out] w-full rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl"
       >
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="text-sm font-bold text-ink">{t('nav.more')}</p>

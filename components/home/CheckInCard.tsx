@@ -27,6 +27,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { AnimatedCheck } from '@/components/shared/AnimatedCheck';
 import { haversineMeters } from './haversine';
 import { formatCountdown } from './useCountdown';
 import { formatTime } from '@/lib/dates';
@@ -316,18 +317,21 @@ export function CheckInCard({
         </div>
 
         {checkedIn ? (
-          <div className="mb-4 rounded-2xl bg-pos-bg p-4">
-            <p className="text-13 font-bold text-pos-ink">
-              {t('checkedInAt', {
-                time: formatTime(log?.check_in_at ?? null, locale, undefined, hourCycle),
-              })}
-            </p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-pos-ink">
-              {formatCountdown(elapsedMs, locale)}
-            </p>
-            <p className="text-13 font-semibold text-pos-ink">
-              {t('elapsed')}
-            </p>
+          <div className="mb-4 flex items-center gap-4 rounded-2xl bg-pos-bg p-4">
+            <AnimatedCheck className="h-12 w-12 shrink-0 text-positive" />
+            <div>
+              <p className="text-13 font-bold text-pos-ink">
+                {t('checkedInAt', {
+                  time: formatTime(log?.check_in_at ?? null, locale, undefined, hourCycle),
+                })}
+              </p>
+              <p className="mt-1 text-3xl font-bold tabular-nums text-pos-ink">
+                {formatCountdown(elapsedMs, locale)}
+              </p>
+              <p className="text-13 font-semibold text-pos-ink">
+                {t('elapsed')}
+              </p>
+            </div>
           </div>
         ) : null}
 

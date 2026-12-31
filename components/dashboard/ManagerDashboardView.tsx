@@ -46,7 +46,7 @@ import { computeAbsentEmployees } from '@/lib/notifications/absent';
 import type { Employee, AttendanceLog } from '@/lib/supabase/types';
 
 const QUICK_ACTION_CLASS =
-  'inline-flex h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-bold text-ink transition-colors hover:bg-active';
+  'group inline-flex h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-bold text-ink transition active:scale-[0.98] hover:bg-active';
 
 export function ManagerDashboardView({
   mode,
@@ -183,11 +183,11 @@ export function ManagerDashboardView({
 
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/employees" className={QUICK_ACTION_CLASS}>
-          <Users className="h-4 w-4" aria-hidden />
+          <Users className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden />
           {tn('employees')}
         </Link>
         <Link href="/leaves" className={QUICK_ACTION_CLASS}>
-          <CalendarDays className="h-4 w-4" aria-hidden />
+          <CalendarDays className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden />
           {tn('leaves')}
           {data.pendingLeaves.length > 0 ? (
             <span className="rounded-full bg-neg-bg px-1.5 text-xs font-bold text-neg-ink">
@@ -196,11 +196,11 @@ export function ManagerDashboardView({
           ) : null}
         </Link>
         <Link href="/payroll" className={QUICK_ACTION_CLASS}>
-          <Wallet className="h-4 w-4" aria-hidden />
+          <Wallet className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden />
           {tn('payroll')}
         </Link>
         <Link href="/attendance" className={QUICK_ACTION_CLASS}>
-          <ClipboardList className="h-4 w-4" aria-hidden />
+          <ClipboardList className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden />
           {tn('attendance')}
         </Link>
       </div>

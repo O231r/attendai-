@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { formatNumber } from '@/lib/dates';
+import { useAnimatedNumber } from '@/lib/motion';
 import type { LiveStatus } from '@/lib/realtime/useLiveAttendance';
 
 export interface DashboardTilesData {
@@ -42,6 +43,11 @@ const CELLS: {
  * that arrives over the wire is how a dashboard ends up disagreeing
  * with its own database.
  */
+function TileFigure({ value, locale }: { value: number; locale: string }) {
+  const animated = useAnimatedNumber(value);
+  return <>{formatNumber(animated, locale)}</>;
+}
+
 export function DashboardTiles({
   data,
   liveStatus,
@@ -70,7 +76,7 @@ export function DashboardTiles({
                   alarm && value > 0 ? 'text-negative' : 'text-ink'
                 )}
               >
-                {formatNumber(value, locale)}
+                <TileFigure value={value} locale={locale} />
               </dd>
             </div>
           );
@@ -83,7 +89,7 @@ export function DashboardTiles({
             className={cn(
               'h-1.5 w-1.5 rounded-full',
               liveStatus === 'live'
-                ? 'bg-positive'
+                ? 'bg-positive animate-pulse'
                 : liveStatus === 'connecting'
                   ? 'bg-note-ink'
                   : 'bg-line'

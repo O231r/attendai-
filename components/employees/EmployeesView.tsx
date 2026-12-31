@@ -169,7 +169,7 @@ export function EmployeesView({
                   key={s}
                   onClick={() => setStatusFilter(s)}
                   aria-pressed={statusFilter === s}
-                  className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-[0.98] ${
                     statusFilter === s
                       ? 'bg-primary text-on-primary'
                       : 'bg-raised text-ink hover:bg-line'

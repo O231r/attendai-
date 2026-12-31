@@ -67,7 +67,7 @@ export function PayslipDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-4 print:block print:overflow-visible print:bg-white print:p-0"
+      className="animate-[scrim-in_0.18s_ease-out] fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-4 print:block print:overflow-visible print:bg-white print:p-0"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -77,7 +77,7 @@ export function PayslipDialog({
         role="dialog"
         aria-modal="true"
         aria-label={t('payslip')}
-        className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl print:max-w-none print:rounded-none print:shadow-none"
+        className="animate-[dialog-in_0.2s_ease-out] w-full max-w-2xl rounded-2xl bg-white shadow-2xl print:max-w-none print:rounded-none print:shadow-none"
       >
         <div className="flex items-center justify-between gap-2 border-b border-rule px-5 py-3 print:hidden">
           <h2 className="text-sm font-bold text-ink">

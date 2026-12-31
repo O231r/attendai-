@@ -90,7 +90,7 @@ export function BranchQrPanel({
         <div className="w-full max-w-56">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${
                 secondsLeft <= 5 ? 'bg-negative' : 'bg-brand-500'
               }`}
               style={{ width: `${ratio * 100}%` }}

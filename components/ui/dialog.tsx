@@ -57,7 +57,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
+      className="animate-[scrim-in_0.18s_ease-out] fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
         downOnCard.current =
           cardRef.current?.contains(e.target as Node) ?? false;
@@ -79,7 +79,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl sm:rounded-3xl',
+          'animate-[dialog-in_0.2s_ease-out] flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl sm:rounded-3xl',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         )}
       >
@@ -96,9 +96,9 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
+            className="group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
           </button>
         </header>
 

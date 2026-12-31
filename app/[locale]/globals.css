@@ -185,6 +185,42 @@
   }
 }
 
+/* Micro-interaction entrances + drawn success check. The
+   reduced-motion block below collapses all of these to instant. */
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@keyframes check-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes check-mark {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.anim-check-circle {
+  stroke: currentColor;
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: check-circle 0.5s ease-out forwards;
+}
+.anim-check-mark {
+  stroke: currentColor;
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: check-mark 0.35s 0.45s ease-out forwards;
+}
+
 /* Leaflet map (used by the branch map picker) */
 .leaflet-container {
   @apply rounded-3xl border border-line font-sans;

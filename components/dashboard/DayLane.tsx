@@ -237,11 +237,18 @@ export function DayLane({
                   />
                 ) : null}
                 {lane.open ? (
-                  <span
-                    className="absolute inset-y-0 w-px bg-ink/40"
-                    style={{ insetInlineStart: `${pct(now)}%` }}
-                    aria-hidden="true"
-                  />
+                  <>
+                    <span
+                      className="absolute inset-y-0 w-px bg-ink/40"
+                      style={{ insetInlineStart: `${pct(now)}%` }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="absolute top-1/2 h-2 w-2 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-data"
+                      style={{ insetInlineStart: `${pct(now)}%` }}
+                      aria-hidden="true"
+                    />
+                  </>
                 ) : null}
               </div>
               <p

@@ -559,7 +559,7 @@ export function SettingsView({
             {branches.map((b) => (
               <li
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-raised"
               >
                 <div>
                   <p className="text-sm font-bold text-ink">
