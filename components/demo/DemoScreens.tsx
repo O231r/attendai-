@@ -137,12 +137,23 @@ export function DemoMyEmployees() {
 
 export function DemoCompanyAttendance() {
   const locale = useLocale();
-  const data = selectDemoCompanyTodayData(useDemoState());
+  const state = useDemoState();
+  const today = todayInZone();
+  const empById = new Map(state.employees.map((e) => [e.id, e]));
+  const logs = [...state.attendance]
+    .sort((a, b) => b.work_date.localeCompare(a.work_date))
+    .map((log) => ({
+      ...log,
+      employee: empById.get(log.employee_id) ?? null,
+    }));
   return (
     <AttendanceAdminView
-      logs={data.logs}
-      employees={data.employees}
+      mode="demo"
+      logs={logs}
+      employees={state.employees}
       locale={locale}
+      initialFrom={today}
+      initialTo={today}
     />
   );
 }

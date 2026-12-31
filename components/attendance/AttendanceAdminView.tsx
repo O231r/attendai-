@@ -11,6 +11,7 @@ import { ClipboardList, Download, SearchX } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/shared/EmptyState';
 import {
   FilterBar,
@@ -21,7 +22,7 @@ import {
   createClient,
   isSupabaseConfigured,
 } from '@/lib/supabase/client';
-import { useRouter } from '@/lib/navigation';
+import { usePathname, useRouter } from '@/lib/navigation';
 import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
 import { formatDate, formatTime, todayInZone } from '@/lib/dates';
 import { tableCsv } from '@/lib/export/csv';
@@ -45,10 +46,16 @@ export function AttendanceAdminView({
   logs,
   employees,
   locale,
+  mode = 'live',
+  initialFrom,
+  initialTo,
 }: {
   logs: (AttendanceLog & { employee?: Employee | null })[];
   employees: Employee[];
   locale: string;
+  mode?: 'demo' | 'live';
+  initialFrom?: string;
+  initialTo?: string;
 }) {
   const t = useTranslations('attendance');
   const tc = useTranslations('common');
@@ -58,12 +65,15 @@ export function AttendanceAdminView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [sort, setSort] = useState<SortOrder>('newest');
+  const [fromDate, setFromDate] = useState(initialFrom ?? '');
+  const [toDate, setToDate] = useState(initialTo ?? '');
 
   // Live Mode: a check-in, leave or assignment change refreshes
   // this screen by itself (the hook subscribes to the watched
   // tables and asks for a router refresh) instead of waiting
   // for a manual reload. Demo Mode never renders this view.
   const router = useRouter();
+  const pathname = usePathname();
   // Created here, never passed from the server page: a
   // SupabaseClient handed through RSC props overflows the
   // serializer stack (RangeError) on its circular references.
@@ -102,6 +112,11 @@ export function AttendanceAdminView({
       log,
       employee: log.employee ?? empById.get(log.employee_id) ?? null,
     }))
+    .filter(
+      ({ log }) =>
+        (!fromDate || log.work_date >= fromDate) &&
+        (!toDate || log.work_date <= toDate)
+    )
     .filter(({ log, employee }) => {
       const status = log.status ?? 'present';
       if (statusFilter !== 'all' && status !== statusFilter) return false;
@@ -124,6 +139,24 @@ export function AttendanceAdminView({
       );
       return sort === 'oldest' ? order : -order;
     });
+
+  function applyRange(nextFrom: string, nextTo: string) {
+    if (!nextFrom || !nextTo) return;
+    let lo = nextFrom;
+    let hi = nextTo;
+    if (lo > hi) {
+      const tmp = lo;
+      lo = hi;
+      hi = tmp;
+    }
+    setFromDate(lo);
+    setToDate(hi);
+    // Live Mode refetches the exact range server-side; Demo Mode
+    // already holds every log, so the filter above is enough.
+    if (mode === 'live') {
+      router.replace(`${pathname}?from=${lo}&to=${hi}`);
+    }
+  }
 
   function handleExport() {
     const headers = [
@@ -182,6 +215,22 @@ export function AttendanceAdminView({
       </div>
 
       <FilterBar>
+        <FilterField label={t('fromDate')}>
+          <Input
+            type="date"
+            dir="ltr"
+            value={fromDate}
+            onChange={(e) => applyRange(e.target.value, toDate)}
+          />
+        </FilterField>
+        <FilterField label={t('toDate')}>
+          <Input
+            type="date"
+            dir="ltr"
+            value={toDate}
+            onChange={(e) => applyRange(fromDate, e.target.value)}
+          />
+        </FilterField>
         <SearchField
           value={query}
           onChange={setQuery}
@@ -242,7 +291,9 @@ export function AttendanceAdminView({
                     {employee?.full_name ?? '—'}
                   </p>
                   <p className="text-13 font-semibold text-muted">
-                    {t('checkIn')}: {formatTime(log.check_in_at, locale, undefined, hourCycle)} ·{' '}
+                    {formatDate(log.work_date, locale)} ·{' '}
+                    {t('checkIn')}:{' '}
+                    {formatTime(log.check_in_at, locale, undefined, hourCycle)} ·{' '}
                     {t('checkOut')}: {formatTime(log.check_out_at, locale, undefined, hourCycle)}
                     {log.method ? ` · ${t(log.method)}` : ''}
                   </p>
@@ -255,9 +306,11 @@ export function AttendanceAdminView({
                     variant={
                       log.status === 'late'
                         ? 'warning'
-                        : log.status === 'leave'
+                        : log.status === 'leave' || log.status === 'holiday'
                           ? 'info'
-                          : 'success'
+                          : log.status === 'absent'
+                            ? 'danger'
+                            : 'success'
                     }
                   >
                     {t(log.status ?? 'present')}

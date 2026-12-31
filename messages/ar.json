@@ -297,6 +297,8 @@
   },
   "attendance": {
     "title": "الحضور",
+    "fromDate": "من تاريخ",
+    "toDate": "إلى تاريخ",
     "export": "تصدير CSV",
     "exportDone": "تم تصدير كشف الحضور بنجاح.",
     "colDate": "التاريخ",

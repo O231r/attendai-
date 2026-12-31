@@ -293,6 +293,7 @@ export async function getCompanyTodayData(
   };
 }
 
+
 function zonePlusDays(timezone: string, days: number): string {
   const d = new Date(Date.now() + days * 24 * 3600 * 1000);
   return new Intl.DateTimeFormat('en-CA', {

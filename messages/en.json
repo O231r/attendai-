@@ -297,6 +297,8 @@
   },
   "attendance": {
     "title": "Attendance",
+    "fromDate": "From date",
+    "toDate": "To date",
     "export": "Export CSV",
     "exportDone": "Attendance record exported.",
     "colDate": "Date",

@@ -2,9 +2,12 @@ import { setRequestLocale } from 'next-intl/server';
 import { getLocale } from 'next-intl/server';
 import { isDemoMode } from '@/lib/data';
 import {
-  getCompanyTodayData as getLiveCompanyTodayData,
+  getCompanyAttendanceRange,
+  getCompany,
+  getCompanyEmployees,
   getMyProfile,
 } from '@/lib/data/live.server';
+import { todayInZone } from '@/lib/dates';
 import { DemoScreen } from '@/components/demo/DemoScreen';
 import { DemoCompanyAttendance } from '@/components/demo/DemoScreens';
 import { AttendanceAdminView } from '@/components/attendance/AttendanceAdminView';
@@ -12,16 +15,20 @@ import { Card } from '@/components/ui/card';
 import { CloudOff } from 'lucide-react';
 
 /**
- * Manager attendance for today.
+ * Manager attendance. Defaults to today (company timezone);
+ * ?from=YYYY-MM-DD&to=YYYY-MM-DD widens the range.
  */
 export default async function ManagerAttendancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ from?: string; to?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const activeLocale = await getLocale();
+  const { from: fromParam, to: toParam } = await searchParams;
 
   if (await isDemoMode()) {
     return (
@@ -34,12 +41,30 @@ export default async function ManagerAttendancePage({
   try {
     const profile = await getMyProfile();
     if (!profile?.company_id) throw new Error('profile_missing');
-    const data = await getLiveCompanyTodayData(profile.company_id);
+    const company = await getCompany(profile.company_id);
+    if (!company) throw new Error('company_missing');
+    const today = todayInZone(company.timezone);
+    const isIsoDate = (v: string | undefined): v is string =>
+      !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    let from = isIsoDate(fromParam) ? fromParam : today;
+    let to = isIsoDate(toParam) ? toParam : today;
+    if (from > to) {
+      const tmp = from;
+      from = to;
+      to = tmp;
+    }
+    const [employees, logs] = await Promise.all([
+      getCompanyEmployees(profile.company_id),
+      getCompanyAttendanceRange(profile.company_id, from, to),
+    ]);
     return (
       <AttendanceAdminView
-        logs={data.logs}
-        employees={data.employees}
+        mode="live"
+        logs={logs}
+        employees={employees}
         locale={activeLocale}
+        initialFrom={from}
+        initialTo={to}
       />
     );
   } catch (e) {
