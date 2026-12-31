@@ -70,6 +70,17 @@
   --color-slate-800: #2a2e31;
   --color-slate-900: #15181b;
 
+  /* Soft elevation (amended 2026-12-28): resting cards carry a
+     whisper of shadow; floating layers and the primary action
+     carry more. Screen only — print CSS keeps documents flat. */
+  --shadow-card: 0 8px 30px rgb(15 23 42 / 0.07);
+  --shadow-lift: 0 18px 44px rgb(15 23 42 / 0.13);
+  --shadow-glow: 0 10px 28px -8px rgb(15 110 125 / 0.5);
+
+  /* Ambient ground wash tints (screen only). */
+  --ambient-a: rgb(38 121 138 / 0.12);
+  --ambient-b: rgb(38 121 138 / 0.07);
+
   /* Plus Jakarta Sans has no Arabic glyphs, so Arabic falls back to IBM Plex
      Sans Arabic per script — one stack, two faces, each with one job. */
   --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui,
@@ -143,6 +154,8 @@
     --color-slate-700: #c6ccd1;
     --color-slate-800: #e3e8ec;
     --color-slate-900: #f2f5f7;
+    --ambient-a: rgb(79 176 195 / 0.16);
+    --ambient-b: rgb(79 176 195 / 0.08);
   }
 }
 
@@ -152,7 +165,12 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply min-h-screen bg-ground text-ink antialiased;
+    @apply min-h-screen text-ink antialiased;
+    background-color: var(--color-ground);
+    background-image:
+      radial-gradient(60rem 40rem at 85% -10%, var(--ambient-a), transparent 60%),
+      radial-gradient(50rem 34rem at -10% 110%, var(--ambient-b), transparent 55%);
+    background-attachment: fixed;
   }
   /* One keyboard ring for every control, so focus never depends on
      a component remembering to draw it. */
@@ -170,10 +188,34 @@
    components/ui; keep them flat and the screens follow. */
 @layer components {
   .panel {
-    @apply rounded-3xl border border-line bg-surface;
+    @apply rounded-3xl border border-line bg-surface shadow-card;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition-colors hover:bg-muted active:bg-faint disabled:pointer-events-none disabled:opacity-45;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-sm font-bold text-on-primary shadow-glow transition-all duration-300 hover:shadow-lift hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45;
+    background-image: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700));
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.35) 50%, transparent 60%);
+    transform: translateX(-130%);
+    transition: transform 0.7s ease;
+  }
+  .btn-primary:hover::after {
+    transform: translateX(130%);
+  }
+  .glass {
+    background: color-mix(in srgb, var(--color-surface) 74%, transparent);
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  }
+  .text-gradient {
+    background-image: linear-gradient(120deg, var(--color-brand-500), var(--color-brand-700));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .field {
     @apply w-full min-h-10 rounded-xl border border-control bg-surface px-3.5 py-2 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-data;
@@ -312,6 +354,9 @@
   }
   .print-hide {
     display: none !important;
+  }
+  body {
+    background-image: none;
   }
   @page {
     size: A4 portrait;

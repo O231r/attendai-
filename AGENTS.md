@@ -63,18 +63,24 @@ Each screen answers one question, and the biggest thing on it must be the answer
   change. Right-aligned, one right edge per row.
 - **Colour.** One hue, petrol teal `--color-data`, and it goes on **data** (the main
   series, today's lane, the current period), not on chrome. Status keeps its own semantic
-  colours. The primary button is near-black, not coloured. About 3% of the pixels are
+  colours. The primary button carries the brand gradient (amended below). About 3% of the pixels are
   coloured; a screen with charts and no hue on its data reads as a kit.
-- **Ground.** Flat. `--color-ground` under everything, white cards, one tone step between
-  them. **Banned outright:** gradient grounds, gradient buttons, gradient KPI washes,
-  `backdrop-blur`, glass, glows, shadows on anything at rest, indigo and violet.
+- **Ground.** Alive (amended 2026-12-28 at the owner's direction): `--color-ground` under
+  everything with a soft ambient brand wash, glass surfaces (`backdrop-blur`) on the shell,
+  floating panels and KPI cards, brand gradients on primary actions and data, and soft
+  resting shadows. Gradients stay inside the petrol-teal family plus semantic status
+  colours; indigo and violet remain banned.
+
+> **Amendment 2026-12-28 (owner decision):** the dashboard direction evolved from flat to
+> lively — professional interactive dashboards with ambient gradient ground, glass shell
+> and panels, gradient primary actions and animated figures. Structural rules (fonts,
+> type scale, RTL logical utilities, DOM contracts, print) are unchanged.
 
 ## Structure
 
 - **Shell.** Desktop: a 240px sidebar **on the page ground**, separated by one 1px
   hairline, `sticky top-0` (it must not move when the page scrolls, which is the owner's
-  standing requirement). The active item is a neutral grey pill, never a tinted brand
-  pill, never a left accent bar. Rows on a 40px pitch, 16px outline icons, labels 14/500.
+  standing requirement). The active item is a brand-gradient pill (amended 2026-12-28), never a left accent bar. Rows on a 40px pitch, 16px outline icons, labels 14/500.
   Product mark and name at the top, the company (the scope) under it, the account row at
   the bottom.
 - **Phone.** A top bar (product, screen name, bell, language) plus a bottom bar of five
@@ -87,13 +93,11 @@ Each screen answers one question, and the biggest thing on it must be the answer
   the first column, and content that runs to the canvas's full width at desktop with no
   dead strip on either side. A block of 5 columns or fewer, or 6 rows or fewer, is about
   760px wide and pairs with the next block instead of spanning the canvas.
-- **Cards.** Border **or** shadow, never both; resting panels carry no shadow (only
-  menus, dialogs and popovers float). One radius family: card 16, control 10, chip a full
+- **Cards.** Border **and** a soft shadow together (amended 2026-12-28); menus, dialogs
+  and popovers float further. One radius family: card 16, control 10, chip a full
   pill, nested radii stepping down. Padding 20. A card stretches to its neighbour's
   height only when it has content to fill; otherwise `items-start`.
-- **KPIs.** One container split by 1px hairlines, label above value, no icon in a
-  coloured circle (none of the 23 studied screens has one), no sparkline, no tinted
-  tile. The answer figure leads at 30 and is at least 1.3 times its siblings.
+- **KPIs.** Individual glass cards, each with a gradient icon chip (amended 2026-12-28 at the owner's direction: lively dashboards over the earlier flat treatment); label above value. The answer figure leads at 30 and is at least 1.3 times its siblings.
 - **Deltas.** Optional, 12-14px, with its window in words ("vs last month"). Colour means
   good or bad, not up or down; a zero or undefined change is grey, or "+4 (new)".
 - **Tables.** Sentence-case 12px grey headers, no header band, no zebra, 1px row rules

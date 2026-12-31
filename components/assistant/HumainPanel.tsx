@@ -155,7 +155,7 @@ export function HumainPanel() {
         >
           <div className="flex items-center justify-between border-b border-rule px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-on-primary">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary">
                 <Bot className="h-4 w-4" />
               </span>
               <div>
@@ -216,7 +216,7 @@ export function HumainPanel() {
                 key={message.id}
                 className={
                   message.role === 'user'
-                    ? 'ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-3 py-2 text-sm text-on-primary'
+                    ? 'ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-gradient-to-b from-brand-500 to-brand-600 px-3 py-2 text-sm text-on-primary'
                     : 'me-auto max-w-[92%] whitespace-pre-line rounded-2xl rounded-es-sm bg-raised px-3 py-2 text-sm text-ink'
                 }
               >

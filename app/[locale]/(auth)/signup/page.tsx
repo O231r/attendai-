@@ -78,12 +78,12 @@ export default function SignupPage() {
   }
 
   return (
-    <Card className="animate-[dialog-in_0.25s_ease-out] p-7">
+    <Card className="glass animate-[dialog-in_0.25s_ease-out] p-7 shadow-lift">
       <CardHeader className="items-center pb-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary">
           <Building2 className="h-6 w-6" />
         </span>
-        <CardTitle className="text-2xl">{t('createAccount')}</CardTitle>
+        <CardTitle className="text-gradient text-2xl">{t('createAccount')}</CardTitle>
         <CardDescription>{t('createHint')}</CardDescription>
       </CardHeader>
 

@@ -207,7 +207,7 @@ export function ProfileView({
                 checked={!optOut}
                 disabled={savingOptOut}
                 onChange={(event) => void changeWhatsApp(!event.target.checked)}
-                className="mt-1 h-6 w-11 shrink-0 cursor-pointer appearance-none relative rounded-full bg-control transition-colors checked:bg-primary after:absolute after:top-0.5 after:start-0.5 after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-transform after:content-[''] checked:after:translate-x-5 rtl:checked:after:-translate-x-5"
+                className="mt-1 h-6 w-11 shrink-0 cursor-pointer appearance-none relative rounded-full bg-control transition-colors checked:bg-gradient-to-r checked:from-brand-500 checked:to-brand-600 after:absolute after:top-0.5 after:start-0.5 after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-transform after:content-[''] checked:after:translate-x-5 rtl:checked:after:-translate-x-5"
                 aria-label={t('whatsapp')}
               />
             </div>

@@ -45,11 +45,11 @@ export function EmployeeShell({
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ground">
+    <div className="flex min-h-dvh flex-col">
       <a href="#main" className="skip-link">
         {t('nav.skipToContent')}
       </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-surface">
+      <header className="sticky top-0 z-40 border-b border-line glass">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Link href="/home" className="flex min-w-0 items-center gap-2">
             <Avatar
@@ -58,7 +58,7 @@ export function EmployeeShell({
               id={person?.id}
               size="sm"
               shape="square"
-              className="h-7 w-7 shrink-0 bg-primary text-on-primary"
+              className="h-7 w-7 shrink-0 bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary"
             />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-base font-bold tracking-tight text-ink">
@@ -98,7 +98,7 @@ export function EmployeeShell({
 
       <nav
         aria-label={t('nav.menu')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line glass pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto grid max-w-3xl grid-cols-5">
           {NAV.map(({ href, key, icon: Icon }) => {

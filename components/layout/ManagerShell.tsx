@@ -102,13 +102,13 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
   const currentItem = ALL_ITEMS.find((item) => isActive(pathname, item.href));
 
   return (
-    <div className="flex min-h-dvh bg-ground">
+    <div className="flex min-h-dvh">
       <a href="#main" className="skip-link">
         {t('nav.skipToContent')}
       </a>
 
       {/* Desktop sidebar — stays put while the page scrolls. */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col self-start border-e border-line bg-ground lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col self-start border-e border-line glass lg:flex">
         <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5">
           <Avatar
             src={person?.avatar_url ?? null}
@@ -116,7 +116,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
             id={person?.id}
             size="sm"
             shape="square"
-            className="bg-primary text-on-primary"
+            className="bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary"
           />
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-ink">
@@ -142,7 +142,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                         className={cn(
                           'group flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm font-medium transition-colors',
                           active
-                            ? 'bg-active text-ink'
+                            ? 'bg-gradient-to-l from-brand-600 to-brand-500 text-on-primary shadow-md'
                             : 'text-muted hover:bg-raised hover:text-ink'
                         )}
                       >
@@ -188,7 +188,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile + main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-line bg-surface lg:hidden">
+        <header className="sticky top-0 z-40 border-b border-line glass lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
               <Avatar
@@ -197,7 +197,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                 id={person?.id}
                 size="sm"
                 shape="square"
-                className="h-7 w-7 shrink-0 bg-primary text-on-primary"
+                className="h-7 w-7 shrink-0 bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary"
               />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-base font-bold tracking-tight text-ink">
@@ -240,7 +240,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
 
         <nav
           aria-label={t('nav.menu')}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-line glass pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           <div className="mx-auto grid max-w-2xl grid-cols-5">
             {BAR_ITEMS.map(({ href, key, icon: Icon }) => {
@@ -325,7 +325,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
                   className={cn(
                     'flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm font-medium transition-colors',
                     active
-                      ? 'bg-active text-ink'
+                      ? 'bg-gradient-to-l from-brand-600 to-brand-500 text-on-primary shadow-md'
                       : 'text-muted hover:bg-raised hover:text-ink'
                   )}
                 >

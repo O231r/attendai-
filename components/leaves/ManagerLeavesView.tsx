@@ -183,7 +183,7 @@ export function ManagerLeavesView({
               onClick={() => setView('list')}
               className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'list'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary'
                   : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'list'}
@@ -196,7 +196,7 @@ export function ManagerLeavesView({
               onClick={() => setView('calendar')}
               className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'calendar'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-on-primary'
                   : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'calendar'}

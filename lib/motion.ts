@@ -3,29 +3,32 @@
 /**
  * Motion helpers (CSS-first; this file holds only the one piece
  * of choreography CSS cannot do alone: a number easing toward
- * its next value when live data changes it).
+ * its next value).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
- * Ease the displayed number toward `target` whenever it changes
- * (the dashboard refreshes over the socket; rolling figures beat
- * jumping ones). The first render shows the real value so there
- * is no hydration mismatch and no flash. Reduced-motion
+ * Count up from zero on mount, then ease toward every later
+ * value (the dashboard refreshes over the socket; rolling
+ * figures beat jumping ones). The layout effect runs before
+ * first paint, so the count-up never flashes the final value
+ * and there is no hydration mismatch. Reduced-motion
  * preferences get the plain value instantly.
  */
-export function useAnimatedNumber(target: number, duration = 650): number {
+export function useAnimatedNumber(target: number, duration = 800): number {
   const [display, setDisplay] = useState(target);
   const currentRef = useRef(target);
   const rafRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
 
-  useEffect(() => {
-    const from = currentRef.current;
+  useIsomorphicLayoutEffect(() => {
+    const from = mountedRef.current ? currentRef.current : 0;
+    mountedRef.current = true;
     if (from === target) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       currentRef.current = target;
       setDisplay(target);
       return;

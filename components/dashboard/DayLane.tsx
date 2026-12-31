@@ -220,7 +220,7 @@ export function DayLane({
                   />
                 ) : null}
                 <span
-                  className="absolute inset-y-0 rounded-sm bg-data"
+                  className="absolute inset-y-0 rounded-sm bg-gradient-to-r from-brand-500 to-brand-600 shadow-sm"
                   style={{
                     insetInlineStart: `${laneStart}%`,
                     width: `${Math.max(laneEnd - laneStart, 1)}%`,
@@ -273,7 +273,7 @@ export function DayLane({
       </ul>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-rule px-5 py-3">
-        <Legend swatch="bg-data" label={t('stillWorking')} />
+        <Legend swatch="bg-gradient-to-r from-brand-500 to-brand-600" label={t('stillWorking')} />
         <Legend swatch="bg-brand-200" hatch label={t('onBreak')} />
         <Legend swatch="bg-note-ink" label={t('late')} />
       </div>

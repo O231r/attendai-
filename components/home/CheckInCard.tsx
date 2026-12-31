@@ -297,7 +297,15 @@ export function CheckInCard({
     : null;
 
   return (
-    <Card className="p-6">
+    <Card className="relative overflow-hidden p-6">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-16 -top-16 h-48 w-48 rounded-full bg-brand-500/25 blur-3xl"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-20 -start-10 h-40 w-40 rounded-full bg-brand-700/15 blur-3xl"
+      />
       <div className="relative">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">

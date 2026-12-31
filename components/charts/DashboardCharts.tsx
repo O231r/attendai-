@@ -67,8 +67,8 @@ export function DashboardCharts({
             data={trend}
             presentLabel={t('present')}
             absentLabel={t('absent')}
-            presentColor="bg-brand-600"
-            absentColor="bg-brand-200"
+            presentColor="bg-gradient-to-t from-brand-700 to-brand-500"
+            absentColor="bg-gradient-to-t from-brand-300 to-brand-100"
           />
         )}
       </Card>
@@ -87,7 +87,7 @@ export function DashboardCharts({
             value: r.minutes,
           }))}
           unit={t('minutes')}
-          colorClass="bg-brand-600"
+          colorClass="bg-gradient-to-r from-brand-600 to-brand-400"
           emptyTitle={t('noLateness')}
         />
       </Card>
@@ -106,7 +106,7 @@ export function DashboardCharts({
             value: r.hours,
           }))}
           unit={t('hours')}
-          colorClass="bg-brand-600"
+          colorClass="bg-gradient-to-r from-brand-600 to-brand-400"
           emptyTitle={t('noOvertime')}
         />
       </Card>
