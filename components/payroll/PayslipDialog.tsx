@@ -92,7 +92,7 @@ export function PayslipDialog({
               type="button"
               onClick={onClose}
               aria-label={t('close')}
-              className="rounded-lg p-1.5 text-muted transition hover:bg-raised hover:text-ink"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>

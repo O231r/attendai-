@@ -453,10 +453,10 @@ export function PayrollView({
           >
             <option value="name">{tc('sortNameAsc')}</option>
             <option value="nameDesc">{tc('sortNameDesc')}</option>
-            <option value="netDesc">{`${t('net')} ↓`}</option>
-            <option value="netAsc">{`${t('net')} ↑`}</option>
-            <option value="baseDesc">{`${t('base')} ↓`}</option>
-            <option value="deductionsDesc">{`${t('deductions')} ↓`}</option>
+            <option value="netDesc">{`${t('net')}: ${tc('sortAmountHigh')}`}</option>
+            <option value="netAsc">{`${t('net')}: ${tc('sortAmountLow')}`}</option>
+            <option value="baseDesc">{`${t('base')}: ${tc('sortAmountHigh')}`}</option>
+            <option value="deductionsDesc">{`${t('deductions')}: ${tc('sortAmountHigh')}`}</option>
           </Select>
         </FilterField>
         {filtersActive ? (

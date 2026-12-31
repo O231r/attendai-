@@ -45,7 +45,7 @@ import { formatNumber, todayInZone, weekdayAxis } from '@/lib/dates';
 import type { Employee, AttendanceLog } from '@/lib/supabase/types';
 
 const QUICK_ACTION_CLASS =
-  'inline-flex h-8 items-center gap-1.5 rounded-xl bg-raised px-3 text-xs font-bold text-ink transition-colors hover:bg-active';
+  'inline-flex h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-bold text-ink transition-colors hover:bg-active';
 
 export function ManagerDashboardView({
   mode,

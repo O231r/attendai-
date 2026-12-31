@@ -49,9 +49,9 @@ export function TimeFormatToggle() {
               aria-pressed={active}
               onClick={() => select(option.value)}
               className={cn(
-                'rounded-full px-3 py-1.5 text-13 font-bold transition-colors',
+                'inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-13 font-bold transition-colors',
                 active
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'border border-rule text-muted hover:text-ink'
               )}
             >

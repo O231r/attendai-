@@ -13,6 +13,7 @@
  * releasing the mouse over the scrim would discard the input).
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +34,7 @@ export function Dialog({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const t = useTranslations('common');
   const cardRef = useRef<HTMLDivElement>(null);
   const downOnCard = useRef(false);
 
@@ -93,8 +95,8 @@ export function Dialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-raised hover:text-ink"
+            aria-label={t('close')}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>

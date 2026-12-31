@@ -229,7 +229,7 @@ export function NotificationsView({
                       : 'flex gap-3 px-4 py-4'
                   }
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-surface text-brand-600 ring-1 ring-line">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-surface text-muted ring-1 ring-line">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">

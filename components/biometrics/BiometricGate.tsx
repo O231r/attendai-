@@ -263,9 +263,9 @@ function TabButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+      className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors ${
         active
-          ? 'bg-brand-600 text-white'
+          ? 'bg-primary text-white'
           : 'bg-raised text-ink hover:bg-line'
       }`}
     >

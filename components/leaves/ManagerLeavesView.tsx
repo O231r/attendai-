@@ -181,9 +181,9 @@ export function ManagerLeavesView({
             <button
               type="button"
               onClick={() => setView('list')}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+              className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'list'
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'list'}
@@ -194,9 +194,9 @@ export function ManagerLeavesView({
             <button
               type="button"
               onClick={() => setView('calendar')}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+              className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                 view === 'calendar'
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'text-muted hover:bg-raised'
               }`}
               aria-pressed={view === 'calendar'}

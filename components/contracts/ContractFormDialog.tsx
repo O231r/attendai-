@@ -205,9 +205,9 @@ export function ContractFormDialog({
                 type="button"
                 onClick={() => setType(value)}
                 aria-pressed={type === value}
-                className={`rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2.5 text-xs font-bold transition-colors ${
                   type === value
-                    ? 'bg-brand-600 text-white'
+                    ? 'bg-primary text-white'
                     : 'bg-raised text-ink hover:bg-line'
                 }`}
               >

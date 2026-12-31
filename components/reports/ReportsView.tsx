@@ -292,7 +292,7 @@ export function ReportsView({
             type="button"
             onClick={() => pickKind(k)}
             aria-pressed={kind === k}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
               kind === k
                 ? 'bg-primary text-white'
                 : 'bg-raised text-muted hover:bg-line'

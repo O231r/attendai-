@@ -142,9 +142,9 @@ export function AvatarEditor({
           disabled={busy}
           aria-label={t(kind === 'logo' ? 'changeLogo' : 'changePhoto')}
           title={t(kind === 'logo' ? 'changeLogo' : 'changePhoto')}
-          className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-2 ring-surface transition hover:bg-brand-700 disabled:opacity-60"
+          className="absolute -bottom-1 -end-1 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white ring-2 ring-surface transition-colors hover:bg-primary/90 disabled:opacity-60"
         >
-          <Camera className="h-4 w-4" />
+          <Camera className="h-5 w-5" />
         </button>
       </div>
 
