@@ -137,7 +137,7 @@ function StackedBars({
   return (
     <div>
       <div className="flex items-end gap-1.5 overflow-x-auto pb-1 ps-1">
-        {data.map((d) => {
+        {data.map((d, index) => {
           const total = d.present + d.absent;
           return (
             <div
@@ -148,8 +148,11 @@ function StackedBars({
                 {total ? formatNumber(total, locale) : ''}
               </span>
               <div
-                className="flex w-full flex-col-reverse justify-end overflow-hidden rounded-md"
-                style={{ height: `${Math.max((total / max) * 120, total ? 6 : 2)}px` }}
+                className="flex w-full origin-bottom animate-[bar-grow_0.7s_ease-out] flex-col-reverse justify-end overflow-hidden rounded-md"
+                style={{
+                  height: `${Math.max((total / max) * 120, total ? 6 : 2)}px`,
+                  animationDelay: `${index * 30}ms`,
+                }}
               >
                 {d.present > 0 ? (
                   <div

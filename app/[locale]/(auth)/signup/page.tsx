@@ -78,9 +78,9 @@ export default function SignupPage() {
   }
 
   return (
-    <Card className="p-7">
+    <Card className="animate-[dialog-in_0.25s_ease-out] p-7">
       <CardHeader className="items-center pb-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary">
           <Building2 className="h-6 w-6" />
         </span>
         <CardTitle className="text-2xl">{t('createAccount')}</CardTitle>

@@ -335,9 +335,16 @@ export function CheckInCard({
           </div>
         ) : null}
 
-        <Button
-          size="lg"
-          className="w-full !py-5 text-lg"
+        <div className="relative">
+          {!checkedIn && !checkedOut && inside !== false ? (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 animate-[ping-soft_1.8s_ease-out_infinite] rounded-xl border-2 border-brand-500"
+            />
+          ) : null}
+          <Button
+            size="lg"
+            className="relative w-full !py-5 text-lg"
           disabled={
             status === 'busy' ||
             status === 'locating' ||
@@ -362,7 +369,8 @@ export function CheckInCard({
               {t('checkIn')}
             </>
           )}
-        </Button>
+          </Button>
+        </div>
 
         {inside === false ? (
           <p className="mt-3 flex items-center justify-center gap-2 text-center text-13 font-bold text-negative">

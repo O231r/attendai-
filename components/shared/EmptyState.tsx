@@ -23,7 +23,7 @@ export function EmptyState({
         className
       )}
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-raised text-muted">
+      <span className="flex h-10 w-10 animate-[float-soft_3s_ease-in-out_infinite_alternate] items-center justify-center rounded-xl bg-raised text-muted">
         <Icon className="h-5 w-5" />
       </span>
       <p className="text-sm font-bold text-ink">{title}</p>

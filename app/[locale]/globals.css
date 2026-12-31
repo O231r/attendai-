@@ -221,6 +221,43 @@
   animation: check-mark 0.35s 0.45s ease-out forwards;
 }
 
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes figure-pop {
+  from {
+    opacity: 0.3;
+    transform: translateY(5px);
+  }
+}
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  75%,
+  100% {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+}
+@keyframes float-soft {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 /* Leaflet map (used by the branch map picker) */
 .leaflet-container {
   @apply rounded-3xl border border-line font-sans;

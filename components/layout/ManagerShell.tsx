@@ -116,7 +116,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
             id={person?.id}
             size="sm"
             shape="square"
-            className="bg-ink text-white"
+            className="bg-primary text-on-primary"
           />
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-ink">
@@ -197,7 +197,7 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
                 id={person?.id}
                 size="sm"
                 shape="square"
-                className="h-7 w-7 shrink-0 bg-ink text-white"
+                className="h-7 w-7 shrink-0 bg-primary text-on-primary"
               />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-base font-bold tracking-tight text-ink">
@@ -230,7 +230,12 @@ export function ManagerShell({ children }: { children: React.ReactNode }) {
           className="flex-1 px-4 pb-24 pt-5 lg:px-6 lg:pb-6 lg:pt-6"
         >
           <DemoBanner />
-          {children}
+          <div
+            key={pathname}
+            className="animate-[page-in_0.22s_ease-out]"
+          >
+            {children}
+          </div>
         </main>
 
         <nav

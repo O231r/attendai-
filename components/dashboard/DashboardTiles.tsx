@@ -71,7 +71,7 @@ export function DashboardTiles({
               </dt>
               <dd
                 className={cn(
-                  'mt-1 font-bold tabular-nums',
+                  'mt-1 animate-[figure-pop_0.35s_ease-out] font-bold tabular-nums',
                   lead ? 'text-[30px] leading-[1.15]' : 'text-2xl',
                   alarm && value > 0 ? 'text-negative' : 'text-ink'
                 )}

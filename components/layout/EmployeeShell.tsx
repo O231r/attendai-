@@ -58,7 +58,7 @@ export function EmployeeShell({
               id={person?.id}
               size="sm"
               shape="square"
-              className="h-7 w-7 shrink-0 bg-ink text-white"
+              className="h-7 w-7 shrink-0 bg-primary text-on-primary"
             />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-base font-bold tracking-tight text-ink">
@@ -91,7 +91,9 @@ export function EmployeeShell({
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-5 pb-28"
       >
         <DemoBanner />
-        {children}
+        <div key={pathname} className="animate-[page-in_0.22s_ease-out]">
+          {children}
+        </div>
       </main>
 
       <nav
