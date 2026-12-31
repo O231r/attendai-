@@ -296,6 +296,11 @@
   },
   "attendance": {
     "title": "Attendance",
+    "export": "Export CSV",
+    "exportDone": "Attendance record exported.",
+    "colDate": "Date",
+    "colEmployee": "Employee",
+    "colDepartment": "Department",
     "history": "History",
     "noRecords": "No attendance records yet.",
     "noRecordsHint": "Today's records appear here once employees clock in.",

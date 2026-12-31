@@ -7,7 +7,7 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ClipboardList, SearchX } from 'lucide-react';
+import { ClipboardList, Download, SearchX } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
@@ -23,7 +23,11 @@ import {
 } from '@/lib/supabase/client';
 import { useRouter } from '@/lib/navigation';
 import { useLiveAttendance } from '@/lib/realtime/useLiveAttendance';
-import { formatTime } from '@/lib/dates';
+import { formatDate, formatTime, todayInZone } from '@/lib/dates';
+import { tableCsv } from '@/lib/export/csv';
+import { downloadCsv, safeFilename } from '@/lib/export/download';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { useHourCycle } from '@/lib/timeFormat';
 import type { AttendanceLog, Employee } from '@/lib/supabase/types';
 
@@ -121,15 +125,60 @@ export function AttendanceAdminView({
       return sort === 'oldest' ? order : -order;
     });
 
+  function handleExport() {
+    const headers = [
+      t('colDate'),
+      t('colEmployee'),
+      t('colDepartment'),
+      t('checkIn'),
+      t('checkOut'),
+      t('status'),
+      t('method'),
+    ];
+    const rows = visible.map(({ log, employee }) => {
+      const dateSource = log.check_in_at ?? log.check_out_at;
+      return [
+        dateSource ? formatDate(dateSource, locale) : '',
+        employee?.full_name ?? '',
+        employee?.department ?? '',
+        log.check_in_at
+          ? formatTime(log.check_in_at, locale, undefined, hourCycle)
+          : '',
+        log.check_out_at
+          ? formatTime(log.check_out_at, locale, undefined, hourCycle)
+          : '',
+        t(log.status ?? 'present'),
+        log.method ? t(log.method) : '',
+      ];
+    });
+    downloadCsv(
+      safeFilename(['attendance', todayInZone()]) + '.csv',
+      tableCsv(headers, rows)
+    );
+    toast.success(t('exportDone'));
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-ink">
           {t('title')}
         </h1>
-        <p className="text-xs font-medium text-muted">
-          {tc('showing', { shown: visible.length, total: logs.length })}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-xs font-medium text-muted">
+            {tc('showing', { shown: visible.length, total: logs.length })}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={visible.length === 0}
+            onClick={handleExport}
+          >
+            <Download className="h-4 w-4" />
+            {t('export')}
+          </Button>
+        </div>
       </div>
 
       <FilterBar>

@@ -296,6 +296,11 @@
   },
   "attendance": {
     "title": "الحضور",
+    "export": "تصدير CSV",
+    "exportDone": "تم تصدير كشف الحضور بنجاح.",
+    "colDate": "التاريخ",
+    "colEmployee": "الموظف",
+    "colDepartment": "القسم",
     "history": "السجل",
     "noRecords": "لا توجد سجلات حضور بعد.",
     "noRecordsHint": "سجلات اليوم تظهر هنا بعد أن يسجّل الموظفون حضورهم.",
